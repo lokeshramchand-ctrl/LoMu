@@ -1,10 +1,10 @@
 import 'server-only';
 import { audit } from './audit';
 import { requireUser, type User } from './auth';
-import { guard, limiter } from './ratelimit';
+import { guard, limiter, scaled } from './ratelimit';
 
 // Catalogue calls go out to YouTube, so they get a tighter per-user budget than the rest of the API.
-const catalogue = limiter(180, 60_000);
+const catalogue = limiter(scaled(180), 60_000);
 
 export async function json<T>(fn: (user: User) => Promise<T>, maxAge = 0): Promise<Response> {
   const user = await requireUser();

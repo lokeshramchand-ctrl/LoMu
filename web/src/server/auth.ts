@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import { cookies, headers } from 'next/headers';
 import { db, getSetting, setSetting } from './db';
 import { audit } from './audit';
-import { clientIp, guard, limiter } from './ratelimit';
+import { clientIp, guard, limiter, scaled } from './ratelimit';
 import { getUser, hasOwner, createOwner, toUser, type User, type UserRow } from './users';
 
 export * from './users';
@@ -134,7 +134,7 @@ export async function currentUser(): Promise<User | null> {
 
 const misses = limiter(120, 10 * 60_000);
 const alerted = limiter(1, 10 * 60_000);
-const perUser = limiter(1500, 60_000);
+const perUser = limiter(scaled(1500), 60_000);
 
 export async function requireUser(): Promise<User | Response> {
   const u = await currentUser();

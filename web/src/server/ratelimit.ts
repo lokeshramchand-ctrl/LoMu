@@ -51,8 +51,17 @@ export function guard(l: ReturnType<typeof limiter>, key: string, scope: string)
   return Response.json({ error: 'too many requests, slow down' }, { status: 429, headers: { 'retry-after': String(wait) } });
 }
 
+// LOMU_RATE_SCALE=2 doubles the general API budgets (not the login ones) if normal use ever hits 429.
+export const scaled = (max: number) => Math.round(max * (Number(process.env.LOMU_RATE_SCALE) > 0 ? Number(process.env.LOMU_RATE_SCALE) : 1));
+
+let warned = false;
 export function clientIp(req: Request): string {
   const hops = Math.max(1, Number(process.env.LOMU_PROXY_HOPS) || 1);
   const parts = (req.headers.get('x-forwarded-for') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  // Behind a real proxy a short or missing chain means LOMU_PROXY_HOPS is wrong and every client would share one rate-limit bucket.
+  if (!warned && process.env.LOMU_REQUIRE_HTTPS === '1' && parts.length < hops && req.headers.get('x-forwarded-proto') === 'https') {
+    warned = true;
+    audit('proxy_hops_mismatch', { hops, forwardedFor: parts.length });
+  }
   return parts.length ? parts[Math.max(0, parts.length - hops)] : 'local';
 }
