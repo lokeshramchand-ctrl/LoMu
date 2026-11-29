@@ -31,6 +31,11 @@ if [ ! -f /etc/lomu.env ]; then
   chmod 600 /etc/lomu.env
   echo "Setup code written to /etc/lomu.env (needed once, when you create your account)."
 fi
+if [ -d /etc/fail2ban ]; then
+  install -m 644 "$APP/deploy/fail2ban/lomu-filter.conf" /etc/fail2ban/filter.d/lomu.conf
+  install -m 644 "$APP/deploy/fail2ban/lomu-jail.conf" /etc/fail2ban/jail.d/lomu.conf
+  systemctl reload fail2ban || true
+fi
 systemctl daemon-reload
 systemctl enable --now lomu
 systemctl restart lomu
