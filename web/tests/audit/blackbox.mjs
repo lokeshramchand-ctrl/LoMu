@@ -210,8 +210,10 @@ const reDocs = await call('GET', '/api/sync?since=0', { token: re.json.access })
 ok(reDocs.json.docs.length === 0 && reDocs.json.seq === 0, 'a re-created account starts empty (no data inherited)');
 
 const keep = (await login('guest1')).json;
+await new Promise((res) => setTimeout(res, 1100));
 await call('POST', '/api/auth/logout', { token: users.guest2.access });
 ok((await call('POST', '/api/auth/refresh', { body: { refresh: users.guest2.refresh } })).status === 401, 'logout revokes that account sessions');
+ok((await call('GET', '/api/sync', { token: users.guest2.access })).status === 401, 'logout also kills the access token already issued');
 ok((await call('POST', '/api/auth/refresh', { body: { refresh: keep.refresh } })).status === 200, "logout of guest2 does not sign out guest1");
 
 section('brute-force protection');
@@ -313,8 +315,9 @@ ok((await call('GET', '/api/sync', { token: users.guest1.access })).headers.get(
 
 section('stress');
 const t0 = Date.now();
+users.guest2 = (await login('guest2')).json;
 const accts = ['owner', 'guest1', 'guest2'].map((n) => ({ n, tok: users[n].access }));
-if (!(await call('GET', '/api/sync', { token: users.guest2.access })).status === 200) accts.pop();
+if ((await call('GET', '/api/sync', { token: users.guest2.access })).status !== 200) accts.pop();
 const pushes = [];
 for (let i = 0; i < 300; i++) {
   const a = accts[i % accts.length];
