@@ -2,7 +2,7 @@ node_modules/
 .next/
 .next-*/
 out/
-data/
+/data/
 test-results/
 playwright-report/
 *.tsbuildinfo
