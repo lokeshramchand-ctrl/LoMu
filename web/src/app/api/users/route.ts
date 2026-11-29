@@ -39,6 +39,7 @@ export async function PATCH(req: Request) {
     if (typeof b.password === 'string') {
       setPassword(id, b.password);
       audit('admin_password_reset', { by: me.id, uid: id });
+      revokeDevices(id);
     }
     if (typeof b.disabled === 'boolean') {
       if (b.disabled && id === me.id) throw new Error('you cannot disable yourself');
