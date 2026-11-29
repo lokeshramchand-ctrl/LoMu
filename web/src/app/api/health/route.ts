@@ -9,7 +9,6 @@ export async function GET() {
       ok: h.ok,
       db: h.ok ? 'ok' : 'error',
       version: (process.env.SOURCE_COMMIT || process.env.LOMU_VERSION || 'dev').slice(0, 12),
-      accounts: h.accounts,
       lastBackup: h.lastBackup,
       uptime: Math.round(process.uptime()),
     },
