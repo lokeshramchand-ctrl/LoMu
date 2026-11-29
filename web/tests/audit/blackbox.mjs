@@ -16,7 +16,7 @@ const section = (s) => console.log('\n# ' + s);
 async function call(method, path, { token, body, headers = {}, raw } = {}) {
   const res = await fetch(BASE + path, {
     method,
-    headers: { ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}), ...headers },
+    headers: { 'x-lomu-device': 'audit', ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}), ...headers },
     body: raw ?? (body !== undefined ? JSON.stringify(body) : undefined),
   });
   const text = await res.text();

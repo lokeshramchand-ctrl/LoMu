@@ -60,6 +60,9 @@ export function verify(token: string | undefined | null): { sub: string; uid?: n
 
 export type Tokens = { access: string; refresh: string; expiresIn: number };
 
+// Browsers live on the httpOnly cookies and never need the tokens in a response body, so only native clients (Android, desktop hub) get them there.
+export const bodyTokens = (req: Request, t: Tokens): Partial<Tokens> => (req.headers.get('x-lomu-device') ? t : {});
+
 const MAX_SESSIONS = 25;
 
 export function issueTokens(user: User, device = 'web'): Tokens {

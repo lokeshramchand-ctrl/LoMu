@@ -1,5 +1,5 @@
 import { readJson } from '@/server/body';
-import { checkPassword, hasOwner, issueTokens, setAuthCookies } from '@/server/auth';
+import { bodyTokens, checkPassword, hasOwner, issueTokens, setAuthCookies } from '@/server/auth';
 import { audit } from '@/server/audit';
 import { clientIp, limiter } from '@/server/ratelimit';
 
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
     audit('login_ok', { ip, uid: user.id });
     const t = issueTokens(user, req.headers.get('x-lomu-device') ?? 'web');
     await setAuthCookies(t);
-    return Response.json({ ...t, user: user.username, role: user.role });
+    return Response.json({ ...bodyTokens(req, t), user: user.username, role: user.role });
   } catch {
     return Response.json({ error: 'bad request' }, { status: 400 });
   }

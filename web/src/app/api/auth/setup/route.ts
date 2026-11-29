@@ -1,5 +1,5 @@
 import { readJson } from '@/server/body';
-import { createOwner, issueTokens, setAuthCookies } from '@/server/auth';
+import { bodyTokens, createOwner, issueTokens, setAuthCookies } from '@/server/auth';
 import crypto from 'node:crypto';
 import { audit } from '@/server/audit';
 import { clientIp, limiter } from '@/server/ratelimit';
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
     audit('setup_ok', { ip, uid: user.id });
     const t = issueTokens(user, req.headers.get('x-lomu-device') ?? 'web');
     await setAuthCookies(t);
-    return Response.json({ ...t, user: user.username, role: user.role });
+    return Response.json({ ...bodyTokens(req, t), user: user.username, role: user.role });
   } catch (e) {
     return Response.json({ error: e instanceof Error ? e.message : 'failed' }, { status: 400 });
   }

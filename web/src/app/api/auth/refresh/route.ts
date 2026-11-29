@@ -10,6 +10,8 @@ export async function POST(req: Request) {
     refresh = (await readJson(req))?.refresh;
   } catch {
   }
+  // Only a refresh token sent in the body (native clients) gets the new tokens back in the body; a cookie caller gets cookies only.
+  const fromBody = !!refresh;
   refresh ??= (await cookies()).get('lomu_rt')?.value;
   const t = refresh ? rotate(refresh, req.headers.get('x-lomu-device') ?? 'web') : null;
   if (!t) {
@@ -18,5 +20,5 @@ export async function POST(req: Request) {
   }
   await setAuthCookies(t);
   const { access, refresh: next, expiresIn } = t;
-  return Response.json({ access, refresh: next, expiresIn });
+  return Response.json(fromBody ? { access, refresh: next, expiresIn } : { ok: true });
 }

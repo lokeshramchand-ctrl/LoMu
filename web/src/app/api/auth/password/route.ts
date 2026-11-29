@@ -1,5 +1,5 @@
 import { readJson } from '@/server/body';
-import { checkPassword, issueTokens, requireUser, setAuthCookies, setPassword } from '@/server/auth';
+import { bodyTokens, checkPassword, issueTokens, requireUser, setAuthCookies, setPassword } from '@/server/auth';
 import { audit } from '@/server/audit';
 import { limiter } from '@/server/ratelimit';
 
@@ -24,7 +24,7 @@ export async function POST(req: Request) {
     audit('password_changed', { uid: me.id });
     const t = issueTokens(me, req.headers.get('x-lomu-device') ?? 'web');
     await setAuthCookies(t);
-    return Response.json({ ok: true, ...t });
+    return Response.json({ ok: true, ...bodyTokens(req, t) });
   } catch (e) {
     return Response.json({ error: e instanceof Error ? e.message : 'failed' }, { status: 400 });
   }
