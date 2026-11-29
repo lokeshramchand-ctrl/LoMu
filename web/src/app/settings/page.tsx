@@ -28,7 +28,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <Bento className="fade-in">
+    <Bento className="fade-in stack">
       <PageHeader  title="Settings" />
         {local && <HubGroup />}
         {!local && <Group span={7} title="Account">
@@ -99,6 +99,15 @@ export default function SettingsPage() {
           </Row>
         </Group>
 
+
+        <Group span={6} title="About">
+          <Row label="Terms of use" hint="The rules for using this server.">
+            <Link href="/terms" className="btn">Read</Link>
+          </Row>
+          <Row label="Privacy" hint="What is stored, logged and shared.">
+            <Link href="/privacy" className="btn">Read</Link>
+          </Row>
+        </Group>
 
         <Group span={6} title="Developer">
           <Row label="Explore">

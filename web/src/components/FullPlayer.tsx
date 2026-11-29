@@ -38,7 +38,6 @@ export function FullPlayer() {
   if (!track) return null;
   return (
     <div className={`fp${expanded ? ' open' : ''}`} aria-hidden={!expanded} role="dialog" aria-label="Now playing">
-      <div className="ambient" aria-hidden style={track.thumb ? { backgroundImage: `url(${track.thumb})` } : undefined} />
       <header className="top">
         <span className="icon-btn" aria-hidden style={{ visibility: 'hidden' }} />
         <div className="eyebrow">Now playing</div>
@@ -50,7 +49,7 @@ export function FullPlayer() {
       <div className={`body${panel ? ' with-panel' : ''}`}>
         <div className="stage">
           <div className="art">
-            <Cover src={track.thumb} size="100%" radius={20} />
+            <Cover src={track.thumb} size="100%" radius={8} />
           </div>
 
           <div className="info">
@@ -109,14 +108,12 @@ export function FullPlayer() {
       <style jsx>{`
         .fp { overflow: hidden; position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; background: var(--bg); transform: translateY(102%); transition: transform .5s var(--ease-out); visibility: hidden; }
         .fp.open { transform: none; visibility: visible; }
-        .ambient { position: absolute; inset: -10%; z-index: 0; background-size: cover; background-position: center; filter: blur(90px) saturate(1.6); opacity: .55; transform: scale(1.1); pointer-events: none; transition: background-image .6s; }
-        .fp::after { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 20%, transparent), color-mix(in srgb, var(--bg) 85%, transparent)); }
         .top, .body { position: relative; z-index: 1; }
         .top { display: flex; align-items: center; justify-content: space-between; padding: 14px var(--gutter); height: var(--top-h); }
         .body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr; gap: 28px; padding: 28px var(--gutter) 32px; overflow-y: auto; }
         .body.with-panel { grid-template-columns: minmax(0, 1.2fr) minmax(320px, .9fr); }
         .stage { display: flex; align-items: center; justify-content: center; gap: 56px; min-height: 0; }
-        .art { width: min(46vh, 420px); aspect-ratio: 1; flex: none; box-shadow: 0 0 0 1px var(--border), 0 32px 64px -24px rgba(0, 0, 0, .6); border-radius: var(--r-sm); }
+        .art { width: min(46vh, 420px); aspect-ratio: 1; flex: none; box-shadow: 0 0 0 1px var(--border); border-radius: var(--r-sm); }
         .info { width: min(480px, 100%); min-width: 0; }
         .title { font-size: clamp(1.6rem, 3vw, 2.5rem); font-family: var(--font-display); font-weight: 400; line-height: 1.05; letter-spacing: -.025em; }
         .artists { margin-top: 8px; font-size: 16px; color: var(--muted); font-weight: 500; }

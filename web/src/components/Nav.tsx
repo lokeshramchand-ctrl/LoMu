@@ -208,7 +208,7 @@ export function MobileTabs() {
       <style jsx>{`
         .tabs { display: none; }
         @media (max-width: 900px) {
-          .tabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; height: calc(64px + env(safe-area-inset-bottom)); padding: 0 8px env(safe-area-inset-bottom); border-radius: 28px 28px 0 0; background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 -1px 0 var(--border); }
+          .tabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; height: calc(64px + env(safe-area-inset-bottom)); padding: 0 8px env(safe-area-inset-bottom); border-radius: 0; background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 -1px 0 var(--border); }
           .tabs :global(a) { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); font-size: .75rem; font-weight: 500; transition: color .15s var(--ease), transform .1s ease-out; }
           .tabs :global(a:active) { transform: scale(.94); }
           .tabs :global(a.on) { color: var(--ink); }

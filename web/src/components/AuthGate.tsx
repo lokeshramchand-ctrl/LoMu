@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useAuth } from '@/player/auth';
 import { startSync, stopSync } from '@/player/sync';
 
@@ -58,6 +59,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         )}
         {error && <div className="err" role="alert">{error}</div>}
         <button disabled={busy || !u || !p}>{mode === 'setup' ? 'Create account' : 'Sign in'}</button>
+        <p className="legal-line">By continuing you agree to the <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy</Link> pages.</p>
       </form>
       <style jsx>{`
         .gate { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); padding: 24px; z-index: 100; }

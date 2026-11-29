@@ -99,8 +99,8 @@ export default function Library() {
         <Tile span={12} flush label="All collections">
           <div className="cgrid">
             {likedAll.length > 0 && (
-              <button className="ccard" style={{ background: 'var(--tile-1)' }} onClick={() => pick('liked')}>
-                <span className="ca"><Cover src={likedAll[0]?.thumb} size="100%" radius={20} /></span>
+              <button className="ccard" style={{ background: 'var(--surface)' }} onClick={() => pick('liked')}>
+                <span className="ca"><Cover src={likedAll[0]?.thumb} size="100%" radius={8} /></span>
                 <b className="clamp1">Liked songs</b>
                 <span className="muted clamp1">{likedAll.length} tracks</span>
               </button>
@@ -114,14 +114,14 @@ export default function Library() {
             ))}
             {Object.values(saved).sort((a, b) => b.at - a.at).map((x, i) => (
               <Link key={`s${x.item.id}`} href={`/playlist/${x.item.id}`} className="ccard" style={{ background: `var(--tile-${(i % 4) + 1})` }}>
-                <span className="ca"><Cover src={x.item.thumb} size="100%" radius={20} /></span>
+                <span className="ca"><Cover src={x.item.thumb} size="100%" radius={8} /></span>
                 <b className="clamp1">{x.item.title}</b>
                 <span className="muted clamp1">Playlist</span>
               </Link>
             ))}
             {Object.values(albums).sort((a, b) => b.at - a.at).map((x, i) => (
               <Link key={`a${x.item.id}`} href={`/album/${x.item.id}`} className="ccard" style={{ background: `var(--tile-${((i + 2) % 4) + 1})` }}>
-                <span className="ca"><Cover src={x.item.thumb} size="100%" radius={20} /></span>
+                <span className="ca"><Cover src={x.item.thumb} size="100%" radius={8} /></span>
                 <b className="clamp1">{x.item.title}</b>
                 <span className="muted clamp1">Album</span>
               </Link>
@@ -259,9 +259,9 @@ export default function Library() {
         .hero { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
         .likeart { width: 140px; height: 140px; border-radius: 4px; display: grid; place-items: center; color: var(--on-signal); background: var(--liked); box-shadow: 0 0 0 1px var(--border); flex: none; }
         .ht { font-size: clamp(32px, 4.4vw, 64px); font-family: var(--font-display); font-weight: 400; letter-spacing: -.03em; line-height: 1; margin: 4px 0 8px; }
-        :global(.likedhead) { background: linear-gradient(180deg, var(--signal-soft), transparent) !important; padding: var(--sp-5) !important; }
+        :global(.likedhead) { background: var(--surface) !important; padding: var(--sp-5) !important; }
         .cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; padding: 4px; }
-        :global(.ccard) { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px 12px 14px; border-radius: 24px; text-align: center; color: var(--ink); min-width: 0; transition: transform .1s ease-out; }
+        :global(.ccard) { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px 12px 14px; border-radius: var(--r); text-align: center; color: var(--ink); min-width: 0; transition: transform .1s ease-out; }
         :global(.ccard:active) { transform: scale(.98); }
         :global(.ccard) .ca { width: 74%; aspect-ratio: 1; margin-bottom: 10px; display: block; }
         :global(.ccard) .ca :global(.cover) { width: 100% !important; height: 100% !important; }

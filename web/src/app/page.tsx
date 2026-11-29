@@ -87,7 +87,7 @@ export default function Home() {
       {home.quick && feature && (
         <section className="fcard" aria-label="Featured song">
           <button className="fart" aria-label={`Play ${feature.title}`} onClick={() => usePlayer.getState().playRadio(feature)}>
-            <Cover src={feature.thumb} size="100%" radius={18} />
+            <Cover src={feature.thumb} size="100%" radius={8} />
           </button>
           <div className="ftext">
             <div>
@@ -116,7 +116,7 @@ export default function Home() {
           <div className="orow">
             {onRepeat.slice(0, 50).map((t, i) => (
               <button key={t.id} className={`oi${cur === t.id ? ' on' : ''}`} onClick={() => playList(onRepeat, 'home-onrepeat', i)} title={`${t.title} by ${artistNames(t.artists)}`} {...warmProps(t.id)}>
-                <Cover src={t.thumb} size="100%" radius={18} />
+                <Cover src={t.thumb} size="100%" radius={8} />
                 <span className="clamp1">{t.title}</span>
               </button>
             ))}
