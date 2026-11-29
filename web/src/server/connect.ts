@@ -123,7 +123,7 @@ export function connect(uid: number, id: string, name: string, kind: 'web' | 'an
   };
 }
 
-export function report(uid: number, id: string, raw: Partial<RemoteState>): boolean {
+export function report(uid: number, id: string, raw: Partial<RemoteState> | null): boolean {
   const devices = room(uid);
   const d = devices.get(id);
   if (!d) return false;

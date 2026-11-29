@@ -1,5 +1,6 @@
 import { readJson, TooLarge } from '@/server/body';
 import { requireUser } from '@/server/auth';
+import { optionalInt } from '@/server/input';
 import { pull, push, currentSeq, type Doc } from '@/server/sync';
 
 export const dynamic = 'force-dynamic';
@@ -7,7 +8,12 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: Request) {
   const user = await requireUser();
   if (user instanceof Response) return user;
-  const since = Number(new URL(req.url).searchParams.get('since') ?? 0) || 0;
+  let since = 0;
+  try {
+    since = optionalInt(new URL(req.url).searchParams, 'since', -1, Number.MAX_SAFE_INTEGER) ?? 0;
+  } catch (e) {
+    return Response.json({ error: (e as Error).message }, { status: 400 });
+  }
   return Response.json(since < 0 ? { seq: currentSeq(user.id), docs: [] } : pull(user.id, since));
 }
 

@@ -1,6 +1,7 @@
 import { readJson } from '@/server/body';
 import { bodyTokens, checkPassword, hasOwner, issueTokens, setAuthCookies } from '@/server/auth';
 import { audit } from '@/server/audit';
+import { object, secret, text } from '@/server/input';
 import { clientIp, limiter } from '@/server/ratelimit';
 
 const byIp = limiter(40, 10 * 60_000);
@@ -9,9 +10,9 @@ const byName = limiter(10, 10 * 60_000);
 export async function POST(req: Request) {
   const ip = clientIp(req);
   try {
-    const body = await readJson(req);
-    const username = String(body?.username ?? '').trim().toLowerCase().slice(0, 64);
-    const password = String(body?.password ?? '');
+    const body = object(await readJson(req), 'body');
+    const username = text(body.username, 'username', 64).trim().toLowerCase();
+    const password = secret(body.password, 'password', 1000);
     const wait = Math.max(byIp.blocked(ip), byName.blocked(username));
     if (wait) {
       audit('login_throttled', { ip, user: username, wait });

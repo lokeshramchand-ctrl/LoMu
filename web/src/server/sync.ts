@@ -6,6 +6,7 @@ export type Doc = { kind: string; key: string; value: unknown | null; updated: n
 export type Row = { kind: string; key: string; value: unknown | null; updated: number; deleted: boolean; seq: number };
 
 const KINDS = new Set(['like', 'playlist', 'saved', 'play', 'search', 'queue', 'block']);
+const CONTROL = /[\u0000-\u001f\u007f]/;
 const MAX_DOCS = () => Number(process.env.LOMU_MAX_DOCS) || 300_000;
 
 type G = typeof globalThis & { __lomuBus?: EventEmitter };
@@ -47,7 +48,9 @@ function write(uid: number, docs: Doc[], remote: boolean): { before: number; seq
   try {
     room = MAX_DOCS() - (d.prepare('SELECT COUNT(*) AS n FROM docs WHERE uid = ?').get(uid) as { n: number }).n;
     for (const doc of docs.slice(0, 5000)) {
-      if (!KINDS.has(doc.kind) || typeof doc.key !== 'string' || !doc.key || doc.key.length > 200) continue;
+      if (typeof doc !== 'object' || doc === null || !KINDS.has(doc.kind) || typeof doc.key !== 'string' || !doc.key || doc.key.length > 200 || CONTROL.test(doc.key)) continue;
+      // Every value is a JSON object (search history may also be a plain string); an array or other primitive is never valid.
+      if (doc.value != null && (Array.isArray(doc.value) || (typeof doc.value !== 'object' && !(doc.kind === 'search' && typeof doc.value === 'string')))) continue;
       const updated = remote ? Number(doc.updated) || 0 : Number(doc.updated) || Date.now();
       const cur = get.get(uid, doc.kind, doc.key) as { updated: number; value: string | null; deleted: number } | undefined;
       if (cur && (remote ? cur.updated >= updated : cur.updated > updated)) continue;

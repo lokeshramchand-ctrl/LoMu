@@ -7,6 +7,12 @@ const LAN = /^(localhost|127\.\d+\.\d+\.\d+|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+
 const SCRIPT_UA = /^$|curl|wget|python|scrapy|httpx|aiohttp|go-http-client|libwww|headless|phantom|postman/i;
 
 export function proxy(req: NextRequest) {
+  // A malformed percent-escape in a dynamic path makes the router itself answer 500; refuse it first.
+  try {
+    decodeURIComponent(req.nextUrl.pathname);
+  } catch {
+    return Response.json({ error: 'malformed url' }, { status: 400 });
+  }
   const proto = req.headers.get('x-forwarded-proto')?.split(',')[0].trim();
   // A cross-site page can't forge a state-changing call: browsers always send Origin on those. Native clients send none.
   const origin = req.headers.get('origin');

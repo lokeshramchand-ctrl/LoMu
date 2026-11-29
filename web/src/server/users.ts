@@ -35,7 +35,7 @@ function checkNewCredentials(username: string, password: string, strictName: boo
 
 export function createOwner(username: string, password: string): User {
   if (hasOwner()) throw new Error('already set up');
-  const name = checkNewCredentials(username, password, false);
+  const name = checkNewCredentials(username, password, true);
   const { salt, hash } = hashPassword(password);
   const r = db().prepare("INSERT INTO users (username, salt, hash, role, created) VALUES (?, ?, ?, 'admin', ?)").run(name, salt, hash, Date.now());
   return { id: Number(r.lastInsertRowid), username: name, role: 'admin' };

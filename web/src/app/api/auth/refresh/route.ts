@@ -7,7 +7,8 @@ import { rotate, setAuthCookies } from '@/server/auth';
 export async function POST(req: Request) {
   let refresh: string | undefined;
   try {
-    refresh = (await readJson(req))?.refresh;
+    const r = (await readJson(req))?.refresh;
+    if (typeof r === 'string' && r.length <= 200) refresh = r;
   } catch {
   }
   // Only a refresh token sent in the body (native clients) gets the new tokens back in the body; a cookie caller gets cookies only.

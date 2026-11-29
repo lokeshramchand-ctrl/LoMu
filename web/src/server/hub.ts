@@ -145,6 +145,13 @@ function refreshTokens(): Promise<boolean> {
 export async function connectHub(url: string, username: string, password: string, lan = ''): Promise<void> {
   const u = url.trim().replace(/\/+$/, '');
   if (!/^https?:\/\//i.test(u)) throw new Error('Start the address with https://');
+  let parsed: URL;
+  try {
+    parsed = new URL(u);
+  } catch {
+    throw new Error('That is not a valid address');
+  }
+  if (parsed.username || parsed.password || !parsed.hostname || parsed.search || parsed.hash) throw new Error('Use just the server address, like https://lomu.example.com');
   const lanCheck = checkAddresses(lan);
   if (lanCheck.bad.length) throw new Error(`Not a home network address: ${lanCheck.bad.join(', ')}. Use addresses like 192.168.1.10 or 192.168.1.20, separated by commas.`);
   if (lanCheck.ok.length) setSetting('hub_lan', lanCheck.ok.join(','));
