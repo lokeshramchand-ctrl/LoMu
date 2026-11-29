@@ -13,6 +13,7 @@ Environment=PORT=4100
 Environment=LOMU_DATA_DIR=/var/lib/lomu
 Environment=LOMU_CACHE_DIR=/var/cache/lomu
 Environment=LOMU_SECURE_COOKIES=1
+Environment=LOMU_REQUIRE_HTTPS=1
 Environment=LOMU_REGION=IN
 EnvironmentFile=-/etc/lomu.env
 ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -p 4100 -H 127.0.0.1

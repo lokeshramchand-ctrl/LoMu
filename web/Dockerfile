@@ -18,7 +18,7 @@ ENV NODE_ENV=production \
     HOSTNAME=0.0.0.0 \
     LOMU_DATA_DIR=/data \
     LOMU_CACHE_DIR=/cache \
-    LOMU_SECURE_COOKIES=1 \
+    LOMU_SECURE_COOKIES=1 \n    LOMU_REQUIRE_HTTPS=1 \
     LOMU_REGION=IN
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
