@@ -140,7 +140,8 @@ Each entry gives the decision, why it was made and what it costs.
 4. **Server auth is split by responsibility.** `server/users.ts` holds accounts, `server/auth.ts` holds tokens, cookies and request gating, and `server/health.ts` holds the health probe. API routes never open the database directly.
 5. **The auth store has no dependency on sync.** `player/auth.ts` holds the session state and `lib/http.ts` the fetch wrapper. `AuthGate` starts and stops sync when the session becomes ready or ends. This removed the only import cycle in the client.
 6. **The Android playback service is being split.** `MusicService` is the largest class in the repository. Pure logic is moved out first (`PlaybackErrors.kt`, covered by unit tests), because the stateful parts have no test coverage yet.
-7. **The Windows app wraps the web build.** It adds only native shell concerns (tray, updates, local mode) with `contextIsolation` and `sandbox` on. Cost: it needs the web build to ship with it.
+7. **Recommendations call YouTube through a budgeted pool.** Building mixes fetches at most 4 radios at once and at most 16 uncached ones per request. Seeds over the budget are fetched slowly in the background, and a mix built from partial data is not cached for the day. Accounts with fewer than 25 finished plays also get starter shelves (trending, new releases, charts), and accounts with no history get only those.
+8. **The Windows app wraps the web build.** It adds only native shell concerns (tray, updates, local mode) with `contextIsolation` and `sandbox` on. Cost: it needs the web build to ship with it.
 
 ## Architecture characteristics
 

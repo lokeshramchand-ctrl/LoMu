@@ -1,4 +1,4 @@
-import type { Track } from '@/lib/types';
+import type { ExploreData, Shelf, Track } from '@/lib/types';
 
 export type PlayDoc = { track: Track; at: number; playedMs: number; completed: boolean; skipped: boolean };
 export type LikeDoc = { track: Track; at: number };
@@ -12,6 +12,7 @@ export type Affinity = {
   skipped: Set<string>;
   knownArtists: Set<string>;
   playCount: number;
+  completedPlays: number;
   favorites: Track[];
   positives: Track[];
   rewind: { track: Track; plays: number; last: number }[];
@@ -111,6 +112,7 @@ export function affinity(plays: PlayDoc[], likes: LikeDoc[], now: number, blocke
     skipped: new Set([...recentSkips].filter(([id, n]) => n >= 1 && !likedIds.has(id)).map(([id]) => id)),
     knownArtists: new Set([...artistScore].filter(([, s]) => s > 0).map(([a]) => a)),
     playCount: plays.length,
+    completedPlays: [...completions.values()].reduce((a, b) => a + b, 0),
     positives: ranked.slice(0, 5000).map(([id]) => byId.get(id)!),
     rewind,
     blocked,
@@ -426,4 +428,18 @@ export function repeatRewind(aff: Affinity, week: string, size = 40): Track[] {
     const d = new Date(r.last);
     return { ...t, why: `You played this ${r.plays} times, last in ${MONTH3[d.getMonth()]} ${d.getFullYear()}` };
   });
+}
+
+export const COLD_PLAYS = 25;
+
+export function coldShelves(ex: ExploreData, aff: { blocked: Set<string> }, size = 20): Shelf[] {
+  const out: Shelf[] = [];
+  const trending = ex.trending.filter((t) => !blockedTrack(aff, t)).slice(0, size);
+  if (trending.length) out.push({ title: 'Trending now', subtitle: 'To get you started while LoMu learns your taste', items: trending });
+  if (ex.newReleases.length) out.push({ title: 'New releases', items: ex.newReleases.slice(0, size) });
+  for (const shelf of ex.shelves.slice(0, 2)) {
+    const items = shelf.items.filter((i) => i.kind !== 'song' || !blockedTrack(aff, i)).slice(0, size);
+    if (items.length >= 3) out.push({ title: shelf.title, subtitle: shelf.subtitle, items });
+  }
+  return out;
 }
