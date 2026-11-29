@@ -126,7 +126,6 @@ export async function currentUser(): Promise<User | null> {
 }
 
 export async function requireUser(): Promise<User | Response> {
-  if (!hasOwner()) return { id: 1, username: '', role: 'admin' };
   const u = await currentUser();
   return u ?? Response.json({ error: 'unauthorized' }, { status: 401 });
 }
