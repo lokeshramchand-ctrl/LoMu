@@ -1,9 +1,12 @@
 import { readJson } from '@/server/body';
 import { createUser, deleteUser, listUsers, maxUsers, requireAdmin, setDisabled, setPassword } from '@/server/auth';
 import { audit } from '@/server/audit';
+import { guard, limiter } from '@/server/ratelimit';
 import { revokeDevices } from '@/server/connect';
 
 export const dynamic = 'force-dynamic';
+
+const creations = limiter(10, 3600_000);
 
 export async function GET() {
   const me = await requireAdmin();
@@ -14,6 +17,8 @@ export async function GET() {
 export async function POST(req: Request) {
   const me = await requireAdmin();
   if (me instanceof Response) return me;
+  const slow = guard(creations, String(me.id), 'account-create');
+  if (slow) return slow;
   try {
     const { username, password } = await readJson(req);
     const u = createUser(String(username ?? ''), String(password ?? ''));
