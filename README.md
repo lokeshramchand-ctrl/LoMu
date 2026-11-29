@@ -17,7 +17,7 @@ LoMu is made of three parts that talk to the same server:
 - **Your own accounts.** The first account is the owner. The owner can add guests (4 accounts by default), and each account keeps its own library and history.
 - **Sync across devices.** Likes, history and playlists live in a document log on the server with last-write-wins merging. Clients stay current over server-sent events.
 - **LoMu Connect.** See your other signed-in devices and control what they play, from any device.
-- **Recommendations.** Daily mixes, time-of-day mixes, Discover Weekly, "because you played", and a yearly Wrapped. They are built on the server from your play, skip and like signals, using YouTube radio results as candidates. An optional OpenAI-compatible model can add AI picks.
+- **Recommendations.** Daily mixes, time-of-day mixes, Discover Weekly, "because you played", and a yearly Wrapped. They are built on the server from your play, skip and like signals, using YouTube radio results as candidates.
 - **Bring your history.** Import a YouTube Music library, a Google Takeout archive or a Spotify export.
 - **Offline-friendly.** The desktop app caches catalogue answers and the songs you really listen to, and queues edits until the home server is back.
 
@@ -86,7 +86,6 @@ All settings are environment variables.
 | `LOMU_REGION` | `IN` | YouTube catalogue region |
 | `LOMU_LAN_ADDRESS` | unset | Comma-separated private addresses of the server, advertised to signed-in clients as a way in from inside your network |
 | `LOMU_AUDIO_CACHE_MB` | `2048` | Size of the on-disk audio cache (desktop app) |
-| `LOMU_AI_URL`, `LOMU_AI_KEY`, `LOMU_AI_MODEL` | unset | Optional OpenAI-compatible endpoint (`/v1/chat/completions`) for AI recommendations |
 
 ## Android app
 

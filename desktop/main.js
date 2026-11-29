@@ -53,15 +53,6 @@ function call(method, urlPath, body) {
   });
 }
 
-function aiEnv() {
-  try {
-    const c = JSON.parse(fs.readFileSync(path.join(userData(), 'ai.json'), 'utf8'));
-    return { LOMU_AI_URL: c.url || '', LOMU_AI_KEY: c.key || '', LOMU_AI_MODEL: c.model || '' };
-  } catch {
-    return {};
-  }
-}
-
 async function startServer() {
   const entry = JSON.parse(fs.readFileSync(path.join(serverDir, 'entry.json'), 'utf8')).entry;
   const serverJs = path.join(serverDir, entry);
@@ -76,7 +67,6 @@ async function startServer() {
       ...process.env,
       ELECTRON_RUN_AS_NODE: '1',
       ...(process.env.LOMU_SERVER_NODE_OPTIONS ? { NODE_OPTIONS: process.env.LOMU_SERVER_NODE_OPTIONS } : {}),
-      ...aiEnv(),
       NODE_ENV: 'production',
       NEXT_TELEMETRY_DISABLED: '1',
       PORT: String(port),

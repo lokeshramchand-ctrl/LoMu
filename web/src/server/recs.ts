@@ -4,7 +4,6 @@ import { all } from './sync';
 import { explore, radio } from './catalog';
 import { cached, isWarm, readStale, writeStale } from './yt';
 import { createPool, type Session } from './radio-pool';
-import { aiShelf, refreshAiMix } from './ai-recs';
 import { affinity, blockedTrack, coldShelves, COLD_PLAYS, dailyMixes, moodMixes, moodPlan, repeatRewind, dayKey, discoverWeekly as pickWeekly, diversify, hourOf, orderByNow, rankCandidates, slotAffinities, timeMixes, weekKey, type Affinity, type PlayDoc, type SlotId, type LikeDoc } from './recs-core';
 
 const SEEDS = 5;
@@ -128,9 +127,6 @@ export function buildMixes(uid: number, tz?: number): Promise<Shelf[]> {
     const ranked = rankCandidates(seeds, cands, aff);
 
     const shelves: Shelf[] = [];
-    refreshAiMix(uid, aff, now);
-    const ai = aiShelf(uid, now);
-    if (ai) shelves.push(ai);
     shelves.push(...(await dailyPlaylists(session, uid, aff, now)));
     const dw = await discoverWeekly(session, uid, aff, now);
     if (dw) shelves.push(dw);
