@@ -3,10 +3,17 @@ import { NextResponse, type NextRequest } from 'next/server';
 // Behind a TLS-terminating proxy the app sees plain HTTP, so trust x-forwarded-proto. Next adds that header itself on direct hits, so private-network and localhost hosts (the LAN fallback) are exempt.
 const LAN = /^(localhost|127\.\d+\.\d+\.\d+|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/;
 
+// shortcut: user-agent checks only stop lazy scripts, a determined bot sets any UA it likes; add a CAPTCHA or proof-of-work if that becomes a real problem.
+const SCRIPT_UA = /^$|curl|wget|python|scrapy|httpx|aiohttp|go-http-client|libwww|headless|phantom|postman/i;
+
 export function proxy(req: NextRequest) {
   const proto = req.headers.get('x-forwarded-proto')?.split(',')[0].trim();
-  if (process.env.LOMU_REQUIRE_HTTPS === '1' && proto === 'http' && !LAN.test((req.headers.get('host') ?? '').replace(/:\d+$/, '')) && req.nextUrl.pathname !== '/api/health') {
+  const publicHost = process.env.LOMU_REQUIRE_HTTPS === '1' && !LAN.test((req.headers.get('host') ?? '').replace(/:\d+$/, '')) && req.nextUrl.pathname !== '/api/health';
+  if (publicHost && proto === 'http') {
     return NextResponse.redirect(`https://${req.headers.get('host')}${req.nextUrl.pathname}${req.nextUrl.search}`, 308);
+  }
+  if (publicHost && req.nextUrl.pathname.startsWith('/api/') && SCRIPT_UA.test(req.headers.get('user-agent') ?? '')) {
+    return Response.json({ error: 'automated clients are not allowed' }, { status: 403 });
   }
   const res = NextResponse.next();
   if (proto === 'https') res.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');

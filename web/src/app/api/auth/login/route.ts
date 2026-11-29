@@ -21,7 +21,7 @@ export async function POST(req: Request) {
     if (!user) {
       byIp.fail(ip);
       byName.fail(username);
-      audit('login_failed', { ip, user: username });
+      audit('login_failed', { ip, user: username, ua: (req.headers.get('user-agent') ?? '').slice(0, 120) });
       return Response.json({ error: 'wrong username or password' }, { status: 401 });
     }
     byIp.clear(ip);
