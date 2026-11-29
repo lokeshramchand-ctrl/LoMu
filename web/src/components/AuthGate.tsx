@@ -52,7 +52,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           <>
             <label htmlFor="gate-code">Setup code</label>
             <input id="gate-code" name="setup-code" spellCheck={false} autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} />
-            <span className="rule">It is in the server config.</span>
+            <span className="rule">It is in the server config or its log.</span>
           </>
         )}
         {error && <div className="err" role="alert">{error}</div>}

@@ -78,7 +78,7 @@ All settings are environment variables.
 |---|---|---|
 | `LOMU_DATA_DIR` | `~/.lomu` | Where `lomu.db` lives |
 | `LOMU_CACHE_DIR` | OS temp | youtubei.js cache |
-| `LOMU_SETUP_CODE` | unset | Code required to create the owner account, so nobody who finds the URL first can claim it |
+| `LOMU_SETUP_CODE` | unset | Code required to create the owner account, so nobody who finds the URL first can claim it. When unset on a public deployment (`LOMU_REQUIRE_HTTPS=1`) a one-time code is generated and printed in the server log |
 | `LOMU_SECURE_COOKIES` | off | Set to `1` behind HTTPS |
 | `LOMU_MAX_USERS` | `4` | Accounts allowed (owner plus guests) |
 | `LOMU_MAX_DOCS` | `300000` | Per-account row ceiling |
