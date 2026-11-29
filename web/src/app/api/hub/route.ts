@@ -1,19 +1,19 @@
 import { readJson } from '@/server/body';
-import { gate } from '@/server/auth';
+import { requireAdmin } from '@/server/auth';
 import { connectHub, disconnectHub, hubStatus, setHubLan, startHub, syncNow } from '@/server/hub';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const denied = await gate();
-  if (denied) return denied;
+  const denied = await requireAdmin();
+  if (denied instanceof Response) return denied;
   startHub();
   return Response.json(hubStatus());
 }
 
 export async function POST(req: Request) {
-  const denied = await gate();
-  if (denied) return denied;
+  const denied = await requireAdmin();
+  if (denied instanceof Response) return denied;
   if (!process.env.LOMU_LOCAL_TOKEN) return Response.json({ error: 'only available in the desktop app' }, { status: 404 });
   try {
     const b = (await readJson(req)) as { action?: string; url?: string; username?: string; password?: string; lan?: string };
@@ -27,8 +27,8 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE() {
-  const denied = await gate();
-  if (denied) return denied;
+  const denied = await requireAdmin();
+  if (denied instanceof Response) return denied;
   disconnectHub();
   return Response.json(hubStatus());
 }
