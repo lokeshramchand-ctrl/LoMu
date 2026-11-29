@@ -9,6 +9,11 @@ export default defineConfig({
   retries: 0,
   workers: 1,
   use: { baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure' },
+  // playback's first test needs a server with no owner yet, so it runs before the specs that create one.
+  projects: [
+    { name: 'first-run', testMatch: 'playback.spec.ts' },
+    { name: 'rest', testIgnore: 'playback.spec.ts', dependencies: ['first-run'] },
+  ],
   webServer: {
     command: `node -e "require('fs').rmSync('.next-e2e',{recursive:true,force:true})" && npx next dev -p ${PORT}`,
     url: `http://localhost:${PORT}/api/auth/status`,
