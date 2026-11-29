@@ -130,6 +130,18 @@ npm run e2e            # Playwright end-to-end tests
 
 The `web-audit` workflow also builds the app on a throwaway data directory and runs a black-box audit (account isolation, auth, body limits, live streams, security headers, concurrency).
 
+## Architecture decisions
+
+Each entry gives the decision, why it was made and what it costs.
+
+1. **One server process, one SQLite file (modular monolith).** The server is a single deployable partitioned by domain (`hub`, `sync`, `connect`, `recs`, `catalog`, `stream`). LoMu serves a handful of accounts, so one set of operational characteristics fits and a distributed system would only add failure modes. Cost: no independent scaling. The domain split keeps a later move to services possible.
+2. **Every client works offline and syncs to a hub.** The web client, the Android app and the Windows app each keep a local library and exchange documents with the server by sequence number. Cost: conflicts are resolved by last-writer-wins on a per-document timestamp.
+3. **Layered web client with one-way dependencies.** `components` use `player` and `data`, which use `lib`. Nothing client-side imports `server`, and the server imports no client code. `tests/unit/architecture.test.ts` enforces this and forbids import cycles, so the rule does not depend on review.
+4. **Server auth is split by responsibility.** `server/users.ts` holds accounts, `server/auth.ts` holds tokens, cookies and request gating, and `server/health.ts` holds the health probe. API routes never open the database directly.
+5. **The auth store has no dependency on sync.** `player/auth.ts` holds the session state and `lib/http.ts` the fetch wrapper. `AuthGate` starts and stops sync when the session becomes ready or ends. This removed the only import cycle in the client.
+6. **The Android playback service is being split.** `MusicService` is the largest class in the repository. Pure logic is moved out first (`PlaybackErrors.kt`, covered by unit tests), because the stateful parts have no test coverage yet.
+7. **The Windows app wraps the web build.** It adds only native shell concerns (tray, updates, local mode) with `contextIsolation` and `sandbox` on. Cost: it needs the web build to ship with it.
+
 ## Repository layout
 
 ```
