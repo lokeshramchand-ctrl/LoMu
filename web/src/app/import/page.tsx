@@ -1,7 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
 import Link from 'next/link';
-import { api as authFetch } from '@/player/sync';
+import { api as authFetch } from '@/lib/http';
 import { useLibrary } from '@/player/library';
 import { parseTakeoutFile, type TakeoutList } from '@/lib/takeout';
 import { parseWatchHistory, summarize, type ImportedPlay } from '@/lib/ytmhistory';

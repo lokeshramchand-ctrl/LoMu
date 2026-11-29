@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { Icon } from './Icon';
-import { useAuth } from '@/player/sync';
+import { useAuth } from '@/player/auth';
 
 export function Sheet({
   open,

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { useAuth } from '@/player/sync';
+import { useAuth } from '@/player/auth';
+import { startSync, stopSync } from '@/player/sync';
 
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const { status, error, needsCode, refresh, submit } = useAuth();
@@ -12,6 +13,11 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    if (status === 'ready') startSync();
+    else stopSync();
+  }, [status]);
 
   if (status === 'ready') return <>{children}</>;
   if (status === 'loading') return <div className="gate" />;

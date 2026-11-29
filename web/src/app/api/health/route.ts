@@ -1,4 +1,4 @@
-import { health } from '@/server/auth';
+import { health } from '@/server/health';
 
 export const dynamic = 'force-dynamic';
 

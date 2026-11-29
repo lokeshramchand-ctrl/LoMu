@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { adoptAccount } from '@/player/sync';
+import { adoptAccount } from '@/player/auth';
 
 const store = new Map<string, string>();
 beforeEach(() => {

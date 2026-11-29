@@ -8,7 +8,7 @@ import { PageHeader, Toggle } from '@/components/ui';
 import { ThemeSelect } from '@/components/Nav';
 import { Bento, Tile } from '@/components/Bento';
 import { toast } from '@/lib/toast';
-import { useAuth } from '@/player/sync';
+import { useAuth } from '@/player/auth';
 
 export default function SettingsPage() {
   const dev = useSettings((s) => s.dev);

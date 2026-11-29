@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Icon, type IconName } from './Icon';
 import { useSettings, type Theme } from '@/player/settings';
-import { useAuth } from '@/player/sync';
+import { useAuth } from '@/player/auth';
 
 type Tab = { href: string; icon: IconName; active: IconName; label: string; flag?: 'explore' };
 const TABS: Tab[] = [

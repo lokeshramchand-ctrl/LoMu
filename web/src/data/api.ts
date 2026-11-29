@@ -1,6 +1,6 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { api as authFetch } from '@/player/sync';
+import { api as authFetch } from '@/lib/http';
 import { useLibrary } from '@/player/library';
 import type { Wrapped } from '@/lib/wrapped';
 import { applyMode } from '@/lib/worst';
