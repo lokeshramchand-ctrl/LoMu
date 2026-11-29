@@ -101,6 +101,9 @@ output-metadata.json
 *.so
 *.bin
 .env
+*.db
+*.db-wal
+*.db-shm
 app/src/main/java/com/vivimusic/music/listentogether/proto/*
 
 # FFTW third-party library build artifacts
