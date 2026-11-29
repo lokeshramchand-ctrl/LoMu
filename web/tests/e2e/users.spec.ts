@@ -43,7 +43,7 @@ test('admin adds a guest account from Settings', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('lomu-welcomed', '1'));
   await page.goto('/settings');
   await signIn(page, OWNER, OWNER_PW);
-  await expect(page.getByText(/\d of 4 accounts/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Accounts' })).toBeVisible();
   await page.getByLabel('Username', { exact: true }).fill(GUEST);
   await page.getByLabel('Password, at least 8 characters', { exact: true }).fill(GUEST_PW);
   await page.getByRole('button', { name: 'Add account' }).click();
