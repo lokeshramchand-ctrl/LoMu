@@ -1,5 +1,6 @@
 import { readJson } from '@/server/body';
 import { createUser, deleteUser, listUsers, maxUsers, requireAdmin, setDisabled, setPassword } from '@/server/auth';
+import { audit } from '@/server/audit';
 import { revokeDevices } from '@/server/connect';
 
 export const dynamic = 'force-dynamic';
@@ -16,6 +17,7 @@ export async function POST(req: Request) {
   try {
     const { username, password } = await readJson(req);
     const u = createUser(String(username ?? ''), String(password ?? ''));
+    audit('admin_user_created', { by: me.id, uid: u.id });
     return Response.json({ user: u });
   } catch (e) {
     return Response.json({ error: e instanceof Error ? e.message : 'failed' }, { status: 400 });
@@ -29,10 +31,14 @@ export async function PATCH(req: Request) {
     const b = await readJson(req);
     const id = Number(b?.id);
     if (!Number.isInteger(id)) throw new Error('id required');
-    if (typeof b.password === 'string') setPassword(id, b.password);
+    if (typeof b.password === 'string') {
+      setPassword(id, b.password);
+      audit('admin_password_reset', { by: me.id, uid: id });
+    }
     if (typeof b.disabled === 'boolean') {
       if (b.disabled && id === me.id) throw new Error('you cannot disable yourself');
       setDisabled(id, b.disabled);
+      audit('admin_user_disabled', { by: me.id, uid: id, disabled: b.disabled });
       if (b.disabled) revokeDevices(id);
     }
     return Response.json({ users: listUsers() });
@@ -49,6 +55,7 @@ export async function DELETE(req: Request) {
     if (!Number.isInteger(id)) throw new Error('id required');
     if (id === me.id) throw new Error('you cannot delete yourself');
     deleteUser(id);
+    audit('admin_user_deleted', { by: me.id, uid: id });
     revokeDevices(id);
     return Response.json({ users: listUsers() });
   } catch (e) {

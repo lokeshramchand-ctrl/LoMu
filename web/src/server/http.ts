@@ -1,4 +1,5 @@
 import 'server-only';
+import { audit } from './audit';
 import { requireUser, type User } from './auth';
 
 export async function json<T>(fn: (user: User) => Promise<T>, maxAge = 0): Promise<Response> {
@@ -11,7 +12,7 @@ export async function json<T>(fn: (user: User) => Promise<T>, maxAge = 0): Promi
     });
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
-    console.error('[api]', message);
+    audit('api_error', { uid: user.id, message: message.slice(0, 300) });
     return Response.json({ error: message }, { status: 502 });
   }
 }

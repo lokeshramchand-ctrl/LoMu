@@ -2,6 +2,8 @@ import 'server-only';
 import crypto from 'node:crypto';
 import { cookies, headers } from 'next/headers';
 import { db, getSetting, setSetting } from './db';
+import { audit } from './audit';
+import { clientIp, limiter } from './ratelimit';
 import { getUser, hasOwner, createOwner, toUser, type User, type UserRow } from './users';
 
 export * from './users';
@@ -130,9 +132,19 @@ export async function currentUser(): Promise<User | null> {
   return row && !row.disabled ? toUser(row) : null;
 }
 
+const misses = limiter(30, 10 * 60_000);
+const alerted = limiter(1, 10 * 60_000);
+
 export async function requireUser(): Promise<User | Response> {
   const u = await currentUser();
-  return u ?? Response.json({ error: 'unauthorized' }, { status: 401 });
+  if (u) return u;
+  const ip = clientIp(new Request('http://x', { headers: await headers() }));
+  misses.fail(ip);
+  if (misses.blocked(ip) && !alerted.blocked(ip)) {
+    alerted.fail(ip);
+    audit('unauthorized_burst', { ip });
+  }
+  return Response.json({ error: 'unauthorized' }, { status: 401 });
 }
 
 export async function requireAdmin(): Promise<User | Response> {
