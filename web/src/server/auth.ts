@@ -15,6 +15,11 @@ const sha = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
 let secretKey: Buffer | null = null;
 function secret(): Buffer {
   if (secretKey) return secretKey;
+  const fromEnv = process.env.LOMU_JWT_SECRET;
+  if (fromEnv) {
+    if (fromEnv.length < 32) throw new Error('LOMU_JWT_SECRET must be at least 32 characters');
+    return (secretKey = crypto.createHash('sha256').update(fromEnv).digest());
+  }
   let s = getSetting('jwt_secret');
   if (!s) {
     s = crypto.randomBytes(32).toString('hex');

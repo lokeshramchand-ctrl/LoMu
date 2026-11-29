@@ -20,7 +20,15 @@ ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -p 4100 -H 127.0.0
 Restart=on-failure
 RestartSec=3
 
+UMask=0077
 NoNewPrivileges=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true

@@ -77,8 +77,9 @@ export function lastBackup(): number | null {
 
 export function db(): DatabaseSync {
   if (g.__lomuDb) return g.__lomuDb;
-  fs.mkdirSync(dir, { recursive: true });
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   const d = new DatabaseSync(path.join(dir, 'lomu.db'));
+  for (const [f, m] of [[dir, 0o700], [path.join(dir, 'lomu.db'), 0o600]] as const) fs.chmodSync(f, m);
   d.exec(`
     PRAGMA journal_mode = WAL;
     PRAGMA busy_timeout = 5000;
