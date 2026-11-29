@@ -11,6 +11,7 @@ const g = globalThis as G;
 
 function migrate(d: DatabaseSync) {
   const cols = (t: string) => (d.prepare(`PRAGMA table_info(${t})`).all() as { name: string }[]).map((c) => c.name);
+  if (!cols('users').includes('valid_from')) d.exec('ALTER TABLE users ADD COLUMN valid_from INTEGER NOT NULL DEFAULT 0');
   if (!cols('refresh').includes('uid')) d.exec('ALTER TABLE refresh ADD COLUMN uid INTEGER NOT NULL DEFAULT 1');
   const legacy = d.prepare('SELECT username, salt, hash, created FROM owner WHERE id = 1').get() as
     | { username: string; salt: string; hash: string; created: number }

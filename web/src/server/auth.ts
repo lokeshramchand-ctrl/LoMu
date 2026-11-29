@@ -37,7 +37,7 @@ function sign(payload: Record<string, unknown>): string {
   return `${head}.${body}.${sig}`;
 }
 
-export function verify(token: string | undefined | null): { sub: string; uid?: number } | null {
+export function verify(token: string | undefined | null): { sub: string; uid?: number; iat: number } | null {
   if (!token) return null;
   const parts = token.split('.');
   if (parts.length !== 3) return null;
@@ -52,7 +52,7 @@ export function verify(token: string | undefined | null): { sub: string; uid?: n
   try {
     const p = JSON.parse(Buffer.from(parts[1], 'base64url').toString());
     if (typeof p.exp !== 'number' || p.exp < Date.now() / 1000) return null;
-    return { sub: String(p.sub), uid: typeof p.uid === 'number' ? p.uid : undefined };
+    return { sub: String(p.sub), uid: typeof p.uid === 'number' ? p.uid : undefined, iat: typeof p.iat === 'number' ? p.iat : 0 };
   } catch {
     return null;
   }
@@ -126,10 +126,10 @@ export async function currentUser(): Promise<User | null> {
   if (!v) return null;
   const row = (
     v.uid !== undefined
-      ? db().prepare('SELECT id, username, role, disabled FROM users WHERE id = ? AND username = ?').get(v.uid, v.sub)
-      : db().prepare('SELECT id, username, role, disabled FROM users WHERE username = ?').get(v.sub)
+      ? db().prepare('SELECT id, username, role, disabled, valid_from FROM users WHERE id = ? AND username = ?').get(v.uid, v.sub)
+      : db().prepare('SELECT id, username, role, disabled, valid_from FROM users WHERE username = ?').get(v.sub)
   ) as UserRow | undefined;
-  return row && !row.disabled ? toUser(row) : null;
+  return row && !row.disabled && v.iat >= (row.valid_from ?? 0) ? toUser(row) : null;
 }
 
 const misses = limiter(120, 10 * 60_000);

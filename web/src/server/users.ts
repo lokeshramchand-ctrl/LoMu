@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import { db } from './db';
 
 export type User = { id: number; username: string; role: 'admin' | 'user' };
-export type UserRow = { id: number; username: string; salt: string; hash: string; role: string; disabled: number; created: number };
+export type UserRow = { id: number; username: string; salt: string; hash: string; role: string; disabled: number; created: number; valid_from?: number };
 
 export const maxUsers = () => Math.max(1, Math.min(50, Number(process.env.LOMU_MAX_USERS) || 4));
 
@@ -122,6 +122,9 @@ export async function checkPassword(username: string, password: string): Promise
   return toUser(row);
 }
 
+// Also kills access tokens issued before now (checked against iat in currentUser), not just the refresh tokens.
+// shortcut: iat is whole seconds and the check is inclusive (the password route issues fresh tokens in the same second), so a token minted in the same second as the revoke survives; use ms timestamps if that matters.
 export function revokeUser(uid: number) {
+  db().prepare('UPDATE users SET valid_from = ? WHERE id = ?').run(Math.floor(Date.now() / 1000), uid);
   db().prepare('DELETE FROM refresh WHERE uid = ?').run(uid);
 }
