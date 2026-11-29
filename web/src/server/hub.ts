@@ -59,7 +59,8 @@ async function transport(url: string, init: RequestInit, timeoutMs: number | nul
   const lan = getSetting('hub_lan') || null;
   const { res, route, address } = await reach(
     url,
-    { ...init, signal: init.signal ?? (timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined) },
+    // The hub refuses requests with no User-Agent (the home-network path sends none), so identify as the desktop app.
+    { ...init, headers: { 'user-agent': 'LoMu-Desktop', ...(init.headers as Record<string, string> | undefined) }, signal: init.signal ?? (timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined) },
     { lan, preferLan: rt.route === 'lan', attemptMs: 7000, lastGood: rt.address },
   );
   rt.route = lan ? route : 'direct';
