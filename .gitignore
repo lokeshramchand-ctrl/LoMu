@@ -160,3 +160,5 @@ Takeout/
 
 # Personal Spotify data export (never commit)
 Spotify/
+
+*.pdf
