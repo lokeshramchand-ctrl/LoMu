@@ -8,6 +8,16 @@ const SCRIPT_UA = /^$|curl|wget|python|scrapy|httpx|aiohttp|go-http-client|libww
 
 export function proxy(req: NextRequest) {
   const proto = req.headers.get('x-forwarded-proto')?.split(',')[0].trim();
+  // A cross-site page can't forge a state-changing call: browsers always send Origin on those. Native clients send none.
+  const origin = req.headers.get('origin');
+  if (origin && req.nextUrl.pathname.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+    let same = false;
+    try {
+      same = new URL(origin).host === req.headers.get('host');
+    } catch {
+    }
+    if (!same) return Response.json({ error: 'cross-origin request refused' }, { status: 403 });
+  }
   const publicHost = process.env.LOMU_REQUIRE_HTTPS === '1' && !LAN.test((req.headers.get('host') ?? '').replace(/:\d+$/, '')) && req.nextUrl.pathname !== '/api/health';
   if (publicHost && proto === 'http') {
     return NextResponse.redirect(`https://${req.headers.get('host')}${req.nextUrl.pathname}${req.nextUrl.search}`, 308);
