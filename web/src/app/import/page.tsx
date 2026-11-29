@@ -13,6 +13,9 @@ import { toast } from '@/lib/toast';
 const BATCH = 25;
 const PLAY_BATCH = 1000;
 
+const MAX_CSV = 10 * 1024 * 1024;
+const MAX_HISTORY = 300 * 1024 * 1024;
+
 export default function ImportPage() {
   const input = useRef<HTMLInputElement>(null);
   const histInput = useRef<HTMLInputElement>(null);
@@ -30,6 +33,11 @@ export default function ImportPage() {
     let skip = 0;
     for (const f of Array.from(files)) {
       if (!/\.csv$/i.test(f.name)) continue;
+      if (f.size > MAX_CSV) {
+        skip++;
+        toast(`${f.name} is too big (10 MB at most)`);
+        continue;
+      }
       const parsed = parseTakeoutFile(f.name, await f.text());
       if (parsed) out.push(parsed);
       else skip++;
@@ -42,6 +50,10 @@ export default function ImportPage() {
   const pickHistory = async (files: FileList | null) => {
     const f = files?.[0];
     if (!f) return;
+    if (!/\.html?$/i.test(f.name) || f.size > MAX_HISTORY) {
+      toast(f.size > MAX_HISTORY ? 'That file is too big (300 MB at most)' : 'Choose the watch-history.html file');
+      return;
+    }
     setProgress('Reading your history…');
     setBusy(true);
     try {

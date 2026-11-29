@@ -82,6 +82,7 @@ function SearchInner() {
           onFocus={() => setFocused(true)}
           onBlur={() => setTimeout(() => setFocused(false), 150)}
           placeholder="Songs, artists, albums, playlists"
+          maxLength={200}
           aria-label="Search"
           enterKeyHint="search"
           autoComplete="off"

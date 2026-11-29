@@ -36,11 +36,12 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         <h1>{mode === 'setup' ? 'Create your account' : 'Welcome back'}</h1>
         {mode === 'setup' && <p>One account for you. It syncs this browser and your phone.</p>}
         <label htmlFor="gate-user">Username</label>
-        <input id="gate-user" autoFocus name="username" spellCheck={false} autoComplete="username" value={u} onChange={(e) => setU(e.target.value)} />
+        <input id="gate-user" autoFocus maxLength={64} name="username" spellCheck={false} autoComplete="username" value={u} onChange={(e) => setU(e.target.value)} />
         <label htmlFor="gate-pass">Password</label>
         <input
           id="gate-pass"
           type="password"
+          maxLength={mode === 'setup' ? 200 : 1000}
           name="password"
           autoComplete={mode === 'setup' ? 'new-password' : 'current-password'}
           aria-describedby={mode === 'setup' ? 'gate-pass-rule' : undefined}
@@ -51,7 +52,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         {mode === 'setup' && needsCode && (
           <>
             <label htmlFor="gate-code">Setup code</label>
-            <input id="gate-code" name="setup-code" spellCheck={false} autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} />
+            <input id="gate-code" maxLength={200} name="setup-code" spellCheck={false} autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} />
             <span className="rule">It is in the server config or its log.</span>
           </>
         )}

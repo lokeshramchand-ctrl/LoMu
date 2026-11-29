@@ -170,17 +170,17 @@ function HubGroup() {
           className="hubform"
           onSubmit={(e) => { e.preventDefault(); call('POST', { url, username: u, password: p, lan }); }}
         >
-          <label><span>Server address</span><input type="url" name="server" spellCheck={false} autoComplete="url" placeholder="https://your-server.example" value={url} onChange={(e) => setUrl(e.target.value)} /></label>
-          <label><span>Username</span><input name="username" spellCheck={false} autoComplete="username" value={u} onChange={(e) => setU(e.target.value)} /></label>
-          <label><span>Password</span><input type="password" name="password" autoComplete="current-password" value={p} onChange={(e) => setP(e.target.value)} /></label>
-          <label><span>Home network address (optional)</span><input name="lan" spellCheck={false} autoComplete="off" placeholder="192.168.1.10" inputMode="decimal" value={lan} onChange={(e) => setLan(e.target.value)} style={{ flexBasis: '100%' }} /></label>
+          <label><span>Server address</span><input type="url" maxLength={300} name="server" spellCheck={false} autoComplete="url" placeholder="https://your-server.example" value={url} onChange={(e) => setUrl(e.target.value)} /></label>
+          <label><span>Username</span><input name="username" maxLength={64} spellCheck={false} autoComplete="username" value={u} onChange={(e) => setU(e.target.value)} /></label>
+          <label><span>Password</span><input type="password" maxLength={1000} name="password" autoComplete="current-password" value={p} onChange={(e) => setP(e.target.value)} /></label>
+          <label><span>Home network address (optional)</span><input name="lan" maxLength={300} spellCheck={false} autoComplete="off" placeholder="192.168.1.10" inputMode="decimal" value={lan} onChange={(e) => setLan(e.target.value)} style={{ flexBasis: '100%' }} /></label>
           <button className="btn primary" disabled={busy || !u || !p || !url}>{busy ? 'Connecting…' : 'Connect'}</button>
           {err && <div className="err">{err}</div>}
         </form>
       )}
       {connected && (
         <form className="hubform" onSubmit={(e) => { e.preventDefault(); call('POST', { action: 'lan', lan }); }}>
-          <label><span>Home network address</span><input name="lan" spellCheck={false} autoComplete="off" placeholder={hub?.lan ? `Home network address: ${hub.lan}` : 'Home network address, like 192.168.1.10…'} inputMode="decimal" value={lan} onChange={(e) => setLan(e.target.value)} /></label>
+          <label><span>Home network address</span><input name="lan" maxLength={300} spellCheck={false} autoComplete="off" placeholder={hub?.lan ? `Home network address: ${hub.lan}` : 'Home network address, like 192.168.1.10…'} inputMode="decimal" value={lan} onChange={(e) => setLan(e.target.value)} /></label>
           <button className="btn sm" disabled={busy}>{lan.trim() ? 'Save' : hub?.lan ? 'Clear' : 'Save'}</button>
           {err && <div className="err">{err}</div>}
         </form>
@@ -298,8 +298,8 @@ function PasswordRow() {
       </Row>
       {open && (
         <form className="pwform" onSubmit={(e) => { e.preventDefault(); save(); }}>
-          <label><span>Current password</span><input type="password" name="current-password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} /></label>
-          <label><span>New password, at least 8 characters</span><input type="password" name="new-password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} /></label>
+          <label><span>Current password</span><input type="password" maxLength={1000} name="current-password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} /></label>
+          <label><span>New password, at least 8 characters</span><input type="password" maxLength={200} name="new-password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} /></label>
           <button className="btn primary" disabled={busy || !cur || next.length < 8}>{busy ? 'Saving…' : 'Save'}</button>
           {err && <div className="err">{err}</div>}
         </form>
@@ -360,8 +360,8 @@ function AccountsGroup() {
         </Row>
       ))}
       <form className="acform" onSubmit={async (e) => { e.preventDefault(); if (await call('POST', { username: name, password: pw })) { setName(''); setPw(''); toast('Account added'); } }}>
-        <label><span>Username</span><input name="new-username" spellCheck={false} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} disabled={full} /></label>
-        <label><span>Password, at least 8 characters</span><input type="password" name="new-account-password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} disabled={full} /></label>
+        <label><span>Username</span><input name="new-username" maxLength={32} pattern="[A-Za-z0-9._-]{2,32}" title="2 to 32 letters, digits, dot, dash or underscore" spellCheck={false} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} disabled={full} /></label>
+        <label><span>Password, at least 8 characters</span><input type="password" maxLength={200} name="new-account-password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} disabled={full} /></label>
         <button className="btn primary" disabled={busy || full || name.trim().length < 2 || pw.length < 8}>{full ? 'Full' : 'Add account'}</button>
         {err && <div className="err">{err}</div>}
       </form>

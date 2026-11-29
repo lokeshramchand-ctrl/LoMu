@@ -151,7 +151,7 @@ export function Topbar() {
         }}
       >
         <Icon name="search" size={18} />
-        <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search songs, artists, albums" aria-label="Search" />
+        <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search songs, artists, albums" maxLength={200} aria-label="Search" />
         {q ? (
           <button type="button" className="clr" aria-label="Clear" onClick={() => (setQ(''), input.current?.focus())}>
             <Icon name="close" size={14} />
