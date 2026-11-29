@@ -1,6 +1,6 @@
 'use client';
 import { useMemo, useState } from 'react';
-import { useExplore, useHome, useMood, useRecs } from '@/data/api';
+import { useExplore, useHome, useMood, useRecs } from '@/data/queries';
 import { artistNames } from '@/lib/format';
 import Link from 'next/link';
 import { formatMinutes, topArtists, weekStats } from '@/lib/insights';

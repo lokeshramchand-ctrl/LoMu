@@ -1,6 +1,6 @@
 'use client';
 import { use, useState } from 'react';
-import { useArtist } from '@/data/api';
+import { useArtist } from '@/data/queries';
 import { PageError, PageSkeleton } from '@/components/Collection';
 import { ShelfTile, TrackRow } from '@/components/Cards';
 import { Avatar } from '@/components/Art';

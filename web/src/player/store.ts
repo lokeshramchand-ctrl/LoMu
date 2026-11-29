@@ -2,7 +2,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { Track } from '@/lib/types';
-import { api } from '@/data/api';
+import { api } from '@/lib/api';
 import { artistNames } from '@/lib/format';
 import { useLibrary } from './library';
 import { warm } from '@/lib/warm';

@@ -71,4 +71,26 @@ describe('architecture', () => {
     const bad = [...graph].filter(([f, deps]) => rel(f).startsWith('app/api/') && deps.some((d) => rel(d) === 'server/db.ts')).map(([f]) => rel(f));
     expect(bad).toEqual([]);
   });
+
+  it('follows the stable dependencies principle between layers', () => {
+    const ca: Record<string, number> = {};
+    const ce: Record<string, number> = {};
+    const edges: [string, string][] = [];
+    for (const [f, deps] of graph)
+      for (const d of deps) {
+        if (top(f) === top(d)) continue;
+        ce[top(f)] = (ce[top(f)] ?? 0) + 1;
+        ca[top(d)] = (ca[top(d)] ?? 0) + 1;
+        edges.push([top(f), top(d)]);
+      }
+    const instability = (l: string) => (ce[l] ?? 0) / ((ca[l] ?? 0) + (ce[l] ?? 0) || 1);
+    const bad = [...new Set(edges.filter(([a, b]) => instability(b) > instability(a)).map(([a, b]) => `${a} (${instability(a).toFixed(2)}) -> ${b} (${instability(b).toFixed(2)})`))];
+    expect(bad).toEqual([]);
+  });
+
+  it('keeps every source file under the size budget', () => {
+    const lines = (f: string) => fs.readFileSync(f, 'utf8').split(String.fromCharCode(10)).length;
+    const big = [...graph.keys()].filter((f) => lines(f) > 450).map(rel);
+    expect(big).toEqual([]);
+  });
 });

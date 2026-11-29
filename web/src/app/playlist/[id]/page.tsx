@@ -1,7 +1,7 @@
 'use client';
 import { use } from 'react';
 import { useRouter } from 'next/navigation';
-import { usePlaylist } from '@/data/api';
+import { usePlaylist } from '@/data/queries';
 import { Collection, PageError, PageSkeleton } from '@/components/Collection';
 import { Icon } from '@/components/Icon';
 import { useLibrary } from '@/player/library';

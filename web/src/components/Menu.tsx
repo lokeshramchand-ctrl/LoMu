@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import type { Track } from '@/lib/types';
 import { usePlayer } from '@/player/store';
 import { useLibrary } from '@/player/library';
-import { api } from '@/data/api';
+import { api } from '@/lib/api';
 import { Icon, type IconName } from './Icon';
 import { toast } from '@/lib/toast';
 

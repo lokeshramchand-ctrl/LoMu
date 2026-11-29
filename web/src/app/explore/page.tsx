@@ -1,7 +1,7 @@
 'use client';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useExplore, useMood } from '@/data/api';
+import { useExplore, useMood } from '@/data/queries';
 import type { AlbumCard, Track } from '@/lib/types';
 import { ItemCard, ShelfSkeleton, ShelfTile, TrackRow } from '@/components/Cards';
 import { Bento, Tile } from '@/components/Bento';

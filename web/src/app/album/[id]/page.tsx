@@ -1,6 +1,6 @@
 'use client';
 import { use } from 'react';
-import { useAlbum } from '@/data/api';
+import { useAlbum } from '@/data/queries';
 import { Collection, PageError, PageSkeleton } from '@/components/Collection';
 import { ShelfTile } from '@/components/Cards';
 import { Icon } from '@/components/Icon';

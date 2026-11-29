@@ -136,11 +136,53 @@ Each entry gives the decision, why it was made and what it costs.
 
 1. **One server process, one SQLite file (modular monolith).** The server is a single deployable partitioned by domain (`hub`, `sync`, `connect`, `recs`, `catalog`, `stream`). LoMu serves a handful of accounts, so one set of operational characteristics fits and a distributed system would only add failure modes. Cost: no independent scaling. The domain split keeps a later move to services possible.
 2. **Every client works offline and syncs to a hub.** The web client, the Android app and the Windows app each keep a local library and exchange documents with the server by sequence number. Cost: conflicts are resolved by last-writer-wins on a per-document timestamp.
-3. **Layered web client with one-way dependencies.** `components` use `player` and `data`, which use `lib`. Nothing client-side imports `server`, and the server imports no client code. `tests/unit/architecture.test.ts` enforces this and forbids import cycles, so the rule does not depend on review.
+3. **Layered web client with one-way dependencies.** `components` use `player` and `data`, which use `lib`. Nothing client-side imports `server`, and the server imports no client code. `tests/unit/architecture.test.ts` enforces this, forbids import cycles and checks that dependencies point toward more stable layers, so the rule does not depend on review.
 4. **Server auth is split by responsibility.** `server/users.ts` holds accounts, `server/auth.ts` holds tokens, cookies and request gating, and `server/health.ts` holds the health probe. API routes never open the database directly.
 5. **The auth store has no dependency on sync.** `player/auth.ts` holds the session state and `lib/http.ts` the fetch wrapper. `AuthGate` starts and stops sync when the session becomes ready or ends. This removed the only import cycle in the client.
 6. **The Android playback service is being split.** `MusicService` is the largest class in the repository. Pure logic is moved out first (`PlaybackErrors.kt`, covered by unit tests), because the stateful parts have no test coverage yet.
 7. **The Windows app wraps the web build.** It adds only native shell concerns (tray, updates, local mode) with `contextIsolation` and `sandbox` on. Cost: it needs the web build to ship with it.
+
+## Architecture characteristics
+
+Three characteristics drive the design, in this order. Each has an objective measure so it can be checked instead of argued about.
+
+| Characteristic | Meaning here | Measured by |
+|---|---|---|
+| Availability | Playback and the library keep working with the hub down or unreachable | Offline-first clients, LAN fallback, `offline.test.ts`, `lan-fallback.test.ts` |
+| Recoverability | Losing the server never loses a listener's data | Nightly backup with 7 copies (`backup.test.ts`), full local copy on every client, `lastBackup` on `/api/health` |
+| Performance | Sound starts quickly and the client stays light | Client JS budget of 360 KB gzipped (`scripts/budget.mjs`, run in CI), range-request streaming (`stream-range.test.ts`) |
+
+Supporting characteristics are modularity, security and deployability.
+
+## Fitness functions
+
+Run by `npm test` in `web/` and in CI:
+
+| Rule | Test |
+|---|---|
+| No import cycles | `architecture.test.ts` |
+| Layers only depend downward, and client code never imports `server` | `architecture.test.ts` |
+| Dependencies point toward more stable layers (instability of the target is not above the source) | `architecture.test.ts` |
+| API routes reach the database only through `server/` modules | `architecture.test.ts` |
+| No source file over 450 lines | `architecture.test.ts` |
+| Client JS stays under the gzip budget | `scripts/budget.mjs` |
+| Playback error classification on Android | `PlaybackErrorsTest` |
+
+Not yet automated: time to first sound, and a restore drill from a backup file.
+
+## Risk register
+
+Scored as impact times likelihood, each from 1 to 3 (1-2 low, 3-4 medium, 6-9 high). A plus means the risk is falling, a minus that it is rising, and no sign that it is stable. The scores are the maintainer's judgement and should be revisited when something changes.
+
+| Risk | Impact | Likelihood | Score | Mitigation |
+|---|---|---|---|---|
+| YouTube Music's unofficial interfaces change or are blocked | 3 | 3 | 9 | Responses are cached, tokens and ciphers are isolated in their own modules, errors are classified and retried |
+| `MusicService` is one 3,200-line class with little test coverage | 2 | 3 | 6 + | Pure logic is being extracted and covered first |
+| Hub unreachable (network, DNS, tunnel) | 2 | 2 | 4 | Clients keep working offline, LAN fallback to the server address |
+| Android code has far fewer tests than the web app | 2 | 2 | 4 + | New extractions come with tests |
+| Server database lost | 3 | 1 | 3 | Nightly backup, and clients hold a full copy that re-syncs |
+| Account takeover | 3 | 1 | 3 | scrypt hashes, rate limiting, short-lived access tokens, rotating refresh tokens |
+| Sync conflicts resolved by last writer | 1 | 2 | 2 | Per-document timestamps, deletions are recorded |
 
 ## Repository layout
 
