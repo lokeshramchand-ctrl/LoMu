@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import { cookies, headers } from 'next/headers';
 import { db, getSetting, setSetting } from './db';
 import { audit } from './audit';
-import { clientIp, limiter } from './ratelimit';
+import { clientIp, guard, limiter } from './ratelimit';
 import { getUser, hasOwner, createOwner, toUser, type User, type UserRow } from './users';
 
 export * from './users';
@@ -132,13 +132,16 @@ export async function currentUser(): Promise<User | null> {
   return row && !row.disabled ? toUser(row) : null;
 }
 
-const misses = limiter(30, 10 * 60_000);
+const misses = limiter(120, 10 * 60_000);
 const alerted = limiter(1, 10 * 60_000);
+const perUser = limiter(1500, 60_000);
 
 export async function requireUser(): Promise<User | Response> {
   const u = await currentUser();
-  if (u) return u;
+  if (u) return guard(perUser, String(u.id), 'api') ?? u;
   const ip = clientIp(new Request('http://x', { headers: await headers() }));
+  const lock = misses.blocked(ip);
+  if (lock) return Response.json({ error: 'too many requests' }, { status: 429, headers: { 'retry-after': String(lock) } });
   misses.fail(ip);
   if (misses.blocked(ip) && !alerted.blocked(ip)) {
     alerted.fail(ip);

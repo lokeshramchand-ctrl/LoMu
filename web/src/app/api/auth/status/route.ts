@@ -1,8 +1,13 @@
+import { clientIp, guard, limiter } from '@/server/ratelimit';
 import { currentUser, hasOwner, isLocalMode, maxUsers, userCount } from '@/server/auth';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+const byIp = limiter(120, 60_000);
+
+export async function GET(req: Request) {
+  const slow = guard(byIp, clientIp(req), 'status');
+  if (slow) return slow;
   const user = await currentUser();
   return Response.json({
     setup: hasOwner(),

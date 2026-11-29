@@ -1,6 +1,7 @@
 import 'server-only';
+import { audit } from './audit';
 
-type Entry = { n: number; until: number };
+type Entry = { n: number; until: number; logged?: boolean };
 
 export function limiter(max: number, windowMs: number, cap = 5000) {
   const m = new Map<string, Entry>();
@@ -25,11 +26,29 @@ export function limiter(max: number, windowMs: number, cap = 5000) {
         m.set(k, { n: 1, until: Date.now() + windowMs });
       }
     },
+    // Counts one request; returns seconds to wait once max requests have been used in the window, else 0.
+    take(k: string): number {
+      const w = this.blocked(k);
+      if (!w) this.fail(k);
+      return w;
+    },
+    entry: live,
     clear(k: string) {
       m.delete(k);
     },
     size: () => m.size,
   };
+}
+
+export function guard(l: ReturnType<typeof limiter>, key: string, scope: string): Response | null {
+  const wait = l.take(key);
+  if (!wait) return null;
+  const e = l.entry(key);
+  if (e && !e.logged) {
+    e.logged = true;
+    audit('rate_limited', { scope, key });
+  }
+  return Response.json({ error: 'too many requests, slow down' }, { status: 429, headers: { 'retry-after': String(wait) } });
 }
 
 export function clientIp(req: Request): string {
