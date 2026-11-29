@@ -5,9 +5,9 @@ import { useRouter } from 'next/navigation';
 import type { Track } from '@/lib/types';
 import { usePlayer } from '@/player/store';
 import { useLibrary } from '@/player/library';
-import { api } from '@/lib/api';
+import { api } from '@/data/api';
 import { Icon, type IconName } from './Icon';
-import { toast } from './Toast';
+import { toast } from '@/lib/toast';
 
 type MenuState = {
   track: Track | null;

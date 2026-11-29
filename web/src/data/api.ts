@@ -2,9 +2,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { api as authFetch } from '@/player/sync';
 import { useLibrary } from '@/player/library';
-import type { Wrapped } from './wrapped';
-import { applyMode } from './worst';
-import type { AlbumData, ArtistData, ExploreData, HomeData, Item, LyricsData, PlaylistData, SearchData, Shelf, Track } from './types';
+import type { Wrapped } from '@/lib/wrapped';
+import { applyMode } from '@/lib/worst';
+import type { AlbumData, ArtistData, ExploreData, HomeData, Item, LyricsData, PlaylistData, SearchData, Shelf, Track } from '@/lib/types';
 
 async function get<T>(url: string): Promise<T> {
   const res = await authFetch(url);

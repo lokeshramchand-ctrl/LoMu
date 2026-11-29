@@ -2,7 +2,7 @@
 import { create } from 'zustand';
 import { usePlayer, currentTrack, remoteRoute } from './store';
 import type { Track } from '@/lib/types';
-import { toast } from '@/components/Toast';
+import { toast } from '@/lib/toast';
 
 export type Device = {
   id: string;

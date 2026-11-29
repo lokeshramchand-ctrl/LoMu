@@ -8,7 +8,7 @@ import { parseWatchHistory, summarize, type ImportedPlay } from '@/lib/ytmhistor
 import type { Track } from '@/lib/types';
 import { Icon } from '@/components/Icon';
 import { PageHeader } from '@/components/ui';
-import { toast } from '@/components/Toast';
+import { toast } from '@/lib/toast';
 
 const BATCH = 25;
 const PLAY_BATCH = 1000;

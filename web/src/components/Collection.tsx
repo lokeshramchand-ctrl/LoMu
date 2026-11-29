@@ -7,7 +7,7 @@ import { Cover } from './Art';
 import { Icon } from './Icon';
 import { Bento } from './Bento';
 import { TrackRow } from './Cards';
-import { toast } from './Toast';
+import { toast } from '@/lib/toast';
 
 export function runTime(seconds: number) {
   const s = Math.max(0, Math.round(seconds));

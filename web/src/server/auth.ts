@@ -1,7 +1,7 @@
 import 'server-only';
 import crypto from 'node:crypto';
 import { cookies, headers } from 'next/headers';
-import { db, getSetting, setSetting } from './db';
+import { db, getSetting, setSetting, lastBackup } from './db';
 
 const ACCESS_TTL = 15 * 60;
 const REFRESH_TTL = 60 * 24 * 3600;
@@ -251,4 +251,13 @@ export async function requireAdmin(): Promise<User | Response> {
 export async function gate(): Promise<Response | null> {
   const u = await requireUser();
   return u instanceof Response ? u : null;
+}
+
+export function health() {
+  try {
+    db().prepare('SELECT 1').get();
+    return { ok: true, accounts: userCount(), lastBackup: lastBackup() };
+  } catch {
+    return { ok: false, accounts: 0, lastBackup: null };
+  }
 }

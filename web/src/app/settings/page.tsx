@@ -7,7 +7,7 @@ import { HOME_SECTIONS, useSettings } from '@/player/settings';
 import { PageHeader, Toggle } from '@/components/ui';
 import { ThemeSelect } from '@/components/Nav';
 import { Bento, Tile } from '@/components/Bento';
-import { toast } from '@/components/Toast';
+import { toast } from '@/lib/toast';
 import { useAuth } from '@/player/sync';
 
 export default function SettingsPage() {

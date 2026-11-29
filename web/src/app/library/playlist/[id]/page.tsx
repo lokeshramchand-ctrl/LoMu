@@ -6,7 +6,7 @@ import { Collection } from '@/components/Collection';
 import { Mosaic } from '@/components/Mosaic';
 import { Icon } from '@/components/Icon';
 import { EmptyState } from '@/components/ui';
-import { toast } from '@/components/Toast';
+import { toast } from '@/lib/toast';
 
 function length(seconds: number) {
   const m = Math.round(seconds / 60);

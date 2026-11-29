@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
-import { useWrapped } from '@/lib/api';
+import { useWrapped } from '@/data/api';
 import { usePlayer } from '@/player/store';
 import { artistNames } from '@/lib/format';
 import { Avatar } from '@/components/Art';

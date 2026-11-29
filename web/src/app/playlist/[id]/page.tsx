@@ -1,11 +1,11 @@
 'use client';
 import { use } from 'react';
 import { useRouter } from 'next/navigation';
-import { usePlaylist } from '@/lib/api';
+import { usePlaylist } from '@/data/api';
 import { Collection, PageError, PageSkeleton } from '@/components/Collection';
 import { Icon } from '@/components/Icon';
 import { useLibrary } from '@/player/library';
-import { toast } from '@/components/Toast';
+import { toast } from '@/lib/toast';
 
 export default function PlaylistPage({ params }: { params: Promise<{ id: string }> }) {
   const id = decodeURIComponent(use(params).id);

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { currentTrack, usePlayer } from '@/player/store';
 import { useLibrary } from '@/player/library';
-import { useLyrics } from '@/lib/api';
+import { useLyrics } from '@/data/api';
 import { artistNames } from '@/lib/format';
 import type { Track } from '@/lib/types';
 import { Cover } from './Art';
