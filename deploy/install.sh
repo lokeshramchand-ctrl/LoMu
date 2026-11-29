@@ -27,9 +27,7 @@ chown -R lomu:lomu "$APP"
 
 install -m 644 "$APP/deploy/lomu.service" /etc/systemd/system/lomu.service
 if [ ! -f /etc/lomu.env ]; then
-  (umask 077; printf "LOMU_SETUP_CODE=%s
-LOMU_JWT_SECRET=%s
-" "$(head -c 12 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 12)" "$(head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 48)" > /etc/lomu.env)
+  (umask 077; printf 'LOMU_SETUP_CODE=%s\nLOMU_JWT_SECRET=%s\n' "$(head -c 12 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 12)" "$(head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 48)" > /etc/lomu.env)
   chmod 600 /etc/lomu.env
   echo "Setup code written to /etc/lomu.env (needed once, when you create your account)."
 fi
