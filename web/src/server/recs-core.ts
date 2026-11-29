@@ -24,7 +24,11 @@ const name = (t: Track) => t.artists[0]?.name.toLowerCase() ?? '';
 
 export const blockedTrack = (aff: { blocked: Set<string> }, t: Track) => t.artists.some((a) => aff.blocked.has(a.name.toLowerCase()));
 
-export function affinity(plays: PlayDoc[], likes: LikeDoc[], now: number, blocked: Set<string> = new Set()): Affinity {
+export type Tuning = { shortDays: number; midDays: number; longDays: number; midWeight: number; longWeight: number; skipPenalty: number; likeWeight: number; likeDays: number; artistShare: number };
+
+export const TUNING: Tuning = { shortDays: 14, midDays: 150, longDays: 700, midWeight: 0.25, longWeight: 0.1, skipPenalty: 1.2, likeWeight: 3, likeDays: 90, artistShare: 0.5 };
+
+export function affinity(plays: PlayDoc[], likes: LikeDoc[], now: number, blocked: Set<string> = new Set(), tune: Tuning = TUNING): Affinity {
   const trackScore = new Map<string, number>();
   const artistScore = new Map<string, number>();
   const byId = new Map<string, Track>();
@@ -37,26 +41,26 @@ export function affinity(plays: PlayDoc[], likes: LikeDoc[], now: number, blocke
   const add = (t: Track, w: number) => {
     byId.set(t.id, t);
     trackScore.set(t.id, (trackScore.get(t.id) ?? 0) + w);
-    for (const a of t.artists) artistScore.set(a.name.toLowerCase(), (artistScore.get(a.name.toLowerCase()) ?? 0) + w * 0.5);
+    for (const a of t.artists) artistScore.set(a.name.toLowerCase(), (artistScore.get(a.name.toLowerCase()) ?? 0) + w * tune.artistShare);
   };
 
   for (const p of plays) {
     const age = now - p.at;
-    const d = decay(age, 14);
+    const d = decay(age, tune.shortDays);
     lastPlayed.set(p.track.id, Math.max(lastPlayed.get(p.track.id) ?? 0, p.at));
     if (p.completed) {
-      add(p.track, d + 0.25 * decay(age, 150) + 0.1 * decay(age, 700));
+      add(p.track, d + tune.midWeight * decay(age, tune.midDays) + tune.longWeight * decay(age, tune.longDays));
       completions.set(p.track.id, (completions.get(p.track.id) ?? 0) + 1);
       if (age < 30 * DAY) monthPlays.set(p.track.id, (monthPlays.get(p.track.id) ?? 0) + 1);
     } else if (p.skipped) {
-      add(p.track, -1.2 * d);
+      add(p.track, -tune.skipPenalty * d);
       if (age < 21 * DAY) recentSkips.set(p.track.id, (recentSkips.get(p.track.id) ?? 0) + 1);
     } else {
       const dur = (p.track.duration ?? 0) * 1000;
       add(p.track, (dur > 0 ? Math.min(0.7, Math.max(0.1, (p.playedMs / dur) * 0.8)) : 0.3) * d);
     }
   }
-  for (const l of likes) add(l.track, 3 * decay(now - l.at, 90));
+  for (const l of likes) add(l.track, tune.likeWeight * decay(now - l.at, tune.likeDays));
 
   const ok = (id: string) => !blockedTrack({ blocked }, byId.get(id)!);
   const ranked = [...trackScore.entries()].filter(([id, s]) => s > 0 && ok(id)).sort((a, b) => b[1] - a[1]);

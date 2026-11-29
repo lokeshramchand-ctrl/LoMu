@@ -184,6 +184,19 @@ Scored as impact times likelihood, each from 1 to 3 (1-2 low, 3-4 medium, 6-9 hi
 | Account takeover | 3 | 1 | 3 | scrypt hashes, rate limiting, short-lived access tokens, rotating refresh tokens |
 | Sync conflicts resolved by last writer | 1 | 2 | 2 | Per-document timestamps, deletions are recorded |
 
+## Evaluating recommendations
+
+`npm run eval:recs` in `web/` replays your own listening history. For each of the last 12 fortnights it trains on everything before the cut-off and asks how well the taste model ranks the songs you then actually finished. It reports recall, precision, nDCG and artist recall at 10, 20 and 50, next to two baselines (most played, most recent). Use `-- --tune` to grid-search the scoring weights on the older windows and confirm on the newer ones.
+
+```
+npm run eval:recs -- --source spotify
+npm run eval:recs -- --source both --tune
+```
+
+Options: `--source spotify|ytm|both`, `--spotify <dir>`, `--ytm <watch-history.html>`, `--window <days>`, `--windows <count>`. By default it reads the `Spotify/` and `YouTube and YouTube Music/` export folders at the repository root, which are git-ignored.
+
+What it measures is how well the model ranks songs you already know. It does not judge candidates fetched from YouTube or how good the discovery shelves are, because those cannot be replayed offline. On the maintainer's history the model beats both baselines, and tuning the weights gained under one percent on held-out windows, so the defaults stay.
+
 ## Repository layout
 
 ```
