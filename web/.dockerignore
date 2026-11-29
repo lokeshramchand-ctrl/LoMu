@@ -5,3 +5,9 @@ tests
 *.tsbuildinfo
 .env*
 Dockerfile
+.next-e2e
+*.db
+*.db-wal
+*.db-shm
+.git
+playwright*.ts
