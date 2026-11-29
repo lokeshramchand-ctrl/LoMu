@@ -1,5 +1,6 @@
 import { readJson } from '@/server/body';
 import { createOwner, issueTokens, setAuthCookies } from '@/server/auth';
+import crypto from 'node:crypto';
 import { clientIp, limiter } from '@/server/ratelimit';
 
 const attempts = limiter(10, 10 * 60_000);
@@ -11,7 +12,8 @@ export async function POST(req: Request) {
   try {
     const { username, password, code } = await readJson(req);
     const need = process.env.LOMU_SETUP_CODE;
-    if (need && String(code ?? '') !== need) {
+    const same = (a: string, b: string) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+    if (need && !same(String(code ?? ''), need)) {
       attempts.fail(ip);
       throw new Error('wrong setup code');
     }

@@ -12,9 +12,15 @@ export const userCount = () => (db().prepare('SELECT COUNT(*) AS n FROM users').
 
 export const toUser = (r: { id: number; username: string; role: string }): User => ({ id: r.id, username: r.username, role: r.role === 'admin' ? 'admin' : 'user' });
 
+// OWASP scrypt minimum (N=2^17, r=8, p=1). Hashes are stored as "s1$<hex>"; rows without the prefix are the old default-cost format and get upgraded on next login.
+const SCRYPT = { N: 1 << 17, r: 8, p: 1, maxmem: 256 * 1024 * 1024 };
+const LEGACY = { N: 16384, r: 8, p: 1 };
+const scryptAsync = (password: string, salt: string, opts: crypto.ScryptOptions = SCRYPT) =>
+  new Promise<Buffer>((resolve, reject) => crypto.scrypt(password, salt, 64, opts, (e, k) => (e ? reject(e) : resolve(k))));
+
 function hashPassword(password: string) {
   const salt = crypto.randomBytes(16).toString('hex');
-  return { salt, hash: crypto.scryptSync(password, salt, 64).toString('hex') };
+  return { salt, hash: 's1$' + crypto.scryptSync(password, salt, 64, SCRYPT).toString('hex') };
 }
 
 function checkNewCredentials(username: string, password: string, strictName: boolean) {
@@ -97,8 +103,6 @@ export function deleteUser(id: number) {
 }
 
 const DUMMY_SALT = 'x'.repeat(32);
-const scryptAsync = (password: string, salt: string) =>
-  new Promise<Buffer>((resolve, reject) => crypto.scrypt(password, salt, 64, (e, k) => (e ? reject(e) : resolve(k))));
 
 export async function checkPassword(username: string, password: string): Promise<User | null> {
   if (password.length > 1000) return null;
@@ -107,9 +111,15 @@ export async function checkPassword(username: string, password: string): Promise
     await scryptAsync(password, DUMMY_SALT);
     return null;
   }
-  const h = await scryptAsync(password, row.salt);
-  const ok = crypto.timingSafeEqual(h, Buffer.from(row.hash, 'hex'));
-  return ok && !row.disabled ? toUser(row) : null;
+  const current = row.hash.startsWith('s1$');
+  const h = await scryptAsync(password, row.salt, current ? SCRYPT : LEGACY);
+  const ok = crypto.timingSafeEqual(h, Buffer.from(current ? row.hash.slice(3) : row.hash, 'hex'));
+  if (!ok || row.disabled) return null;
+  if (!current) {
+    const up = hashPassword(password);
+    db().prepare('UPDATE users SET salt = ?, hash = ? WHERE id = ?').run(up.salt, up.hash, row.id);
+  }
+  return toUser(row);
 }
 
 export function revokeUser(uid: number) {

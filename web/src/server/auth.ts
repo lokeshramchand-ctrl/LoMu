@@ -80,12 +80,13 @@ export function refreshOwner(refresh: string): number | null {
   return r?.uid ?? null;
 }
 
-const COOKIE = { httpOnly: true, sameSite: 'lax' as const, secure: process.env.LOMU_SECURE_COOKIES === '1', path: '/' };
+const COOKIE = { httpOnly: true, sameSite: 'lax' as const, path: '/' };
 
 export async function setAuthCookies(t: Tokens) {
   const c = await cookies();
-  c.set('lomu_at', t.access, { ...COOKIE, maxAge: ACCESS_TTL });
-  c.set('lomu_rt', t.refresh, { ...COOKIE, maxAge: REFRESH_TTL });
+  const secure = process.env.LOMU_SECURE_COOKIES === '1' || (await headers()).get('x-forwarded-proto')?.split(',')[0].trim() === 'https';
+  c.set('lomu_at', t.access, { ...COOKIE, secure, maxAge: ACCESS_TTL });
+  c.set('lomu_rt', t.refresh, { ...COOKIE, secure, maxAge: REFRESH_TTL });
 }
 
 export async function clearAuthCookies() {
