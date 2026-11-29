@@ -7,6 +7,7 @@ import { Mosaic } from '@/components/Mosaic';
 import { Icon } from '@/components/Icon';
 import { EmptyState } from '@/components/ui';
 import { toast } from '@/lib/toast';
+import { useTitle } from '@/lib/title';
 
 function length(seconds: number) {
   const m = Math.round(seconds / 60);
@@ -21,6 +22,7 @@ export default function UserPlaylistPage({ params }: { params: Promise<{ id: str
   const { id } = use(params);
   const router = useRouter();
   const p = useLibrary((s) => s.playlists.find((x) => x.id === id));
+  useTitle(p?.name);
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);

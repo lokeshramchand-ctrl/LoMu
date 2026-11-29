@@ -1,6 +1,7 @@
 'use client';
 import { use, useState } from 'react';
 import { useArtist } from '@/data/queries';
+import { useTitle } from '@/lib/title';
 import { PageError, PageSkeleton } from '@/components/Collection';
 import { ShelfTile, TrackRow } from '@/components/Cards';
 import { Avatar } from '@/components/Art';
@@ -14,6 +15,7 @@ export default function ArtistPage({ params }: { params: Promise<{ id: string }>
   const id = decodeURIComponent(use(params).id);
   const enrich = useSettings((s) => s.dev.artistEnrichment);
   const { data, isLoading, error, refetch } = useArtist(id, enrich);
+  useTitle(data?.name);
   const following = useLibrary((s) => !!s.artists[id]);
   const [bioOpen, setBioOpen] = useState(false);
   const [allSongs, setAllSongs] = useState(false);

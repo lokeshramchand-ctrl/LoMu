@@ -142,7 +142,7 @@ function HubGroup() {
       const j = await r.json();
       if (!r.ok) setErr(j.error ?? 'Something went wrong');
       else { setHub(j); setP(''); }
-    } finally { setBusy(false); }
+    } catch { setErr('Could not reach the LoMu server. Check your connection.'); } finally { setBusy(false); }
   };
 
   const connected = !!hub?.url;
@@ -289,7 +289,7 @@ function PasswordRow() {
       setCur('');
       setNext('');
       toast('Password changed. LoMu signed out your other devices.');
-    } finally { setBusy(false); }
+    } catch { setErr('Could not reach the LoMu server. Check your connection.'); } finally { setBusy(false); }
   };
   return (
     <>
@@ -330,7 +330,7 @@ function AccountsGroup() {
   const load = () => fetch('/api/users', { cache: 'no-store' }).then((r) => r.json()).then((j) => { if (j.users) { setUsers(j.users); setMax(j.max); } }).catch(() => {});
   useEffect(() => { load(); }, []);
 
-  const call = async (method: string, body?: unknown, query = '') => {
+  const call = async (method: string, body?: unknown, query = '', done?: string) => {
     setBusy(true);
     setErr(null);
     try {
@@ -338,8 +338,9 @@ function AccountsGroup() {
       const j = await r.json().catch(() => ({}));
       if (!r.ok) return setErr(j.error ?? 'Something went wrong');
       await load();
+      if (done) toast(done);
       return true;
-    } finally { setBusy(false); }
+    } catch { setErr('Could not reach the LoMu server. Check your connection.'); } finally { setBusy(false); }
   };
 
   const full = users.length >= max;
@@ -349,9 +350,9 @@ function AccountsGroup() {
         <Row key={a.id} label={`${a.username}${a.username === me ? ' (you)' : ''}${a.role === 'admin' ? ' · admin' : ''}${a.disabled ? ' · paused' : ''}`} hint={`${a.devices} signed-in ${a.devices === 1 ? 'device' : 'devices'} · since ${new Date(a.created).toLocaleDateString()}`}>
           {a.username !== me && (
             <span className="row" style={{ gap: 8 }}>
-              <button className="btn sm" disabled={busy} onClick={() => call('PATCH', { id: a.id, disabled: !a.disabled })}>{a.disabled ? 'Resume' : 'Pause'}</button>
+              <button className="btn sm" disabled={busy} onClick={() => call('PATCH', { id: a.id, disabled: !a.disabled }, '', a.disabled ? 'Account resumed' : 'Account paused')}>{a.disabled ? 'Resume' : 'Pause'}</button>
               {confirm === a.id ? (
-                <button className="btn sm primary" disabled={busy} onClick={async () => { if (await call('DELETE', undefined, `?id=${a.id}`)) setConfirm(null); }}>Delete everything</button>
+                <button className="btn sm primary" disabled={busy} onClick={async () => { if (await call('DELETE', undefined, `?id=${a.id}`, 'Account removed')) setConfirm(null); }}>Delete everything</button>
               ) : (
                 <button className="btn sm" disabled={busy} onClick={() => setConfirm(a.id)}>Remove</button>
               )}
@@ -360,8 +361,8 @@ function AccountsGroup() {
         </Row>
       ))}
       <form className="acform" onSubmit={async (e) => { e.preventDefault(); if (await call('POST', { username: name, password: pw })) { setName(''); setPw(''); toast('Account added'); } }}>
-        <label><span>Username</span><input name="new-username" maxLength={32} pattern="[A-Za-z0-9._-]{2,32}" title="2 to 32 letters, digits, dot, dash or underscore" spellCheck={false} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} disabled={full} /></label>
-        <label><span>Password, at least 8 characters</span><input type="password" maxLength={200} name="new-account-password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} disabled={full} /></label>
+        <label><span>Username</span><input name="new-username" placeholder="Letters and digits" maxLength={32} pattern="[A-Za-z0-9._-]{2,32}" title="2 to 32 letters, digits, dot, dash or underscore" spellCheck={false} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} disabled={full} /></label>
+        <label><span>Password, at least 8 characters</span><input type="password" maxLength={200} name="new-account-password" placeholder="At least 8 characters" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} disabled={full} /></label>
         <button className="btn primary" disabled={busy || full || name.trim().length < 2 || pw.length < 8}>{full ? 'Full' : 'Add account'}</button>
         {err && <div className="err">{err}</div>}
       </form>

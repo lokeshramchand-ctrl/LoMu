@@ -58,7 +58,12 @@ export const useAuth = create<AuthState>((set, get) => ({
   },
   async submit(mode, username, password, code) {
     set({ error: null });
-    const r = await fetch(`/api/auth/${mode}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username, password, code }) });
+    let r: Response;
+    try {
+      r = await fetch(`/api/auth/${mode}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username, password, code }) });
+    } catch {
+      return set({ error: 'Could not reach the LoMu server. Check your connection and try again.' });
+    }
     const j = await r.json().catch(() => ({}));
     if (!r.ok) return set({ error: j.error ?? 'Something went wrong' });
     if (!get().local && adoptAccount(j.user ?? username)) return location.reload();

@@ -400,3 +400,8 @@ main:focus { outline: none; }
 .alist { display: flex; flex-direction: column; gap: 2px; }
 .adesc { padding: 8px 4px; }
 .aempty { padding: 24px 4px; }
+
+/* iOS zooms the page when a field under 16px gets focus. */
+@media (pointer: coarse) {
+  input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select { font-size: 16px !important; }
+}

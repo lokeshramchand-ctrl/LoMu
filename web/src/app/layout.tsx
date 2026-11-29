@@ -7,7 +7,7 @@ import './globals.css';
 const sans = Inter({ subsets: ['latin'], variable: '--font-ui', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: { default: 'LoMu', template: '%s · LoMu' },
+  title: { default: 'LoMu · your music on every device', template: '%s · LoMu' },
   description: 'LoMu is your music on every device.',
   applicationName: 'LoMu',
   manifest: '/manifest.webmanifest',
