@@ -11,6 +11,8 @@ const config: NextConfig = {
   reactStrictMode: true,
   logging: { browserToTerminal: false },
   agentRules: false,
+  // proxy.ts makes Next buffer request bodies and truncate them at 10 MB by default; /api/sync accepts up to 40 MB and answers 413 itself beyond that.
+  experimental: { proxyClientMaxBodySize: '41mb' },
   async headers() {
     return [
       {
