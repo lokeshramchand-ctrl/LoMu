@@ -1,6 +1,7 @@
 'use client';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { toast } from '@/lib/toast';
 import type { AlbumCard, ArtistCard, PlaylistCard, Track } from '@/lib/types';
 
 export type Play = { track: Track; at: number; playedMs: number; completed: boolean; skipped: boolean };
@@ -54,6 +55,7 @@ export const useLibrary = create<LibraryState>()(
           const liked = { ...s.liked };
           if (liked[t.id]) delete liked[t.id];
           else liked[t.id] = { track: t, at: Date.now() };
+          toast(liked[t.id] ? 'Added to Liked songs' : 'Removed from Liked songs');
           return { liked };
         }),
       logPlay: (p) => set((s) => ({ history: [p, ...s.history].slice(0, HISTORY_CAP) })),

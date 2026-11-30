@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useConnect, transferTo, startConnect, stopConnect, type Device } from '@/player/connect';
 import { Icon } from './Icon';
+import { toast } from '@/lib/toast';
 
 export function ConnectHost() {
   useEffect(() => {
@@ -35,9 +36,9 @@ export function DevicesButton({ className = 'icon-btn', down = false }: { classN
       {open && (
         <div className="pop" role="dialog" aria-label="Connect to a device">
           <h4>Connect to a device</h4>
-          {!online && <p className="hint">Offline. Reconnecting…</p>}
+          {!online && <p className="hint" role="status">Can't reach your other devices. Reconnecting…</p>}
           {devices.map((d) => (
-            <button key={d.id} className={`dev${d.id === (target ?? self) ? ' act' : ''}`} onClick={() => (transferTo(d.id), setOpen(false))}>
+            <button key={d.id} className={`dev${d.id === (target ?? self) ? ' act' : ''}`} onClick={() => (transferTo(d.id), toast(d.id === self ? 'Playing on this device' : `Playing on ${d.name}`), setOpen(false))}>
               <Icon name={glyph(d)} size={16} />
               <span className="grow">
                 <span className="n">{d.id === self ? 'This device' : d.name}</span>

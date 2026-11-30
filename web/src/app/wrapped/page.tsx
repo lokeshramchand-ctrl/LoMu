@@ -17,7 +17,13 @@ export default function WrappedPage() {
   const picked = year === undefined ? (w?.label === 'All time' ? null : Number(w?.label ?? NaN)) : year;
   const years = w?.years ?? [];
 
-  if (first.isLoading) return <PageHeader title="Your Wrapped" sub="Counting every song..." />;
+  if (first.isLoading) return (
+    <>
+      <PageHeader title="Your Wrapped" sub="Counting your songs…" />
+      <div className="skeleton" role="status" aria-label="Loading your Wrapped" style={{ height: 220, borderRadius: 8, marginBottom: 16 }} />
+      <div className="skeleton" style={{ height: 140, borderRadius: 8 }} />
+    </>
+  );
   if (!w) {
     if (year === undefined) return <Fallback onPick={() => setYear(null)} />;
     return (

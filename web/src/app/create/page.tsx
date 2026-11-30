@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useLibrary } from '@/player/library';
 import { Icon, type IconName } from '@/components/Icon';
 import { Bento } from '@/components/Bento';
+import { toast } from '@/lib/toast';
 
 const CARDS: { href: string; icon: IconName; title: string; line: string }[] = [
   { href: '/import', icon: 'download', title: 'Import from YouTube Music', line: 'Bring your playlists and likes over.' },
@@ -22,6 +23,7 @@ export default function Create() {
     if (!n) return;
     const id = useLibrary.getState().createPlaylist(n);
     setName('');
+    toast(`Created "${n}"`);
     router.push(`/library/playlist/${id}`);
   };
   return (

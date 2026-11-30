@@ -21,7 +21,22 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   }, [status]);
 
   if (status === 'ready') return <>{children}</>;
-  if (status === 'loading') return <div className="gate" />;
+  if (status === 'loading')
+    return (
+      <div className="gate" role="status" aria-label="Loading LoMu">
+        <div className="sk">
+          <div className="skeleton" style={{ height: 24, width: 90 }} />
+          <div className="skeleton" style={{ height: 32, width: '70%', marginTop: 14 }} />
+          <div className="skeleton" style={{ height: 36 }} />
+          <div className="skeleton" style={{ height: 36 }} />
+          <div className="skeleton" style={{ height: 36 }} />
+        </div>
+        <style jsx>{`
+          .gate { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); padding: 24px; z-index: 100; }
+          .sk { width: min(360px, 100%); display: flex; flex-direction: column; gap: 10px; padding: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); }
+        `}</style>
+      </div>
+    );
   const mode = status === 'setup' ? 'setup' : 'login';
   return (
     <div className="gate">
@@ -58,7 +73,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           </>
         )}
         {error && <div className="err" role="alert">{error}</div>}
-        <button disabled={busy || !u || !p}>{mode === 'setup' ? 'Create account' : 'Sign in'}</button>
+        <button disabled={busy || !u || !p}>{busy ? (mode === 'setup' ? 'Creating account…' : 'Signing in…') : mode === 'setup' ? 'Create account' : 'Sign in'}</button>
         <p className="legal-line">By continuing you agree to the <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy</Link> pages.</p>
       </form>
       <style jsx>{`

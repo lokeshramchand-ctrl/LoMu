@@ -16,6 +16,7 @@ export default function SettingsPage() {
   const autoplay = usePlayer((s) => s.autoplay);
   const { user, sync, lastSync, logout, local, admin } = useAuth();
   const [confirmClear, setConfirmClear] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const exportLibrary = () => {
     const { liked, history, playlists, albums, artists, savedPlaylists, recentSearches } = useLibrary.getState();
     const blob = new Blob([JSON.stringify({ app: 'lomu', exportedAt: new Date().toISOString(), liked, history, playlists, albums, artists, savedPlaylists, recentSearches }, null, 2)], { type: 'application/json' });
@@ -36,8 +37,8 @@ export default function SettingsPage() {
             label={user ? `Signed in as ${user}` : 'Not signed in'}
             hint={`Sync: ${sync === 'live' ? 'up to date' : sync}${lastSync ? ` · ${new Date(lastSync).toLocaleTimeString()}` : ''}`}
           >
-            <button className="btn" onClick={() => logout()}>
-              Sign out
+            <button className="btn" disabled={signingOut} onClick={async () => { setSigningOut(true); await logout(); setSigningOut(false); }}>
+              {signingOut ? 'Signing out…' : 'Sign out'}
             </button>
           </Row>
           <PasswordRow />
@@ -128,7 +129,7 @@ type Hub = { local: boolean; url: string | null; user: string | null; state: 'of
 
 function HubGroup() {
   const [hub, setHub] = useState<Hub | null>(null);
-  const [url, setUrl] = useState('https://lomu.example.com');
+  const [url, setUrl] = useState('');
   const [u, setU] = useState('');
   const [p, setP] = useState('');
   const [lan, setLan] = useState('');
@@ -143,17 +144,18 @@ function HubGroup() {
     return () => { live = false; clearInterval(t); };
   }, []);
 
-  const call = async (method: string, body?: unknown) => {
+  const call = async (method: string, body?: unknown, done?: string) => {
     setBusy(true);
     setErr(null);
     try {
       const r = await fetch('/api/hub', { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
       const j = await r.json();
-      if (!r.ok) setErr(j.error ?? 'Something went wrong');
-      else { setHub(j); setP(''); }
+      if (!r.ok) setErr(j.error ?? 'Something went wrong. Please try again.');
+      else { setHub(j); setP(''); if (done) toast(done); }
     } catch { setErr('Could not reach the LoMu server. Check your connection.'); } finally { setBusy(false); }
   };
 
+    if (!hub) return <Group span={7} title="Home server"><div className="skeleton" role="status" aria-label="Loading home server" style={{ height: 56, margin: 16, borderRadius: 6 }} /></Group>;
   const connected = !!hub?.url;
   const label = !connected ? 'Not connected' : hub!.state === 'online' ? 'Up to date' : hub!.state === 'syncing' ? 'Syncing…' : hub!.state === 'offline' ? 'Home server unreachable' : 'Problem';
   const hint = !connected
@@ -169,17 +171,17 @@ function HubGroup() {
       <Row label={label} hint={hint}>
         {connected && (
           <span className="row" style={{ gap: 8 }}>
-            <button className="btn sm" disabled={busy} onClick={() => call('POST', { action: 'sync' })}>Sync now</button>
-            <button className="btn sm" disabled={busy} onClick={() => call('DELETE')}>Disconnect</button>
+            <button className="btn sm" disabled={busy} onClick={() => call('POST', { action: 'sync' }, 'Synced with your home server')}>{busy ? 'Working…' : 'Sync now'}</button>
+            <button className="btn sm" disabled={busy} onClick={() => call('DELETE', undefined, 'Disconnected from your home server')}>Disconnect</button>
           </span>
         )}
       </Row>
       {(!connected || hub?.state === 'error') && (
         <form
           className="hubform"
-          onSubmit={(e) => { e.preventDefault(); call('POST', { url, username: u, password: p, lan }); }}
+          onSubmit={(e) => { e.preventDefault(); call('POST', { url, username: u, password: p, lan }, 'Connected to your home server'); }}
         >
-          <label><span>Server address</span><input type="url" maxLength={300} name="server" spellCheck={false} autoComplete="url" placeholder="https://your-server.example" value={url} onChange={(e) => setUrl(e.target.value)} /></label>
+          <label><span>Server address</span><input type="url" maxLength={300} name="server" spellCheck={false} autoComplete="url" placeholder="https://music.yourdomain.com" value={url} onChange={(e) => setUrl(e.target.value)} /></label>
           <label><span>Username</span><input name="username" maxLength={64} spellCheck={false} autoComplete="username" value={u} onChange={(e) => setU(e.target.value)} /></label>
           <label><span>Password</span><input type="password" maxLength={1000} name="password" autoComplete="current-password" value={p} onChange={(e) => setP(e.target.value)} /></label>
           <label><span>Home network address (optional)</span><input name="lan" maxLength={300} spellCheck={false} autoComplete="off" placeholder="192.168.1.10" inputMode="decimal" value={lan} onChange={(e) => setLan(e.target.value)} style={{ flexBasis: '100%' }} /></label>
@@ -188,7 +190,7 @@ function HubGroup() {
         </form>
       )}
       {connected && (
-        <form className="hubform" onSubmit={(e) => { e.preventDefault(); call('POST', { action: 'lan', lan }); }}>
+        <form className="hubform" onSubmit={(e) => { e.preventDefault(); call('POST', { action: 'lan', lan }, lan.trim() ? 'Home network address saved' : 'Home network address cleared'); }}>
           <label><span>Home network address</span><input name="lan" maxLength={300} spellCheck={false} autoComplete="off" placeholder={hub?.lan ? `Home network address: ${hub.lan}` : 'Home network address, like 192.168.1.10…'} inputMode="decimal" value={lan} onChange={(e) => setLan(e.target.value)} /></label>
           <button className="btn sm" disabled={busy}>{lan.trim() ? 'Save' : hub?.lan ? 'Clear' : 'Save'}</button>
           {err && <div className="err">{err}</div>}
@@ -328,7 +330,7 @@ type Acct = { id: number; username: string; role: 'admin' | 'user'; disabled: bo
 
 function AccountsGroup() {
   const me = useAuth((s) => s.user);
-  const [users, setUsers] = useState<Acct[]>([]);
+  const [users, setUsers] = useState<Acct[] | null>(null);
   const [max, setMax] = useState(4);
   const [name, setName] = useState('');
   const [pw, setPw] = useState('');
@@ -345,17 +347,18 @@ function AccountsGroup() {
     try {
       const r = await fetch('/api/users' + query, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) return setErr(j.error ?? 'Something went wrong');
+      if (!r.ok) return setErr(j.error ?? 'Something went wrong. Please try again.');
       await load();
       if (done) toast(done);
       return true;
     } catch { setErr('Could not reach the LoMu server. Check your connection.'); } finally { setBusy(false); }
   };
 
-  const full = users.length >= max;
+  const full = (users?.length ?? 0) >= max;
   return (
     <Group span={12} title="Accounts">
-      {users.map((a) => (
+      {!users && <div className="skeleton" role="status" aria-label="Loading accounts" style={{ height: 56, margin: 16, borderRadius: 6 }} />}
+      {users?.map((a) => (
         <Row key={a.id} label={`${a.username}${a.username === me ? ' (you)' : ''}${a.role === 'admin' ? ' · admin' : ''}${a.disabled ? ' · paused' : ''}`} hint={`${a.devices} signed-in ${a.devices === 1 ? 'device' : 'devices'} · since ${new Date(a.created).toLocaleDateString()}`}>
           {a.username !== me && (
             <span className="row" style={{ gap: 8 }}>

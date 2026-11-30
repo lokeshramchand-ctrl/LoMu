@@ -30,7 +30,7 @@ export default function UserPlaylistPage({ params }: { params: Promise<{ id: str
 
   const secs = p.tracks.reduce((n, t) => n + (t.duration ?? 0), 0);
   const save = () => {
-    if (name.trim()) useLibrary.getState().renamePlaylist(p.id, name.trim());
+    if (name.trim()) (useLibrary.getState().renamePlaylist(p.id, name.trim()), toast('Playlist renamed'));
     setRenaming(false);
   };
   return (

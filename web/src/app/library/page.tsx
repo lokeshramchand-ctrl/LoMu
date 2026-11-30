@@ -11,6 +11,7 @@ import { Mosaic } from '@/components/Mosaic';
 import { Icon } from '@/components/Icon';
 import { EmptyState, PageHeader } from '@/components/ui';
 import { Bento, Tile } from '@/components/Bento';
+import { toast } from '@/lib/toast';
 
 type Tab = 'all' | 'liked' | 'playlists' | 'albums' | 'artists' | 'history';
 const TABS: { id: Tab; label: string }[] = [
@@ -177,7 +178,7 @@ export default function Library() {
               className="newpl card"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (newName.trim()) useLibrary.getState().createPlaylist(newName.trim());
+                if (newName.trim()) (useLibrary.getState().createPlaylist(newName.trim()), toast(`Created "${newName.trim()}"`));
                 setNewName('');
                 setNaming(false);
               }}
