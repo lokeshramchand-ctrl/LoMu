@@ -7,11 +7,20 @@ import { guard, limiter, scaled } from './ratelimit';
 // Catalogue calls go out to YouTube, so they get a tighter per-user budget than the rest of the API.
 const catalogue = limiter(scaled(180), 60_000);
 
-export async function json<T>(fn: (user: User) => Promise<T>, maxAge = 0): Promise<Response> {
+// Typing fires search/suggest per keystroke and import resolves up to 30 songs per call, so each gets its own tighter budget on top of the shared one.
+export const budgets = {
+  search: limiter(scaled(60), 60_000),
+  suggest: limiter(scaled(120), 60_000),
+  import: limiter(scaled(20), 60_000),
+};
+
+export async function json<T>(fn: (user: User) => Promise<T>, maxAge = 0, budget?: keyof typeof budgets): Promise<Response> {
   const user = await requireUser();
   if (user instanceof Response) return user;
   const slow = guard(catalogue, String(user.id), 'catalogue');
   if (slow) return slow;
+  const tight = budget && guard(budgets[budget], String(user.id), budget);
+  if (tight) return tight;
   try {
     const data = await fn(user);
     return Response.json(data, {
