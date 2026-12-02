@@ -645,11 +645,29 @@ class SyncClient @Inject constructor(
 
     suspend fun recs(): List<RecShelf> = withContext(Dispatchers.IO) {
         val cached = loadRecsCache()
-        val built = runCatching { buildRecs() }.getOrNull()
+        val built = runCatching { serverRecs() }.getOrNull()?.takeIf { it.isNotEmpty() } ?: runCatching { buildRecs() }.getOrNull()
         when {
             built == null || built.isEmpty() -> cached
             else -> { saveRecsCache(built); built }
         }
+    }
+
+    private fun serverRecs(): List<RecShelf>? {
+        if (!signedIn) return null
+        val tz = -java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000
+        fun fetch() = Request.Builder().url("${base()}/api/recs?tz=$tz").header("x-lomu-device", "android")
+            .apply { prefs.getString("access", null)?.let { header("Authorization", "Bearer $it") } }.build()
+            .let { req -> http.newCall(req).execute().use { r -> r.code to r.body?.string().orEmpty() } }
+        var (code, body) = fetch()
+        if (code == 401 && refresh()) fetch().let { code = it.first; body = it.second }
+        if (code != 200) return null
+        val arr = JSONArray(body)
+        return (0 until arr.length()).map { arr.getJSONObject(it) }.map { o ->
+            val items = o.optJSONArray("items") ?: JSONArray()
+            val songs = (0 until items.length()).map { items.getJSONObject(it) }.filter { it.optString("kind", "song") == "song" }
+            RecShelf(o.getString("title"), o.optString("subtitle").ifBlank { null }, songs.mapNotNull { trackToMetadata(it) },
+                songs.filter { it.optString("why").isNotBlank() }.associate { it.getString("id") to it.getString("why") })
+        }.filter { it.tracks.isNotEmpty() }
     }
 
     private suspend fun loadDocs(): Pair<List<PlayDoc>, List<LikeDoc>> {

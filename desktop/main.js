@@ -59,7 +59,7 @@ async function startServer() {
   port = await freePort();
   fs.mkdirSync(path.join(userData(), 'logs'), { recursive: true });
   const log = fs.createWriteStream(path.join(userData(), 'logs', 'server.log'), { flags: 'a' });
-  server = spawn(process.execPath, [serverJs], {
+  server = spawn(process.execPath, ['--max-http-header-size=131072', serverJs], {
     cwd: path.dirname(serverJs),
     windowsHide: true,
     stdio: ['ignore', 'pipe', 'pipe'],

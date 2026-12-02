@@ -2,6 +2,7 @@ import 'server-only';
 import { getSetting, setSetting } from './db';
 import { checkAddresses, isNetworkError, parseAddresses, reach } from './lanfetch';
 import { applyRemote, currentSeq, onChange, pull, type Row } from './sync';
+import type { Shelf } from '@/lib/types';
 
 const LOCAL = 1;
 
@@ -114,6 +115,18 @@ export async function hubConnect(path: string, init: RequestInit = {}, stream = 
   try {
     const r = await hubFetch('/api/connect/' + path, init, true, stream ? null : 10_000);
     return r.ok || r.status === 404 || r.status === 409 || r.status === 400 ? r : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function hubRecs(tz?: number): Promise<Shelf[] | null> {
+  if (!hubConfigured() || rt.state === 'error' || rt.state === 'offline') return null;
+  try {
+    const r = await hubFetch(`/api/recs${tz === undefined ? '' : `?tz=${tz}`}`, {}, true, 30_000);
+    if (!r.ok) return null;
+    const shelves = (await r.json()) as Shelf[];
+    return Array.isArray(shelves) && shelves.length ? shelves : null;
   } catch {
     return null;
   }
