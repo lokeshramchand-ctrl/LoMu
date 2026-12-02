@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
-import { useWrapped } from '@/lib/api';
+import { useWrapped } from '@/data/queries';
 import { usePlayer } from '@/player/store';
 import { artistNames } from '@/lib/format';
 import { Avatar } from '@/components/Art';
@@ -17,7 +17,13 @@ export default function WrappedPage() {
   const picked = year === undefined ? (w?.label === 'All time' ? null : Number(w?.label ?? NaN)) : year;
   const years = w?.years ?? [];
 
-  if (first.isLoading) return <PageHeader title="Your Wrapped" sub="Counting every song..." />;
+  if (first.isLoading) return (
+    <>
+      <PageHeader title="Your Wrapped" sub="Counting your songs…" />
+      <div className="skeleton" role="status" aria-label="Loading your Wrapped" style={{ height: 220, borderRadius: 8, marginBottom: 16 }} />
+      <div className="skeleton" style={{ height: 140, borderRadius: 8 }} />
+    </>
+  );
   if (!w) {
     if (year === undefined) return <Fallback onPick={() => setYear(null)} />;
     return (
@@ -111,7 +117,7 @@ export default function WrappedPage() {
         .chips button.on { background: var(--signal); color: var(--on-signal); }
         .panel { border-radius: var(--r); background: var(--surface); padding: 24px; display: flex; flex-direction: column; gap: 12px; }
         .panel p { margin: 0; color: var(--muted); }
-        .hero { background: var(--tile-1); }
+        .hero { background: var(--surface); }
         .eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
         .huge { font-family: var(--serif, inherit); font-size: clamp(3rem, 12vw, 6.5rem); font-weight: 800; line-height: 1; letter-spacing: -.03em; }
         .huge small { font-size: .3em; letter-spacing: 0; font-weight: 600; }

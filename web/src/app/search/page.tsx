@@ -1,7 +1,7 @@
 'use client';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useSearch, useSuggest } from '@/lib/api';
+import { useSearch, useSuggest } from '@/data/queries';
 import { artistNames, hrefFor } from '@/lib/format';
 import type { Item } from '@/lib/types';
 import { ItemCard, ShelfTile, ShelfSkeleton, TrackRow } from '@/components/Cards';
@@ -82,6 +82,7 @@ function SearchInner() {
           onFocus={() => setFocused(true)}
           onBlur={() => setTimeout(() => setFocused(false), 150)}
           placeholder="Songs, artists, albums, playlists"
+          maxLength={200}
           aria-label="Search"
           enterKeyHint="search"
           autoComplete="off"

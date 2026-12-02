@@ -16,7 +16,7 @@ const section = (s) => console.log('\n# ' + s);
 async function call(method, path, { token, body, headers = {}, raw } = {}) {
   const res = await fetch(BASE + path, {
     method,
-    headers: { ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}), ...headers },
+    headers: { 'x-lomu-device': 'audit', ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}), ...headers },
     body: raw ?? (body !== undefined ? JSON.stringify(body) : undefined),
   });
   const text = await res.text();
@@ -143,7 +143,7 @@ for (const n of names) {
 }
 r = await call('GET', '/api/sync?since=-1', { token: users.guest2.access });
 ok(r.json.seq === 3 && r.json.docs.length === 0, 'since=-1 returns just the seq');
-ok((await call('GET', '/api/sync?since=abc', { token: users.guest2.access })).status === 200, 'non-numeric since tolerated');
+ok((await call('GET', '/api/sync?since=abc', { token: users.guest2.access })).status === 400, 'non-numeric since is refused');
 
 section('Connect: devices and commands stay inside an account');
 const devOwner = sse('/api/connect/events?id=owner-device-1&name=OwnerPC&kind=web', users.owner.access);
@@ -210,8 +210,10 @@ const reDocs = await call('GET', '/api/sync?since=0', { token: re.json.access })
 ok(reDocs.json.docs.length === 0 && reDocs.json.seq === 0, 'a re-created account starts empty (no data inherited)');
 
 const keep = (await login('guest1')).json;
+await new Promise((res) => setTimeout(res, 1100));
 await call('POST', '/api/auth/logout', { token: users.guest2.access });
 ok((await call('POST', '/api/auth/refresh', { body: { refresh: users.guest2.refresh } })).status === 401, 'logout revokes that account sessions');
+ok((await call('GET', '/api/sync', { token: users.guest2.access })).status === 401, 'logout also kills the access token already issued');
 ok((await call('POST', '/api/auth/refresh', { body: { refresh: keep.refresh } })).status === 200, "logout of guest2 does not sign out guest1");
 
 section('brute-force protection');
@@ -254,6 +256,66 @@ const alive = await call('GET', '/api/auth/status');
 ok(alive.status === 200, 'server still answers after the fuzz round');
 r = await call('POST', '/api/sync', { token: users.guest1.access, body: { docs: [{ kind: 'like', key: 'huge', value: { x: 'y'.repeat(300000) }, updated: 5 }] } });
 ok(r.status === 200 && r.json.applied === 0, 'an oversized document is skipped');
+
+section('strict input validation');
+const G = users.guest1.access;
+const O = users.owner.access;
+const badInputs = [
+  ['GET', '/api/album/' + encodeURIComponent("x'; DROP TABLE users;--"), { token: G }],
+  ['GET', '/api/artist/' + encodeURIComponent('<script>alert(1)</script>'), { token: G }],
+  ['GET', '/api/playlist/' + encodeURIComponent('../../etc/passwd'), { token: G }],
+  ['GET', '/api/playlist/%E0%A4%A', { token: G }],
+  ['GET', '/api/radio/' + 'a'.repeat(101), { token: G }],
+  ['GET', '/api/related/' + encodeURIComponent('a;b'), { token: G }],
+  ['GET', '/api/track/' + encodeURIComponent('$(reboot)'), { token: G }],
+  ['GET', '/api/lyrics/dQw4w9WgXcQ?title=' + 'a'.repeat(201), { token: G }],
+  ['GET', '/api/lyrics/dQw4w9WgXcQ?duration=abc', { token: G }],
+  ['GET', '/api/search?q=' + 'a'.repeat(201), { token: G }],
+  ['GET', '/api/suggest?q=a%00b', { token: G }],
+  ['GET', '/api/mood?browseId=' + encodeURIComponent('a b;c'), { token: G }],
+  ['GET', '/api/mood?params=' + encodeURIComponent('<x>'), { token: G }],
+  ['GET', '/api/recs?tz=abc', { token: G }],
+  ['GET', '/api/recs?tz=99999', { token: G }],
+  ['GET', '/api/wrapped?year=abc', { token: G }],
+  ['GET', '/api/wrapped?year=1.5', { token: G }],
+  ['GET', '/api/wrapped?tz=zz', { token: G }],
+  ['GET', '/api/recs/next?seed=' + encodeURIComponent('a;b'), { token: G }],
+  ['GET', '/api/recs/next?recent=ok1,' + encodeURIComponent('../x'), { token: G }],
+  ['GET', '/api/offline?ids=short', { token: G }],
+  ['POST', '/api/offline', { body: { ids: 'x' }, token: G }],
+  ['POST', '/api/offline', { body: [], token: G }],
+  ['POST', '/api/connect/state', { body: { id: 'a;b', state: {} }, token: G }],
+  ['POST', '/api/connect/command', { body: { from: 'owner-device-1', to: '../x', cmd: { type: 'pause' } }, token: G }],
+  ['POST', '/api/connect/command', { body: { from: 'owner-device-1', to: 'guest-device-1', cmd: 'pause' }, token: G }],
+  ['POST', '/api/auth/login', { body: { username: 5, password: 'x' } }],
+  ['POST', '/api/auth/login', { body: { username: 'guest1', password: ['x'] } }],
+  ['POST', '/api/auth/login', { body: { username: 'a b', password: 'x' } }],
+  ['POST', '/api/auth/password', { body: { current: 5, next: 'a long enough password' }, token: G }],
+  ['PATCH', '/api/users', { body: { id: 'x' }, token: O }],
+  ['PATCH', '/api/users', { body: { id: 1.5, disabled: true }, token: O }],
+  ['PATCH', '/api/users', { body: { id: 2, disabled: 'yes' }, token: O }],
+  ['DELETE', '/api/users?id=abc', { token: O }],
+];
+for (const [m, p, o] of badInputs) {
+  const x = await call(m, p, o);
+  ok(x.status === 400, `${m} ${p.slice(0, 46)} is refused with 400`, String(x.status));
+}
+const accepted = [
+  ['GET', '/api/lyrics/dQw4w9WgXcQ?title=Song&artist=Band&duration=215.4', { token: G }],
+  ['GET', '/api/recs?tz=-330', { token: G }],
+  ['GET', '/api/wrapped?year=all&tz=330', { token: G }],
+  ['GET', '/api/wrapped?year=2025', { token: G }],
+  ['GET', '/api/offline?ids=dQw4w9WgXcQ,kJQP7kiw5Fk', { token: G }],
+  ['GET', '/api/recs/next?seed=dQw4w9WgXcQ&recent=kJQP7kiw5Fk,dQw4w9WgXcQ', { token: G }],
+];
+for (const [m, p, o] of accepted) {
+  const x = await call(m, p, o);
+  ok(x.status !== 400, `${m} ${p.slice(0, 50)} is not refused`, String(x.status));
+}
+r = await call('POST', '/api/auth/refresh', { body: { refresh: { a: 1 } } });
+ok(r.status === 401, 'a non-string refresh token is just rejected', String(r.status));
+r = await call('POST', '/api/sync', { token: G, body: { docs: [{ kind: 'like', key: 'x y', value: { a: 1 }, updated: 1 }, { kind: 'like', key: 'arr', value: [1], updated: 1 }, { kind: 'like', key: 'prim', value: '<img src=x onerror=1>', updated: 1 }] } });
+ok(r.status === 200 && r.json.applied === 0, 'sync documents with control characters, arrays or primitive values are skipped', JSON.stringify(r.json));
 
 section('body limits and live streams of removed accounts');
 const chunked = (bytes) => new ReadableStream({ start(c) { for (let i = 0; i < bytes; i += 65536) c.enqueue(new Uint8Array(Math.min(65536, bytes - i)).fill(32)); c.close(); } });
@@ -301,7 +363,7 @@ for (const hd of ['x-content-type-options', 'referrer-policy', 'x-frame-options'
 }
 const health = await call('GET', '/api/health');
 ok(health.status === 200 && health.json?.ok === true && health.json?.db === 'ok', '/api/health is up and anonymous', health.text.slice(0, 80));
-ok(Object.keys(health.json ?? {}).sort().join() === 'accounts,db,lastBackup,ok,uptime,version', 'health reveals only status, version, account count, last backup time and uptime', Object.keys(health.json ?? {}).join());
+ok(Object.keys(health.json ?? {}).sort().join() === 'db,lastBackup,ok,uptime,version', 'health reveals only status, version, last backup time and uptime', Object.keys(health.json ?? {}).join());
 ok(!/lan|192\.168|10\.10/.test(health.text), 'health does not leak network addresses');
 const st0 = await call('GET', '/api/auth/status');
 ok(!('lan' in (st0.json ?? {})), 'anonymous status does not leak the home addresses');
@@ -313,8 +375,9 @@ ok((await call('GET', '/api/sync', { token: users.guest1.access })).headers.get(
 
 section('stress');
 const t0 = Date.now();
+users.guest2 = (await login('guest2')).json;
 const accts = ['owner', 'guest1', 'guest2'].map((n) => ({ n, tok: users[n].access }));
-if (!(await call('GET', '/api/sync', { token: users.guest2.access })).status === 200) accts.pop();
+if ((await call('GET', '/api/sync', { token: users.guest2.access })).status !== 200) accts.pop();
 const pushes = [];
 for (let i = 0; i < 300; i++) {
   const a = accts[i % accts.length];

@@ -34,6 +34,10 @@ describe('migration from the single-owner schema', () => {
     const sync = await import('@/server/sync');
     expect(auth.hasOwner()).toBe(true);
     expect(await auth.checkPassword('lokesh', 'old owner password')).toMatchObject({ id: 1, role: 'admin', username: 'Lokesh' });
+    const { db } = await import('@/server/db');
+    expect((db().prepare('SELECT hash FROM users WHERE id = 1').get() as { hash: string }).hash.startsWith('s1$')).toBe(true);
+    expect(await auth.checkPassword('lokesh', 'old owner password')).not.toBeNull();
+    expect(await auth.checkPassword('lokesh', 'wrong')).toBeNull();
     expect(sync.all(1, 'like')).toHaveLength(1);
     expect(sync.pull(1, 0).docs.map((d) => d.seq)).toEqual([1, 2]);
     expect(sync.currentSeq(2)).toBe(0);

@@ -2,6 +2,11 @@ import 'server-only';
 import crypto from 'node:crypto';
 import { cookies, headers } from 'next/headers';
 import { db, getSetting, setSetting } from './db';
+import { audit } from './audit';
+import { clientIp, guard, limiter, scaled } from './ratelimit';
+import { getUser, hasOwner, createOwner, toUser, type User, type UserRow } from './users';
+
+export * from './users';
 
 const ACCESS_TTL = 15 * 60;
 const REFRESH_TTL = 60 * 24 * 3600;
@@ -12,6 +17,11 @@ const sha = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
 let secretKey: Buffer | null = null;
 function secret(): Buffer {
   if (secretKey) return secretKey;
+  const fromEnv = process.env.LOMU_JWT_SECRET;
+  if (fromEnv) {
+    if (fromEnv.length < 32) throw new Error('LOMU_JWT_SECRET must be at least 32 characters');
+    return (secretKey = crypto.createHash('sha256').update(fromEnv).digest());
+  }
   let s = getSetting('jwt_secret');
   if (!s) {
     s = crypto.randomBytes(32).toString('hex');
@@ -27,7 +37,7 @@ function sign(payload: Record<string, unknown>): string {
   return `${head}.${body}.${sig}`;
 }
 
-export function verify(token: string | undefined | null): { sub: string; uid?: number } | null {
+export function verify(token: string | undefined | null): { sub: string; uid?: number; iat: number } | null {
   if (!token) return null;
   const parts = token.split('.');
   if (parts.length !== 3) return null;
@@ -42,123 +52,16 @@ export function verify(token: string | undefined | null): { sub: string; uid?: n
   try {
     const p = JSON.parse(Buffer.from(parts[1], 'base64url').toString());
     if (typeof p.exp !== 'number' || p.exp < Date.now() / 1000) return null;
-    return { sub: String(p.sub), uid: typeof p.uid === 'number' ? p.uid : undefined };
+    return { sub: String(p.sub), uid: typeof p.uid === 'number' ? p.uid : undefined, iat: typeof p.iat === 'number' ? p.iat : 0 };
   } catch {
     return null;
   }
 }
 
-export type User = { id: number; username: string; role: 'admin' | 'user' };
-type UserRow = { id: number; username: string; salt: string; hash: string; role: string; disabled: number; created: number };
-
-export const maxUsers = () => Math.max(1, Math.min(50, Number(process.env.LOMU_MAX_USERS) || 4));
-
-export const hasOwner = () => !!db().prepare('SELECT 1 FROM users LIMIT 1').get();
-export const userCount = () => (db().prepare('SELECT COUNT(*) AS n FROM users').get() as { n: number }).n;
-
-const toUser = (r: { id: number; username: string; role: string }): User => ({ id: r.id, username: r.username, role: r.role === 'admin' ? 'admin' : 'user' });
-
-function hashPassword(password: string) {
-  const salt = crypto.randomBytes(16).toString('hex');
-  return { salt, hash: crypto.scryptSync(password, salt, 64).toString('hex') };
-}
-
-function checkNewCredentials(username: string, password: string, strictName: boolean) {
-  const name = username.trim();
-  if (name.length < 2) throw new Error('username too short');
-  if (name.length > 32) throw new Error('username too long (32 at most)');
-  if (strictName && !/^[A-Za-z0-9._-]+$/.test(name)) throw new Error('username may only use letters, digits, dot, dash and underscore');
-  if (password.length < 8) throw new Error('password must be at least 8 characters');
-  if (password.length > 200) throw new Error('password too long');
-  return name;
-}
-
-export function createOwner(username: string, password: string): User {
-  if (hasOwner()) throw new Error('already set up');
-  const name = checkNewCredentials(username, password, false);
-  const { salt, hash } = hashPassword(password);
-  const r = db().prepare("INSERT INTO users (username, salt, hash, role, created) VALUES (?, ?, ?, 'admin', ?)").run(name, salt, hash, Date.now());
-  return { id: Number(r.lastInsertRowid), username: name, role: 'admin' };
-}
-
-export function createUser(username: string, password: string, role: 'admin' | 'user' = 'user'): User {
-  const name = checkNewCredentials(username, password, true);
-  if (userCount() >= maxUsers()) throw new Error(`this server is limited to ${maxUsers()} accounts`);
-  if (db().prepare('SELECT 1 FROM users WHERE username = ?').get(name)) throw new Error('that username is taken');
-  const { salt, hash } = hashPassword(password);
-  const r = db().prepare('INSERT INTO users (username, salt, hash, role, created) VALUES (?, ?, ?, ?, ?)').run(name, salt, hash, role, Date.now());
-  return { id: Number(r.lastInsertRowid), username: name, role };
-}
-
-export function listUsers(): (User & { disabled: boolean; created: number; devices: number })[] {
-  const rows = db().prepare('SELECT id, username, role, disabled, created FROM users ORDER BY id').all() as UserRow[];
-  return rows.map((r) => ({
-    ...toUser(r),
-    disabled: !!r.disabled,
-    created: r.created,
-    devices: (db().prepare('SELECT COUNT(*) AS n FROM refresh WHERE uid = ? AND expires > ?').get(r.id, Date.now()) as { n: number }).n,
-  }));
-}
-
-export function getUser(id: number): User | null {
-  const r = db().prepare('SELECT id, username, role, disabled FROM users WHERE id = ?').get(id) as UserRow | undefined;
-  return r && !r.disabled ? toUser(r) : null;
-}
-
-function adminCount() {
-  return (db().prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND disabled = 0").get() as { n: number }).n;
-}
-
-export function setPassword(id: number, password: string) {
-  checkNewCredentials('xx', password, false);
-  const { salt, hash } = hashPassword(password);
-  db().prepare('UPDATE users SET salt = ?, hash = ? WHERE id = ?').run(salt, hash, id);
-  revokeUser(id);
-}
-
-export function setDisabled(id: number, disabled: boolean) {
-  const u = db().prepare('SELECT role FROM users WHERE id = ?').get(id) as { role: string } | undefined;
-  if (!u) throw new Error('no such user');
-  if (disabled && u.role === 'admin' && adminCount() <= 1) throw new Error('cannot disable the only admin');
-  db().prepare('UPDATE users SET disabled = ? WHERE id = ?').run(disabled ? 1 : 0, id);
-  if (disabled) revokeUser(id);
-}
-
-export function deleteUser(id: number) {
-  const d = db();
-  const u = d.prepare('SELECT role FROM users WHERE id = ?').get(id) as { role: string } | undefined;
-  if (!u) throw new Error('no such user');
-  if (u.role === 'admin' && adminCount() <= 1) throw new Error('cannot delete the only admin');
-  d.exec('BEGIN');
-  try {
-    d.prepare('DELETE FROM docs WHERE uid = ?').run(id);
-    d.prepare('DELETE FROM refresh WHERE uid = ?').run(id);
-    d.prepare('DELETE FROM cache WHERE k LIKE ?').run(`%:u${id}:%`);
-    d.prepare('DELETE FROM users WHERE id = ?').run(id);
-    d.exec('COMMIT');
-  } catch (e) {
-    d.exec('ROLLBACK');
-    throw e;
-  }
-}
-
-const DUMMY_SALT = 'x'.repeat(32);
-const scryptAsync = (password: string, salt: string) =>
-  new Promise<Buffer>((resolve, reject) => crypto.scrypt(password, salt, 64, (e, k) => (e ? reject(e) : resolve(k))));
-
-export async function checkPassword(username: string, password: string): Promise<User | null> {
-  if (password.length > 1000) return null;
-  const row = db().prepare('SELECT id, username, salt, hash, role, disabled FROM users WHERE username = ?').get(username.trim()) as UserRow | undefined;
-  if (!row) {
-    await scryptAsync(password, DUMMY_SALT);
-    return null;
-  }
-  const h = await scryptAsync(password, row.salt);
-  const ok = crypto.timingSafeEqual(h, Buffer.from(row.hash, 'hex'));
-  return ok && !row.disabled ? toUser(row) : null;
-}
-
 export type Tokens = { access: string; refresh: string; expiresIn: number };
+
+// Browsers live on the httpOnly cookies and never need the tokens in a response body, so only native clients (Android, desktop hub) get them there.
+export const bodyTokens = (req: Request, t: Tokens): Partial<Tokens> => (req.headers.get('x-lomu-device') ? t : {});
 
 const MAX_SESSIONS = 25;
 
@@ -182,27 +85,39 @@ export function rotate(refresh: string, device = 'web'): (Tokens & { user: User 
   return user ? { ...issueTokens(user, device), user } : null;
 }
 
-export function revokeUser(uid: number) {
-  db().prepare('DELETE FROM refresh WHERE uid = ?').run(uid);
-}
-
 export function refreshOwner(refresh: string): number | null {
   const r = db().prepare('SELECT uid FROM refresh WHERE hash = ?').get(sha(refresh)) as { uid: number } | undefined;
   return r?.uid ?? null;
 }
 
-const COOKIE = { httpOnly: true, sameSite: 'lax' as const, secure: process.env.LOMU_SECURE_COOKIES === '1', path: '/' };
+const COOKIE = { httpOnly: true, sameSite: 'lax' as const, path: '/' };
 
 export async function setAuthCookies(t: Tokens) {
   const c = await cookies();
-  c.set('lomu_at', t.access, { ...COOKIE, maxAge: ACCESS_TTL });
-  c.set('lomu_rt', t.refresh, { ...COOKIE, maxAge: REFRESH_TTL });
+  const secure = process.env.LOMU_SECURE_COOKIES === '1' || (await headers()).get('x-forwarded-proto')?.split(',')[0].trim() === 'https';
+  c.set('lomu_at', t.access, { ...COOKIE, secure, maxAge: ACCESS_TTL });
+  c.set('lomu_rt', t.refresh, { ...COOKIE, secure, maxAge: REFRESH_TTL });
 }
 
 export async function clearAuthCookies() {
   const c = await cookies();
   c.delete('lomu_at');
   c.delete('lomu_rt');
+}
+
+// On globalThis because the startup hook and the route handlers are bundled separately and would each get their own copy.
+type G = typeof globalThis & { __lomuSetupCode?: string };
+
+// The code first-run setup needs. On a public deployment with none configured, make one and print it, so a fresh server can never be claimed by whoever finds it first.
+export function setupCode(): string | null {
+  if (process.env.LOMU_SETUP_CODE) return process.env.LOMU_SETUP_CODE;
+  if (process.env.LOMU_REQUIRE_HTTPS !== '1' || hasOwner()) return null;
+  const g = globalThis as G;
+  if (!g.__lomuSetupCode) {
+    g.__lomuSetupCode = crypto.randomBytes(9).toString('base64url');
+    audit('setup_code_generated', { code: g.__lomuSetupCode, note: 'LOMU_SETUP_CODE is not set; use this code to create the first account' });
+  }
+  return g.__lomuSetupCode;
 }
 
 export const isLocalMode = () => !!process.env.LOMU_LOCAL_TOKEN;
@@ -229,16 +144,28 @@ export async function currentUser(): Promise<User | null> {
   if (!v) return null;
   const row = (
     v.uid !== undefined
-      ? db().prepare('SELECT id, username, role, disabled FROM users WHERE id = ? AND username = ?').get(v.uid, v.sub)
-      : db().prepare('SELECT id, username, role, disabled FROM users WHERE username = ?').get(v.sub)
+      ? db().prepare('SELECT id, username, role, disabled, valid_from FROM users WHERE id = ? AND username = ?').get(v.uid, v.sub)
+      : db().prepare('SELECT id, username, role, disabled, valid_from FROM users WHERE username = ?').get(v.sub)
   ) as UserRow | undefined;
-  return row && !row.disabled ? toUser(row) : null;
+  return row && !row.disabled && v.iat >= (row.valid_from ?? 0) ? toUser(row) : null;
 }
 
+const misses = limiter(120, 10 * 60_000);
+const alerted = limiter(1, 10 * 60_000);
+const perUser = limiter(scaled(1500), 60_000);
+
 export async function requireUser(): Promise<User | Response> {
-  if (!hasOwner()) return { id: 1, username: '', role: 'admin' };
   const u = await currentUser();
-  return u ?? Response.json({ error: 'unauthorized' }, { status: 401 });
+  if (u) return guard(perUser, String(u.id), 'api') ?? u;
+  const ip = clientIp(new Request('http://x', { headers: await headers() }));
+  const lock = misses.blocked(ip);
+  if (lock) return Response.json({ error: 'too many requests' }, { status: 429, headers: { 'retry-after': String(lock) } });
+  misses.fail(ip);
+  if (misses.blocked(ip) && !alerted.blocked(ip)) {
+    alerted.fail(ip);
+    audit('unauthorized_burst', { ip });
+  }
+  return Response.json({ error: 'unauthorized' }, { status: 401 });
 }
 
 export async function requireAdmin(): Promise<User | Response> {

@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { useAuth } from '@/player/sync';
+import Link from 'next/link';
+import { useAuth } from '@/player/auth';
+import { startSync, stopSync } from '@/player/sync';
 
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const { status, error, needsCode, refresh, submit } = useAuth();
@@ -13,8 +15,28 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     refresh();
   }, [refresh]);
 
+  useEffect(() => {
+    if (status === 'ready') startSync();
+    else stopSync();
+  }, [status]);
+
   if (status === 'ready') return <>{children}</>;
-  if (status === 'loading') return <div className="gate" />;
+  if (status === 'loading')
+    return (
+      <div className="gate" role="status" aria-label="Loading LoMu">
+        <div className="sk">
+          <div className="skeleton" style={{ height: 24, width: 90 }} />
+          <div className="skeleton" style={{ height: 32, width: '70%', marginTop: 14 }} />
+          <div className="skeleton" style={{ height: 36 }} />
+          <div className="skeleton" style={{ height: 36 }} />
+          <div className="skeleton" style={{ height: 36 }} />
+        </div>
+        <style jsx>{`
+          .gate { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); padding: 24px; z-index: 100; }
+          .sk { width: min(360px, 100%); display: flex; flex-direction: column; gap: 10px; padding: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); }
+        `}</style>
+      </div>
+    );
   const mode = status === 'setup' ? 'setup' : 'login';
   return (
     <div className="gate">
@@ -30,11 +52,12 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         <h1>{mode === 'setup' ? 'Create your account' : 'Welcome back'}</h1>
         {mode === 'setup' && <p>One account for you. It syncs this browser and your phone.</p>}
         <label htmlFor="gate-user">Username</label>
-        <input id="gate-user" autoFocus name="username" spellCheck={false} autoComplete="username" value={u} onChange={(e) => setU(e.target.value)} />
+        <input id="gate-user" autoFocus maxLength={64} name="username" spellCheck={false} autoComplete="username" value={u} onChange={(e) => setU(e.target.value)} />
         <label htmlFor="gate-pass">Password</label>
         <input
           id="gate-pass"
           type="password"
+          maxLength={mode === 'setup' ? 200 : 1000}
           name="password"
           autoComplete={mode === 'setup' ? 'new-password' : 'current-password'}
           aria-describedby={mode === 'setup' ? 'gate-pass-rule' : undefined}
@@ -45,12 +68,13 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         {mode === 'setup' && needsCode && (
           <>
             <label htmlFor="gate-code">Setup code</label>
-            <input id="gate-code" name="setup-code" spellCheck={false} autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} />
-            <span className="rule">It is in the server config.</span>
+            <input id="gate-code" maxLength={200} name="setup-code" spellCheck={false} autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} />
+            <span className="rule">It is in the server config or its log.</span>
           </>
         )}
         {error && <div className="err" role="alert">{error}</div>}
-        <button disabled={busy || !u || !p}>{mode === 'setup' ? 'Create account' : 'Sign in'}</button>
+        <button disabled={busy || !u || !p}>{busy ? (mode === 'setup' ? 'Creating account…' : 'Signing in…') : mode === 'setup' ? 'Create account' : 'Sign in'}</button>
+        <p className="legal-line">By continuing you agree to the <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy</Link> pages.</p>
       </form>
       <style jsx>{`
         .gate { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); padding: 24px; z-index: 100; }

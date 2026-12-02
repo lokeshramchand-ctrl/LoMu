@@ -50,6 +50,11 @@ const memo: Map<string, Entry> = ((globalThis as any).__lomuMemo ??= new Map());
 
 const inflight: Map<string, Promise<unknown>> = ((globalThis as any).__lomuInflight ??= new Map());
 
+export function isWarm(key: string): boolean {
+  const hit = memo.get(key);
+  return !!hit && Date.now() - hit.at < hit.ttl;
+}
+
 export function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promise<T> {
   const hit = memo.get(key);
   if (hit && Date.now() - hit.at < hit.ttl) return Promise.resolve(hit.value as T);

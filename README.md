@@ -17,7 +17,7 @@ LoMu is made of three parts that talk to the same server:
 - **Your own accounts.** The first account is the owner. The owner can add guests (4 accounts by default), and each account keeps its own library and history.
 - **Sync across devices.** Likes, history and playlists live in a document log on the server with last-write-wins merging. Clients stay current over server-sent events.
 - **LoMu Connect.** See your other signed-in devices and control what they play, from any device.
-- **Recommendations.** Daily mixes, time-of-day mixes, Discover Weekly, "because you played", and a yearly Wrapped. They are built on the server from your play, skip and like signals, using YouTube radio results as candidates. An optional OpenAI-compatible model can add AI picks.
+- **Recommendations.** Daily mixes, time-of-day mixes, Discover Weekly, "because you played", and a yearly Wrapped. They are built on the server from your play, skip and like signals, using YouTube radio results as candidates.
 - **Bring your history.** Import a YouTube Music library, a Google Takeout archive or a Spotify export.
 - **Offline-friendly.** The desktop app caches catalogue answers and the songs you really listen to, and queues edits until the home server is back.
 
@@ -78,7 +78,7 @@ All settings are environment variables.
 |---|---|---|
 | `LOMU_DATA_DIR` | `~/.lomu` | Where `lomu.db` lives |
 | `LOMU_CACHE_DIR` | OS temp | youtubei.js cache |
-| `LOMU_SETUP_CODE` | unset | Code required to create the owner account, so nobody who finds the URL first can claim it |
+| `LOMU_SETUP_CODE` | unset | Code required to create the owner account, so nobody who finds the URL first can claim it. When unset on a public deployment (`LOMU_REQUIRE_HTTPS=1`) a one-time code is generated and printed in the server log |
 | `LOMU_SECURE_COOKIES` | off | Set to `1` behind HTTPS |
 | `LOMU_MAX_USERS` | `4` | Accounts allowed (owner plus guests) |
 | `LOMU_MAX_DOCS` | `300000` | Per-account row ceiling |
@@ -86,7 +86,6 @@ All settings are environment variables.
 | `LOMU_REGION` | `IN` | YouTube catalogue region |
 | `LOMU_LAN_ADDRESS` | unset | Comma-separated private addresses of the server, advertised to signed-in clients as a way in from inside your network |
 | `LOMU_AUDIO_CACHE_MB` | `2048` | Size of the on-disk audio cache (desktop app) |
-| `LOMU_AI_URL`, `LOMU_AI_KEY`, `LOMU_AI_MODEL` | unset | Optional OpenAI-compatible endpoint (`/v1/chat/completions`) for AI recommendations |
 
 ## Android app
 
@@ -129,6 +128,74 @@ npm run e2e            # Playwright end-to-end tests
 ```
 
 The `web-audit` workflow also builds the app on a throwaway data directory and runs a black-box audit (account isolation, auth, body limits, live streams, security headers, concurrency).
+
+## Architecture decisions
+
+Each entry gives the decision, why it was made and what it costs.
+
+1. **One server process, one SQLite file (modular monolith).** The server is a single deployable partitioned by domain (`hub`, `sync`, `connect`, `recs`, `catalog`, `stream`). LoMu serves a handful of accounts, so one set of operational characteristics fits and a distributed system would only add failure modes. Cost: no independent scaling. The domain split keeps a later move to services possible.
+2. **Every client works offline and syncs to a hub.** The web client, the Android app and the Windows app each keep a local library and exchange documents with the server by sequence number. Cost: conflicts are resolved by last-writer-wins on a per-document timestamp.
+3. **Layered web client with one-way dependencies.** `components` use `player` and `data`, which use `lib`. Nothing client-side imports `server`, and the server imports no client code. `tests/unit/architecture.test.ts` enforces this, forbids import cycles and checks that dependencies point toward more stable layers, so the rule does not depend on review.
+4. **Server auth is split by responsibility.** `server/users.ts` holds accounts, `server/auth.ts` holds tokens, cookies and request gating, and `server/health.ts` holds the health probe. API routes never open the database directly.
+5. **The auth store has no dependency on sync.** `player/auth.ts` holds the session state and `lib/http.ts` the fetch wrapper. `AuthGate` starts and stops sync when the session becomes ready or ends. This removed the only import cycle in the client.
+6. **The Android playback service is being split.** `MusicService` is the largest class in the repository. Pure logic is moved out first (`PlaybackErrors.kt`, covered by unit tests), because the stateful parts have no test coverage yet.
+7. **Recommendations call YouTube through a budgeted pool.** Building mixes fetches at most 4 radios at once and at most 16 uncached ones per request. Seeds over the budget are fetched slowly in the background, and a mix built from partial data is not cached for the day. Accounts with fewer than 25 finished plays also get starter shelves (trending, new releases, charts), and accounts with no history get only those.
+8. **The Windows app wraps the web build.** It adds only native shell concerns (tray, updates, local mode) with `contextIsolation` and `sandbox` on. Cost: it needs the web build to ship with it.
+
+## Architecture characteristics
+
+Three characteristics drive the design, in this order. Each has an objective measure so it can be checked instead of argued about.
+
+| Characteristic | Meaning here | Measured by |
+|---|---|---|
+| Availability | Playback and the library keep working with the hub down or unreachable | Offline-first clients, LAN fallback, `offline.test.ts`, `lan-fallback.test.ts` |
+| Recoverability | Losing the server never loses a listener's data | Nightly backup with 7 copies (`backup.test.ts`), full local copy on every client, `lastBackup` on `/api/health` |
+| Performance | Sound starts quickly and the client stays light | Client JS budget of 360 KB gzipped (`scripts/budget.mjs`, run in CI), range-request streaming (`stream-range.test.ts`) |
+
+Supporting characteristics are modularity, security and deployability.
+
+## Fitness functions
+
+Run by `npm test` in `web/` and in CI:
+
+| Rule | Test |
+|---|---|
+| No import cycles | `architecture.test.ts` |
+| Layers only depend downward, and client code never imports `server` | `architecture.test.ts` |
+| Dependencies point toward more stable layers (instability of the target is not above the source) | `architecture.test.ts` |
+| API routes reach the database only through `server/` modules | `architecture.test.ts` |
+| No source file over 450 lines | `architecture.test.ts` |
+| Client JS stays under the gzip budget | `scripts/budget.mjs` |
+| Playback error classification on Android | `PlaybackErrorsTest` |
+
+Not yet automated: time to first sound, and a restore drill from a backup file.
+
+## Risk register
+
+Scored as impact times likelihood, each from 1 to 3 (1-2 low, 3-4 medium, 6-9 high). A plus means the risk is falling, a minus that it is rising, and no sign that it is stable. The scores are the maintainer's judgement and should be revisited when something changes.
+
+| Risk | Impact | Likelihood | Score | Mitigation |
+|---|---|---|---|---|
+| YouTube Music's unofficial interfaces change or are blocked | 3 | 3 | 9 | Responses are cached, tokens and ciphers are isolated in their own modules, errors are classified and retried |
+| `MusicService` is one 3,200-line class with little test coverage | 2 | 3 | 6 + | Pure logic is being extracted and covered first |
+| Hub unreachable (network, DNS, tunnel) | 2 | 2 | 4 | Clients keep working offline, LAN fallback to the server address |
+| Android code has far fewer tests than the web app | 2 | 2 | 4 + | New extractions come with tests |
+| Server database lost | 3 | 1 | 3 | Nightly backup, and clients hold a full copy that re-syncs |
+| Account takeover | 3 | 1 | 3 | scrypt hashes, rate limiting, short-lived access tokens, rotating refresh tokens |
+| Sync conflicts resolved by last writer | 1 | 2 | 2 | Per-document timestamps, deletions are recorded |
+
+## Evaluating recommendations
+
+`npm run eval:recs` in `web/` replays your own listening history. For each of the last 12 fortnights it trains on everything before the cut-off and asks how well the taste model ranks the songs you then actually finished. It reports recall, precision, nDCG and artist recall at 10, 20 and 50, next to two baselines (most played, most recent). Use `-- --tune` to grid-search the scoring weights on the older windows and confirm on the newer ones.
+
+```
+npm run eval:recs -- --source spotify
+npm run eval:recs -- --source both --tune
+```
+
+Options: `--source spotify|ytm|both`, `--spotify <dir>`, `--ytm <watch-history.html>`, `--window <days>`, `--windows <count>`. By default it reads the `Spotify/` and `YouTube and YouTube Music/` export folders at the repository root, which are git-ignored.
+
+What it measures is how well the model ranks songs you already know. It does not judge candidates fetched from YouTube or how good the discovery shelves are, because those cannot be replayed offline. On the maintainer's history the model beats both baselines, and tuning the weights gained under one percent on held-out windows, so the defaults stay.
 
 ## Repository layout
 

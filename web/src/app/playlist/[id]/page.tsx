@@ -1,15 +1,17 @@
 'use client';
 import { use } from 'react';
 import { useRouter } from 'next/navigation';
-import { usePlaylist } from '@/lib/api';
+import { usePlaylist } from '@/data/queries';
+import { useTitle } from '@/lib/title';
 import { Collection, PageError, PageSkeleton } from '@/components/Collection';
 import { Icon } from '@/components/Icon';
 import { useLibrary } from '@/player/library';
-import { toast } from '@/components/Toast';
+import { toast } from '@/lib/toast';
 
 export default function PlaylistPage({ params }: { params: Promise<{ id: string }> }) {
   const id = decodeURIComponent(use(params).id);
   const { data, isLoading, error, refetch } = usePlaylist(id);
+  useTitle(data?.title);
   const router = useRouter();
   const saved = useLibrary((s) => !!s.savedPlaylists[id]);
   if (isLoading) return <PageSkeleton />;

@@ -1,92 +1,13 @@
 'use client';
 import { create } from 'zustand';
 import { useLibrary, HISTORY_CAP, type Play, type UserPlaylist } from './library';
+import { api } from '@/lib/http';
+import { useAuth } from './auth';
 import { noteQueueRows, startQueueSync } from './queue-sync';
 import type { AlbumCard, ArtistCard, PlaylistCard, Track } from '@/lib/types';
 
 type Doc = { kind: string; key: string; value: unknown | null; updated: number; deleted?: boolean };
 type Row = Doc & { deleted: boolean; seq: number };
-
-type AuthState = {
-  status: 'loading' | 'setup' | 'login' | 'ready';
-  user: string | null;
-  needsCode: boolean;
-  admin: boolean;
-  local: boolean;
-  error: string | null;
-  sync: 'off' | 'syncing' | 'live' | 'error';
-  lastSync: number | null;
-  refresh: () => Promise<void>;
-  submit: (mode: 'setup' | 'login', username: string, password: string, code?: string) => Promise<void>;
-  logout: () => Promise<void>;
-};
-
-const ACCOUNT_KEY = 'lomu-account';
-const PER_ACCOUNT_KEYS = ['lomu-library', 'lomu-sync-seq', 'lomu-sleep', 'lomu-player', 'lomu-queue-at', 'lomu-queue-seen'];
-
-export function adoptAccount(user: string): boolean {
-  if (typeof localStorage === 'undefined') return false;
-  const owner = localStorage.getItem(ACCOUNT_KEY);
-  if (owner === user.toLowerCase()) return false;
-  const reset = owner !== null;
-  if (reset) for (const k of PER_ACCOUNT_KEYS) localStorage.removeItem(k);
-  localStorage.setItem(ACCOUNT_KEY, user.toLowerCase());
-  return reset;
-}
-
-export const useAuth = create<AuthState>((set, get) => ({
-  status: 'loading',
-  user: null,
-  needsCode: false,
-  admin: false,
-  local: false,
-  error: null,
-  sync: 'off',
-  lastSync: null,
-  async refresh() {
-    try {
-      const r = await fetch('/api/auth/status', { cache: 'no-store' });
-      const s = (await r.json()) as { setup: boolean; user: string | null; role?: 'admin' | 'user' | null; needsCode?: boolean; local?: boolean };
-      set({ local: !!s.local, admin: s.role === 'admin' });
-      if (!s.setup) return set({ status: 'setup', user: null, needsCode: !!s.needsCode });
-      if (s.user) {
-        if (!s.local && adoptAccount(s.user)) return location.reload();
-        set({ status: 'ready', user: s.user });
-        startSync();
-        return;
-      }
-      const rr = await fetch('/api/auth/refresh', { method: 'POST' });
-      if (rr.ok) return get().refresh();
-      set({ status: 'login', user: null });
-    } catch {
-      set({ status: 'ready', user: get().user });
-    }
-  },
-  async submit(mode, username, password, code) {
-    set({ error: null });
-    const r = await fetch(`/api/auth/${mode}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username, password, code }) });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) return set({ error: j.error ?? 'Something went wrong' });
-    if (!get().local && adoptAccount(j.user ?? username)) return location.reload();
-    set({ status: 'ready', user: j.user ?? username, admin: j.role === 'admin' });
-    startSync();
-  },
-  async logout() {
-    stopSync();
-    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
-    set({ status: 'login', user: null, admin: false, sync: 'off' });
-  },
-}));
-
-export async function api(input: string, init?: RequestInit): Promise<Response> {
-  let r = await fetch(input, init);
-  if (r.status === 401) {
-    const rr = await fetch('/api/auth/refresh', { method: 'POST' });
-    if (rr.ok) r = await fetch(input, init);
-    else useAuth.setState({ status: 'login' });
-  }
-  return r;
-}
 
 const playKey = (p: Play) => `${p.at}:${p.track.id}`;
 

@@ -6,7 +6,12 @@ export const dynamic = 'force-dynamic';
 export const GET = async (req: Request, ctx: { params: Promise<{ id: string }> }) => {
   const denied = await gate();
   if (denied) return denied;
-  const id = await idParam(ctx);
+  let id: string;
+  try {
+    id = await idParam(ctx);
+  } catch (e) {
+    return Response.json({ error: (e as Error).message }, { status: 400 });
+  }
   const codec: Codec = new URL(req.url).searchParams.get('codec') === 'aac' ? 'aac' : 'opus';
   try {
     if (new URL(req.url).searchParams.get('warm')) {

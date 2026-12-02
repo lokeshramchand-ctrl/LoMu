@@ -7,7 +7,8 @@ export async function POST(req: Request) {
   if (uid === null) {
     let refresh: string | undefined;
     try {
-      refresh = (await readJson(req))?.refresh;
+      const r = (await readJson(req))?.refresh;
+      if (typeof r === 'string' && r.length <= 200) refresh = r;
     } catch {
     }
     refresh ??= (await cookies()).get('lomu_rt')?.value;

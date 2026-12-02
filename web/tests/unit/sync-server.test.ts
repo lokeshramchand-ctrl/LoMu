@@ -100,3 +100,31 @@ describe('auth', () => {
     expect(auth.rotate(next!.refresh)).not.toBeNull();
   });
 });
+
+describe('sync document shape', () => {
+  it('skips anything that is not a proper document and never throws', () => {
+    const before = sync.currentSeq(1);
+    const r = sync.push(1, [
+      null as never,
+      'text' as never,
+      42 as never,
+      [] as never,
+      { kind: 'like', key: 'a\u0000b', value: { x: 1 }, updated: 1 },
+      { kind: 'like', key: 'arr', value: [1, 2], updated: 1 },
+      { kind: 'like', key: 'num', value: 5, updated: 1 },
+      { kind: 'like', key: 'str', value: '<img src=x onerror=alert(1)>', updated: 1 },
+      { kind: { toString: () => 'like' } as never, key: 'obj', value: { x: 1 }, updated: 1 },
+      { kind: 'like', key: { a: 1 } as never, value: { x: 1 }, updated: 1 },
+    ]);
+    expect(r.applied).toBe(0);
+    expect(sync.currentSeq(1)).toBe(before);
+  });
+
+  it('still stores a normal object and a search string', () => {
+    const r = sync.push(1, [
+      { kind: 'like', key: 'shape-ok', value: { at: 1, track: { id: 'x' } }, updated: 9 },
+      { kind: 'search', key: 'shape-q', value: 'hello', updated: 9 },
+    ]);
+    expect(r.applied).toBe(2);
+  });
+});

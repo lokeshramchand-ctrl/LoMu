@@ -14,5 +14,5 @@ export const POST = async (req: Request) => {
     title: typeof i?.title === 'string' ? i.title.slice(0, 200) : undefined,
     artist: typeof i?.artist === 'string' ? i.artist.slice(0, 200) : undefined,
   }));
-  return json(async () => ({ tracks: await resolveImport(items) }));
+  return json(async () => ({ tracks: await resolveImport(items) }), 0, 'import');
 };

@@ -8,5 +8,6 @@ export default defineConfig({
       'server-only': path.resolve(__dirname, 'tests/stubs/empty.ts'),
     },
   },
-  test: { include: ['tests/unit/**/*.test.ts'], environment: 'node' },
+  // Password hashing is deliberately slow (scrypt N=2^17) and the files run in parallel, so the 5 s default can trip under load.
+  test: { include: ['tests/unit/**/*.test.ts'], environment: 'node', testTimeout: 30_000 },
 });

@@ -1,7 +1,7 @@
 'use client';
 import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useRecs } from '@/lib/api';
+import { useRecs } from '@/data/queries';
 import { Collection, PageError, PageSkeleton } from '@/components/Collection';
 import type { Track } from '@/lib/types';
 

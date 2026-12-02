@@ -7,7 +7,7 @@ import { usePlayer } from '@/player/store';
 import { useLibrary } from '@/player/library';
 import { api } from '@/lib/api';
 import { Icon, type IconName } from './Icon';
-import { toast } from './Toast';
+import { toast } from '@/lib/toast';
 
 type MenuState = {
   track: Track | null;
@@ -79,7 +79,8 @@ export function TrackMenuHost() {
         await navigator.clipboard.writeText(url);
         toast('Link copied');
       }
-    } catch {
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') toast('Could not share this song. Try again.');
     }
   };
   const artists = track.artists.filter((a) => a.id).slice(0, 3);
@@ -104,13 +105,13 @@ export function TrackMenuHost() {
       </div>
       {mode === 'main' ? (
         <>
-          <Item icon="radio" label="Start radio" onClick={() => (usePlayer.getState().playRadio(track), close())} />
+          <Item icon="radio" label="Start radio" onClick={() => (usePlayer.getState().playRadio(track), toast('Starting radio'), close())} />
           <Item icon="queue" label="Play next" onClick={() => (usePlayer.getState().playNext(track), toast('Playing next'), close())} />
           <Item icon="plus" label="Add to queue" onClick={() => (usePlayer.getState().enqueue([track]), toast('Added to queue'), close())} />
           <Item icon={liked ? 'heartFill' : 'heart'} label={liked ? 'Remove from liked' : 'Like'} onClick={() => (lib.toggleLike(track), close())} />
           <Item icon="addList" label="Add to playlist" onClick={() => setMode('playlists')} />
           {playlistId != null && playlistIndex != null && (
-            <Item icon="close" label="Remove from this playlist" onClick={() => (lib.removeFromPlaylist(playlistId, playlistIndex), close())} />
+            <Item icon="close" label="Remove from this playlist" onClick={() => (lib.removeFromPlaylist(playlistId, playlistIndex), toast('Removed from playlist'), close())} />
           )}
           {artists.map((a) => (
             <Item key={a.id} icon="user" label={artists.length > 1 ? `Go to ${a.name}` : 'Go to artist'} onClick={() => go(`/artist/${a.id}`)} />

@@ -1,4 +1,4 @@
-import type { Track } from '@/lib/types';
+import type { ExploreData, Shelf, Track } from '@/lib/types';
 
 export type PlayDoc = { track: Track; at: number; playedMs: number; completed: boolean; skipped: boolean };
 export type LikeDoc = { track: Track; at: number };
@@ -12,6 +12,7 @@ export type Affinity = {
   skipped: Set<string>;
   knownArtists: Set<string>;
   playCount: number;
+  completedPlays: number;
   favorites: Track[];
   positives: Track[];
   rewind: { track: Track; plays: number; last: number }[];
@@ -24,7 +25,11 @@ const name = (t: Track) => t.artists[0]?.name.toLowerCase() ?? '';
 
 export const blockedTrack = (aff: { blocked: Set<string> }, t: Track) => t.artists.some((a) => aff.blocked.has(a.name.toLowerCase()));
 
-export function affinity(plays: PlayDoc[], likes: LikeDoc[], now: number, blocked: Set<string> = new Set()): Affinity {
+export type Tuning = { shortDays: number; midDays: number; longDays: number; midWeight: number; longWeight: number; skipPenalty: number; likeWeight: number; likeDays: number; artistShare: number };
+
+export const TUNING: Tuning = { shortDays: 14, midDays: 150, longDays: 700, midWeight: 0.25, longWeight: 0.1, skipPenalty: 1.2, likeWeight: 3, likeDays: 90, artistShare: 0.5 };
+
+export function affinity(plays: PlayDoc[], likes: LikeDoc[], now: number, blocked: Set<string> = new Set(), tune: Tuning = TUNING): Affinity {
   const trackScore = new Map<string, number>();
   const artistScore = new Map<string, number>();
   const byId = new Map<string, Track>();
@@ -37,26 +42,26 @@ export function affinity(plays: PlayDoc[], likes: LikeDoc[], now: number, blocke
   const add = (t: Track, w: number) => {
     byId.set(t.id, t);
     trackScore.set(t.id, (trackScore.get(t.id) ?? 0) + w);
-    for (const a of t.artists) artistScore.set(a.name.toLowerCase(), (artistScore.get(a.name.toLowerCase()) ?? 0) + w * 0.5);
+    for (const a of t.artists) artistScore.set(a.name.toLowerCase(), (artistScore.get(a.name.toLowerCase()) ?? 0) + w * tune.artistShare);
   };
 
   for (const p of plays) {
     const age = now - p.at;
-    const d = decay(age, 14);
+    const d = decay(age, tune.shortDays);
     lastPlayed.set(p.track.id, Math.max(lastPlayed.get(p.track.id) ?? 0, p.at));
     if (p.completed) {
-      add(p.track, d + 0.25 * decay(age, 150) + 0.1 * decay(age, 700));
+      add(p.track, d + tune.midWeight * decay(age, tune.midDays) + tune.longWeight * decay(age, tune.longDays));
       completions.set(p.track.id, (completions.get(p.track.id) ?? 0) + 1);
       if (age < 30 * DAY) monthPlays.set(p.track.id, (monthPlays.get(p.track.id) ?? 0) + 1);
     } else if (p.skipped) {
-      add(p.track, -1.2 * d);
+      add(p.track, -tune.skipPenalty * d);
       if (age < 21 * DAY) recentSkips.set(p.track.id, (recentSkips.get(p.track.id) ?? 0) + 1);
     } else {
       const dur = (p.track.duration ?? 0) * 1000;
       add(p.track, (dur > 0 ? Math.min(0.7, Math.max(0.1, (p.playedMs / dur) * 0.8)) : 0.3) * d);
     }
   }
-  for (const l of likes) add(l.track, 3 * decay(now - l.at, 90));
+  for (const l of likes) add(l.track, tune.likeWeight * decay(now - l.at, tune.likeDays));
 
   const ok = (id: string) => !blockedTrack({ blocked }, byId.get(id)!);
   const ranked = [...trackScore.entries()].filter(([id, s]) => s > 0 && ok(id)).sort((a, b) => b[1] - a[1]);
@@ -107,6 +112,7 @@ export function affinity(plays: PlayDoc[], likes: LikeDoc[], now: number, blocke
     skipped: new Set([...recentSkips].filter(([id, n]) => n >= 1 && !likedIds.has(id)).map(([id]) => id)),
     knownArtists: new Set([...artistScore].filter(([, s]) => s > 0).map(([a]) => a)),
     playCount: plays.length,
+    completedPlays: [...completions.values()].reduce((a, b) => a + b, 0),
     positives: ranked.slice(0, 5000).map(([id]) => byId.get(id)!),
     rewind,
     blocked,
@@ -422,4 +428,18 @@ export function repeatRewind(aff: Affinity, week: string, size = 40): Track[] {
     const d = new Date(r.last);
     return { ...t, why: `You played this ${r.plays} times, last in ${MONTH3[d.getMonth()]} ${d.getFullYear()}` };
   });
+}
+
+export const COLD_PLAYS = 25;
+
+export function coldShelves(ex: ExploreData, aff: { blocked: Set<string> }, size = 20): Shelf[] {
+  const out: Shelf[] = [];
+  const trending = ex.trending.filter((t) => !blockedTrack(aff, t)).slice(0, size);
+  if (trending.length) out.push({ title: 'Trending now', subtitle: 'To get you started while LoMu learns your taste', items: trending });
+  if (ex.newReleases.length) out.push({ title: 'New releases', items: ex.newReleases.slice(0, size) });
+  for (const shelf of ex.shelves.slice(0, 2)) {
+    const items = shelf.items.filter((i) => i.kind !== 'song' || !blockedTrack(aff, i)).slice(0, size);
+    if (items.length >= 3) out.push({ title: shelf.title, subtitle: shelf.subtitle, items });
+  }
+  return out;
 }

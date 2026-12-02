@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { IBM_Plex_Sans } from 'next/font/google';
 import { Providers } from '@/components/Providers';
 import { StyleRegistry } from '@/components/StyleRegistry';
 import './globals.css';
 
-const sans = Inter({ subsets: ['latin'], variable: '--font-ui', display: 'swap' });
+const sans = IBM_Plex_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-ui', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: { default: 'LoMu', template: '%s · LoMu' },
+  title: { default: 'LoMu · your music on every device', template: '%s · LoMu' },
   description: 'LoMu is your music on every device.',
   applicationName: 'LoMu',
   manifest: '/manifest.webmanifest',

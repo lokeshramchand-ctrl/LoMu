@@ -1,9 +1,7 @@
 import { json } from '@/server/http';
+import { optionalInt } from '@/server/input';
 import { buildMixes } from '@/server/recs';
 
 export const dynamic = 'force-dynamic';
 
-export const GET = (req: Request) => {
-  const tz = Number(new URL(req.url).searchParams.get('tz'));
-  return json((u) => buildMixes(u.id, Number.isFinite(tz) && new URL(req.url).searchParams.has('tz') ? tz : undefined));
-};
+export const GET = (req: Request) => json(async (u) => buildMixes(u.id, optionalInt(new URL(req.url).searchParams, 'tz', -840, 840)));

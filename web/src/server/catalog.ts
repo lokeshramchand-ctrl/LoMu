@@ -74,7 +74,7 @@ export function moodPlaylists(browseId: string, params: string): Promise<Shelf[]
 }
 
 export async function search(q: string): Promise<SearchData> {
-  const query = q.trim().slice(0, 200);
+  const query = q.trim().replace(/\s+/g, ' ').slice(0, 200);
   if (!query) return { songs: [], albums: [], artists: [], playlists: [], videos: [] };
   return cached(`search:${query.toLowerCase()}`, 10 * MIN, async () => {
     const res: any = await (await yt()).music.search(query);
@@ -122,7 +122,7 @@ const uniq = <T extends { id: string }>(a: T[]) => {
 };
 
 export async function suggestions(q: string): Promise<{ queries: string[]; items: Item[] }> {
-  const query = q.trim().slice(0, 100);
+  const query = q.trim().replace(/\s+/g, ' ').slice(0, 100);
   if (!query) return { queries: [], items: [] };
   return cached(`sugg:${query.toLowerCase()}`, 10 * MIN, async () => {
     const sections: any[] = await (await yt()).music.getSearchSuggestions(query);

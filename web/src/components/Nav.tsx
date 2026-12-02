@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Icon, type IconName } from './Icon';
 import { useSettings, type Theme } from '@/player/settings';
-import { useAuth } from '@/player/sync';
+import { useAuth } from '@/player/auth';
 
 type Tab = { href: string; icon: IconName; active: IconName; label: string; flag?: 'explore' };
 const TABS: Tab[] = [
@@ -151,7 +151,7 @@ export function Topbar() {
         }}
       >
         <Icon name="search" size={18} />
-        <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search songs, artists, albums" aria-label="Search" />
+        <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search songs, artists, albums" maxLength={200} aria-label="Search" />
         {q ? (
           <button type="button" className="clr" aria-label="Clear" onClick={() => (setQ(''), input.current?.focus())}>
             <Icon name="close" size={14} />
@@ -208,7 +208,7 @@ export function MobileTabs() {
       <style jsx>{`
         .tabs { display: none; }
         @media (max-width: 900px) {
-          .tabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; height: calc(64px + env(safe-area-inset-bottom)); padding: 0 8px env(safe-area-inset-bottom); border-radius: 28px 28px 0 0; background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 -1px 0 var(--border); }
+          .tabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; height: calc(64px + env(safe-area-inset-bottom)); padding: 0 8px env(safe-area-inset-bottom); border-radius: 0; background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 -1px 0 var(--border); }
           .tabs :global(a) { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); font-size: .75rem; font-weight: 500; transition: color .15s var(--ease), transform .1s ease-out; }
           .tabs :global(a:active) { transform: scale(.94); }
           .tabs :global(a.on) { color: var(--ink); }

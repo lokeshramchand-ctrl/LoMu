@@ -53,15 +53,6 @@ function call(method, urlPath, body) {
   });
 }
 
-function aiEnv() {
-  try {
-    const c = JSON.parse(fs.readFileSync(path.join(userData(), 'ai.json'), 'utf8'));
-    return { LOMU_AI_URL: c.url || '', LOMU_AI_KEY: c.key || '', LOMU_AI_MODEL: c.model || '' };
-  } catch {
-    return {};
-  }
-}
-
 async function startServer() {
   const entry = JSON.parse(fs.readFileSync(path.join(serverDir, 'entry.json'), 'utf8')).entry;
   const serverJs = path.join(serverDir, entry);
@@ -76,7 +67,6 @@ async function startServer() {
       ...process.env,
       ELECTRON_RUN_AS_NODE: '1',
       ...(process.env.LOMU_SERVER_NODE_OPTIONS ? { NODE_OPTIONS: process.env.LOMU_SERVER_NODE_OPTIONS } : {}),
-      ...aiEnv(),
       NODE_ENV: 'production',
       NEXT_TELEMETRY_DISABLED: '1',
       PORT: String(port),
@@ -93,7 +83,7 @@ async function startServer() {
   server.on('exit', (code) => {
     server = null;
     if (!quitting) {
-      dialog.showErrorBox('LoMu', `The local server stopped unexpectedly (code ${code}). Details are in ${path.join(userData(), 'logs', 'server.log')}.`);
+      dialog.showErrorBox('LoMu', `LoMu's built-in server stopped, so the app has to close. Open LoMu again to restart it. If this keeps happening, the details are in ${path.join(userData(), 'logs', 'server.log')} (LoMu menu, Open server log).`);
       quitting = true;
       app.quit();
     }
@@ -129,7 +119,7 @@ function saveState() {
 const SPLASH =
   'data:text/html;charset=utf-8,' +
   encodeURIComponent(
-    '<body style="margin:0;height:100vh;display:grid;place-items:center;background:#0b0b0c;color:#a0a0a6;font:14px system-ui"><div style="text-align:center"><div style="font-size:26px;color:#f5f5f6;margin-bottom:8px;font-weight:700;font-family:system-ui">LoMu</div>Starting…</div></body>',
+    '<body style="margin:0;height:100vh;display:grid;place-items:center;background:#0b0b0c;color:#a0a0a6;font:14px system-ui"><style>@keyframes s{to{transform:rotate(360deg)}}</style><div style="text-align:center"><div style="font-size:26px;color:#f5f5f6;margin-bottom:16px;font-weight:700;font-family:system-ui">LoMu</div><div style="width:22px;height:22px;margin:0 auto 14px;border:2px solid #333;border-top-color:#f5f5f6;border-radius:50%;animation:s .8s linear infinite"></div>Getting your music ready…</div></body>',
   );
 
 function createWindow() {
@@ -255,7 +245,7 @@ function setupUpdates() {
   });
   autoUpdater.on('error', (e) => {
     updLog(`error: ${e && e.message ? e.message : e}`);
-    if (manualCheck) dialog.showMessageBox({ type: 'warning', message: 'Could not check for updates', detail: 'Are you online? Details are in the updater log.' });
+    if (manualCheck) dialog.showMessageBox({ type: 'warning', message: 'Could not check for updates', detail: 'Check your internet connection and try again in a moment.' });
     manualCheck = false;
   });
   const check = () => autoUpdater.checkForUpdates().catch((e) => updLog(`check failed: ${e && e.message}`));
@@ -265,12 +255,15 @@ function setupUpdates() {
 
 function checkForUpdatesNow() {
   if (!app.isPackaged) {
-    dialog.showMessageBox({ type: 'info', message: 'Updates only work in the installed app.' });
+    dialog.showMessageBox({ type: 'info', message: 'Updates are only available in the installed version of LoMu.' });
     return;
   }
   if (updateReady) return offerRestart(updateReady);
   manualCheck = true;
-  autoUpdater.checkForUpdates().catch(() => {});
+  autoUpdater.checkForUpdates().catch(() => {
+    manualCheck = false;
+    dialog.showMessageBox({ type: 'warning', message: 'Could not check for updates', detail: 'Check your internet connection and try again in a moment.' });
+  });
 }
 
 app.on('second-instance', () => {
@@ -300,7 +293,9 @@ app.whenReady().then(async () => {
     await startServer();
   } catch (e) {
     quitting = true;
-    dialog.showErrorBox('LoMu could not start', String(e && e.message ? e.message : e));
+    dialog.showErrorBox('LoMu could not start', `Something went wrong while starting LoMu. Close any other copy of LoMu and try again. If it keeps happening, open the server log from the LoMu menu next time.
+
+${String(e && e.message ? e.message : e)}`);
     app.quit();
     return;
   }

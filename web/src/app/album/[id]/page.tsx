@@ -1,6 +1,7 @@
 'use client';
 import { use } from 'react';
-import { useAlbum } from '@/lib/api';
+import { useAlbum } from '@/data/queries';
+import { useTitle } from '@/lib/title';
 import { Collection, PageError, PageSkeleton } from '@/components/Collection';
 import { ShelfTile } from '@/components/Cards';
 import { Icon } from '@/components/Icon';
@@ -9,6 +10,7 @@ import { useLibrary } from '@/player/library';
 export default function AlbumPage({ params }: { params: Promise<{ id: string }> }) {
   const id = decodeURIComponent(use(params).id);
   const { data, isLoading, error, refetch } = useAlbum(id);
+  useTitle(data?.title);
   const saved = useLibrary((s) => !!s.albums[id]);
   if (isLoading) return <PageSkeleton />;
   if (error || !data) return <PageError error={error} retry={() => refetch()} />;

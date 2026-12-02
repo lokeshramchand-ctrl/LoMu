@@ -66,8 +66,8 @@ export function Seek({ compact = false, remote }: { compact?: boolean; remote?: 
         .track::before { content: ''; position: absolute; inset: -8px 0; }
         .fill { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--ink); }
         .track:hover .fill, .track:active .fill { background: var(--signal); }
-        .knob { position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); transform: translate(-50%, -50%) scale(0); transition: transform .1s var(--ease); }
-        .track:hover .knob, .track:active .knob, .track:focus-visible .knob { transform: translate(-50%, -50%) scale(1); }
+        .knob { position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); transform: translate(-50%, -50%); opacity: 0; transition: opacity .1s; }
+        .track:hover .knob, .track:active .knob, .track:focus-visible .knob { opacity: 1; }
         .compact .knob { display: none; }
         .compact .track { height: 2px; }
         .compact .fill, .compact .track:hover .fill { background: var(--ink); }

@@ -7,7 +7,7 @@ import { Cover } from './Art';
 import { Icon } from './Icon';
 import { Bento } from './Bento';
 import { TrackRow } from './Cards';
-import { toast } from './Toast';
+import { toast } from '@/lib/toast';
 
 export function runTime(seconds: number) {
   const s = Math.max(0, Math.round(seconds));
@@ -104,7 +104,7 @@ export function Collection({
           <div className="alab clamp1">{label}</div>
           {heading ?? <h1 className="atitle clamp2">{title}</h1>}
           <button className="aart" aria-label={`Play ${title}`} disabled={!tracks.length} onClick={() => usePlayer.getState().play(tracks, 0, { source })}>
-            {cover ?? <Cover src={thumb} size="100%" radius={28} />}
+            {cover ?? <Cover src={thumb} size="100%" radius={8} />}
           </button>
           <div className="afoot">
             <span className="aicon"><Icon name="waveform" size={22} /></span>

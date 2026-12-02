@@ -1,7 +1,7 @@
 'use client';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useExplore, useMood } from '@/lib/api';
+import { useExplore, useMood } from '@/data/queries';
 import type { AlbumCard, Track } from '@/lib/types';
 import { ItemCard, ShelfSkeleton, ShelfTile, TrackRow } from '@/components/Cards';
 import { Bento, Tile } from '@/components/Bento';
@@ -146,8 +146,8 @@ function Explore() {
         .cols { columns: 2 420px; column-gap: 0; }
         .cols > :global(*) { break-inside: avoid; margin-bottom: 1px; }
         .mood-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--sp-2); }
-        .mood { position: relative; height: 56px; padding: 0 var(--sp-4); border-radius: var(--r); text-align: left; font-weight: 600; font-size: 14px; letter-spacing: -.02em; border: 1px solid var(--border); background: linear-gradient(135deg, hsl(var(--h) 80% 60% / .16), hsl(var(--h) 80% 60% / .04)); transition: transform .3s var(--spring), box-shadow .25s var(--ease), border-color .2s; }
-        .mood:hover { transform: translateY(-2px); box-shadow: var(--lift-hi); }
+        .mood { position: relative; height: 56px; padding: 0 var(--sp-4); border-radius: var(--r); text-align: left; font-weight: 600; font-size: 14px; letter-spacing: -.02em; border: 1px solid var(--border); background: var(--surface); transition: background .15s, border-color .15s; }
+        .mood:hover { background: var(--card-hover); border-color: var(--border-2); }
         .mood.on { border-color: var(--signal); box-shadow: 0 0 0 3px var(--signal-soft); }
       `}</style>
     </Bento>

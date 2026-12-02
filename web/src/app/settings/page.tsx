@@ -7,8 +7,8 @@ import { HOME_SECTIONS, useSettings } from '@/player/settings';
 import { PageHeader, Toggle } from '@/components/ui';
 import { ThemeSelect } from '@/components/Nav';
 import { Bento, Tile } from '@/components/Bento';
-import { toast } from '@/components/Toast';
-import { useAuth } from '@/player/sync';
+import { toast } from '@/lib/toast';
+import { useAuth } from '@/player/auth';
 
 export default function SettingsPage() {
   const dev = useSettings((s) => s.dev);
@@ -16,6 +16,7 @@ export default function SettingsPage() {
   const autoplay = usePlayer((s) => s.autoplay);
   const { user, sync, lastSync, logout, local, admin } = useAuth();
   const [confirmClear, setConfirmClear] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const exportLibrary = () => {
     const { liked, history, playlists, albums, artists, savedPlaylists, recentSearches } = useLibrary.getState();
     const blob = new Blob([JSON.stringify({ app: 'lomu', exportedAt: new Date().toISOString(), liked, history, playlists, albums, artists, savedPlaylists, recentSearches }, null, 2)], { type: 'application/json' });
@@ -28,7 +29,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <Bento className="fade-in">
+    <Bento className="fade-in stack">
       <PageHeader  title="Settings" />
         {local && <HubGroup />}
         {!local && <Group span={7} title="Account">
@@ -36,8 +37,8 @@ export default function SettingsPage() {
             label={user ? `Signed in as ${user}` : 'Not signed in'}
             hint={`Sync: ${sync === 'live' ? 'up to date' : sync}${lastSync ? ` · ${new Date(lastSync).toLocaleTimeString()}` : ''}`}
           >
-            <button className="btn" onClick={() => logout()}>
-              Sign out
+            <button className="btn" disabled={signingOut} onClick={async () => { setSigningOut(true); await logout(); setSigningOut(false); }}>
+              {signingOut ? 'Signing out…' : 'Sign out'}
             </button>
           </Row>
           <PasswordRow />
@@ -99,7 +100,15 @@ export default function SettingsPage() {
           </Row>
         </Group>
 
-        <AiGroup />
+
+        <Group span={6} title="About">
+          <Row label="Terms of use" hint="The rules for using this server.">
+            <Link href="/terms" className="btn">Read</Link>
+          </Row>
+          <Row label="Privacy" hint="What is stored, logged and shared.">
+            <Link href="/privacy" className="btn">Read</Link>
+          </Row>
+        </Group>
 
         <Group span={6} title="Developer">
           <Row label="Explore">
@@ -120,7 +129,7 @@ type Hub = { local: boolean; url: string | null; user: string | null; state: 'of
 
 function HubGroup() {
   const [hub, setHub] = useState<Hub | null>(null);
-  const [url, setUrl] = useState('https://lomu.example.com');
+  const [url, setUrl] = useState('');
   const [u, setU] = useState('');
   const [p, setP] = useState('');
   const [lan, setLan] = useState('');
@@ -135,17 +144,18 @@ function HubGroup() {
     return () => { live = false; clearInterval(t); };
   }, []);
 
-  const call = async (method: string, body?: unknown) => {
+  const call = async (method: string, body?: unknown, done?: string) => {
     setBusy(true);
     setErr(null);
     try {
       const r = await fetch('/api/hub', { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
       const j = await r.json();
-      if (!r.ok) setErr(j.error ?? 'Something went wrong');
-      else { setHub(j); setP(''); }
-    } finally { setBusy(false); }
+      if (!r.ok) setErr(j.error ?? 'Something went wrong. Please try again.');
+      else { setHub(j); setP(''); if (done) toast(done); }
+    } catch { setErr('Could not reach the LoMu server. Check your connection.'); } finally { setBusy(false); }
   };
 
+    if (!hub) return <Group span={7} title="Home server"><div className="skeleton" role="status" aria-label="Loading home server" style={{ height: 56, margin: 16, borderRadius: 6 }} /></Group>;
   const connected = !!hub?.url;
   const label = !connected ? 'Not connected' : hub!.state === 'online' ? 'Up to date' : hub!.state === 'syncing' ? 'Syncing…' : hub!.state === 'offline' ? 'Home server unreachable' : 'Problem';
   const hint = !connected
@@ -161,27 +171,27 @@ function HubGroup() {
       <Row label={label} hint={hint}>
         {connected && (
           <span className="row" style={{ gap: 8 }}>
-            <button className="btn sm" disabled={busy} onClick={() => call('POST', { action: 'sync' })}>Sync now</button>
-            <button className="btn sm" disabled={busy} onClick={() => call('DELETE')}>Disconnect</button>
+            <button className="btn sm" disabled={busy} onClick={() => call('POST', { action: 'sync' }, 'Synced with your home server')}>{busy ? 'Working…' : 'Sync now'}</button>
+            <button className="btn sm" disabled={busy} onClick={() => call('DELETE', undefined, 'Disconnected from your home server')}>Disconnect</button>
           </span>
         )}
       </Row>
       {(!connected || hub?.state === 'error') && (
         <form
           className="hubform"
-          onSubmit={(e) => { e.preventDefault(); call('POST', { url, username: u, password: p, lan }); }}
+          onSubmit={(e) => { e.preventDefault(); call('POST', { url, username: u, password: p, lan }, 'Connected to your home server'); }}
         >
-          <label><span>Server address</span><input type="url" name="server" spellCheck={false} autoComplete="url" placeholder="https://your-server.example" value={url} onChange={(e) => setUrl(e.target.value)} /></label>
-          <label><span>Username</span><input name="username" spellCheck={false} autoComplete="username" value={u} onChange={(e) => setU(e.target.value)} /></label>
-          <label><span>Password</span><input type="password" name="password" autoComplete="current-password" value={p} onChange={(e) => setP(e.target.value)} /></label>
-          <label><span>Home network address (optional)</span><input name="lan" spellCheck={false} autoComplete="off" placeholder="192.168.1.10" inputMode="decimal" value={lan} onChange={(e) => setLan(e.target.value)} style={{ flexBasis: '100%' }} /></label>
+          <label><span>Server address</span><input type="url" maxLength={300} name="server" spellCheck={false} autoComplete="url" placeholder="https://music.yourdomain.com" value={url} onChange={(e) => setUrl(e.target.value)} /></label>
+          <label><span>Username</span><input name="username" maxLength={64} spellCheck={false} autoComplete="username" value={u} onChange={(e) => setU(e.target.value)} /></label>
+          <label><span>Password</span><input type="password" maxLength={1000} name="password" autoComplete="current-password" value={p} onChange={(e) => setP(e.target.value)} /></label>
+          <label><span>Home network address (optional)</span><input name="lan" maxLength={300} spellCheck={false} autoComplete="off" placeholder="192.168.1.10" inputMode="decimal" value={lan} onChange={(e) => setLan(e.target.value)} style={{ flexBasis: '100%' }} /></label>
           <button className="btn primary" disabled={busy || !u || !p || !url}>{busy ? 'Connecting…' : 'Connect'}</button>
           {err && <div className="err">{err}</div>}
         </form>
       )}
       {connected && (
-        <form className="hubform" onSubmit={(e) => { e.preventDefault(); call('POST', { action: 'lan', lan }); }}>
-          <label><span>Home network address</span><input name="lan" spellCheck={false} autoComplete="off" placeholder={hub?.lan ? `Home network address: ${hub.lan}` : 'Home network address, like 192.168.1.10…'} inputMode="decimal" value={lan} onChange={(e) => setLan(e.target.value)} /></label>
+        <form className="hubform" onSubmit={(e) => { e.preventDefault(); call('POST', { action: 'lan', lan }, lan.trim() ? 'Home network address saved' : 'Home network address cleared'); }}>
+          <label><span>Home network address</span><input name="lan" maxLength={300} spellCheck={false} autoComplete="off" placeholder={hub?.lan ? `Home network address: ${hub.lan}` : 'Home network address, like 192.168.1.10…'} inputMode="decimal" value={lan} onChange={(e) => setLan(e.target.value)} /></label>
           <button className="btn sm" disabled={busy}>{lan.trim() ? 'Save' : hub?.lan ? 'Clear' : 'Save'}</button>
           {err && <div className="err">{err}</div>}
         </form>
@@ -209,66 +219,6 @@ function HomeToggle({ id, label }: { id: (typeof HOME_SECTIONS)[number]['id']; l
         .hp :global(.tg) { border-bottom: 0; }
       `}</style>
     </div>
-  );
-}
-
-type AiStatus = { configured: boolean; host: string | null; building: boolean; builtAt: number | null; title: string | null; songs: number; lastTry: number | null; lastError: string | null; shown: boolean };
-type AiResult = { ok: boolean; error?: string; ms?: number; report?: { title: string; proposed: number; found: number; kept: number; ms: number }; status?: AiStatus };
-
-function AiGroup() {
-  const [st, setSt] = useState<AiStatus | null>(null);
-  const [res, setRes] = useState<AiResult | null>(null);
-  const [busy, setBusy] = useState<'test' | 'build' | null>(null);
-
-  const load = () => fetch('/api/ai', { cache: 'no-store' }).then((r) => r.json()).then(setSt).catch(() => {});
-  useEffect(() => { load(); }, []);
-
-  const run = async (action: 'test' | 'build') => {
-    setBusy(action);
-    setRes(null);
-    try {
-      const r = await fetch('/api/ai', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action }) });
-      const j = (await r.json()) as AiResult;
-      setRes(r.ok ? j : { ok: false, error: (j as { error?: string }).error ?? 'Something went wrong' });
-      if (j.status) setSt(j.status);
-    } catch {
-      setRes({ ok: false, error: 'Could not reach the LoMu server.' });
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const when = (t: number | null) => (t ? new Date(t).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : null);
-  const state = !st ? 'Checking…' : !st.configured ? 'Not set up' : st.building ? "Building today's mix…" : st.shown ? `Today's mix: ${st.title}` : st.lastError ? 'Not working' : 'Waiting for the first mix';
-  const hint = !st
-    ? ''
-    : !st.configured
-      ? ''
-      : [`Model server ${st.host}`, st.builtAt ? `last built ${when(st.builtAt)} · ${st.songs} songs` : null, st.lastError && !st.shown ? st.lastError : null].filter(Boolean).join(' · ');
-
-  return (
-    <Group span={6} title="AI mix">
-      <Row label={state} hint={hint}>
-        <span className="row" style={{ gap: 8 }}>
-          <button className="btn sm" disabled={!st?.configured || !!busy} onClick={() => run('test')}>{busy === 'test' ? 'Testing…' : 'Test connection'}</button>
-          <button className="btn sm" disabled={!st?.configured || !!busy || st.building} onClick={() => run('build')}>{busy === 'build' ? 'Building…' : 'Build now'}</button>
-        </span>
-      </Row>
-      {busy === 'build' && <div className="aires">Asking the model, then looking each song up. This can take a minute or two.</div>}
-      {res && (
-        <div className={`aires${res.ok ? '' : ' bad'}`} role="status">
-          {res.ok
-            ? res.report
-              ? `Built "${res.report.title}": the model proposed ${res.report.proposed} songs, ${res.report.found} exist on YouTube Music, ${res.report.kept} kept. ${(res.report.ms / 1000).toFixed(0)} s. It will show on Home within a few minutes.`
-              : `The model answered in ${((res.ms ?? 0) / 1000).toFixed(1)} s. The connection works.`
-            : res.error}
-        </div>
-      )}
-      <style jsx>{`
-        .aires { padding: 12px var(--sp-4); border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); line-height: 1.45; }
-        .aires.bad { color: var(--red-t); background: var(--red-soft); }
-      `}</style>
-    </Group>
   );
 }
 
@@ -350,7 +300,7 @@ function PasswordRow() {
       setCur('');
       setNext('');
       toast('Password changed. LoMu signed out your other devices.');
-    } finally { setBusy(false); }
+    } catch { setErr('Could not reach the LoMu server. Check your connection.'); } finally { setBusy(false); }
   };
   return (
     <>
@@ -359,8 +309,8 @@ function PasswordRow() {
       </Row>
       {open && (
         <form className="pwform" onSubmit={(e) => { e.preventDefault(); save(); }}>
-          <label><span>Current password</span><input type="password" name="current-password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} /></label>
-          <label><span>New password, at least 8 characters</span><input type="password" name="new-password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} /></label>
+          <label><span>Current password</span><input type="password" maxLength={1000} name="current-password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} /></label>
+          <label><span>New password, at least 8 characters</span><input type="password" maxLength={200} name="new-password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} /></label>
           <button className="btn primary" disabled={busy || !cur || next.length < 8}>{busy ? 'Saving…' : 'Save'}</button>
           {err && <div className="err">{err}</div>}
         </form>
@@ -380,7 +330,7 @@ type Acct = { id: number; username: string; role: 'admin' | 'user'; disabled: bo
 
 function AccountsGroup() {
   const me = useAuth((s) => s.user);
-  const [users, setUsers] = useState<Acct[]>([]);
+  const [users, setUsers] = useState<Acct[] | null>(null);
   const [max, setMax] = useState(4);
   const [name, setName] = useState('');
   const [pw, setPw] = useState('');
@@ -391,28 +341,30 @@ function AccountsGroup() {
   const load = () => fetch('/api/users', { cache: 'no-store' }).then((r) => r.json()).then((j) => { if (j.users) { setUsers(j.users); setMax(j.max); } }).catch(() => {});
   useEffect(() => { load(); }, []);
 
-  const call = async (method: string, body?: unknown, query = '') => {
+  const call = async (method: string, body?: unknown, query = '', done?: string) => {
     setBusy(true);
     setErr(null);
     try {
       const r = await fetch('/api/users' + query, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) return setErr(j.error ?? 'Something went wrong');
+      if (!r.ok) return setErr(j.error ?? 'Something went wrong. Please try again.');
       await load();
+      if (done) toast(done);
       return true;
-    } finally { setBusy(false); }
+    } catch { setErr('Could not reach the LoMu server. Check your connection.'); } finally { setBusy(false); }
   };
 
-  const full = users.length >= max;
+  const full = (users?.length ?? 0) >= max;
   return (
     <Group span={12} title="Accounts">
-      {users.map((a) => (
+      {!users && <div className="skeleton" role="status" aria-label="Loading accounts" style={{ height: 56, margin: 16, borderRadius: 6 }} />}
+      {users?.map((a) => (
         <Row key={a.id} label={`${a.username}${a.username === me ? ' (you)' : ''}${a.role === 'admin' ? ' · admin' : ''}${a.disabled ? ' · paused' : ''}`} hint={`${a.devices} signed-in ${a.devices === 1 ? 'device' : 'devices'} · since ${new Date(a.created).toLocaleDateString()}`}>
           {a.username !== me && (
             <span className="row" style={{ gap: 8 }}>
-              <button className="btn sm" disabled={busy} onClick={() => call('PATCH', { id: a.id, disabled: !a.disabled })}>{a.disabled ? 'Resume' : 'Pause'}</button>
+              <button className="btn sm" disabled={busy} onClick={() => call('PATCH', { id: a.id, disabled: !a.disabled }, '', a.disabled ? 'Account resumed' : 'Account paused')}>{a.disabled ? 'Resume' : 'Pause'}</button>
               {confirm === a.id ? (
-                <button className="btn sm primary" disabled={busy} onClick={async () => { if (await call('DELETE', undefined, `?id=${a.id}`)) setConfirm(null); }}>Delete everything</button>
+                <button className="btn sm primary" disabled={busy} onClick={async () => { if (await call('DELETE', undefined, `?id=${a.id}`, 'Account removed')) setConfirm(null); }}>Delete everything</button>
               ) : (
                 <button className="btn sm" disabled={busy} onClick={() => setConfirm(a.id)}>Remove</button>
               )}
@@ -421,8 +373,8 @@ function AccountsGroup() {
         </Row>
       ))}
       <form className="acform" onSubmit={async (e) => { e.preventDefault(); if (await call('POST', { username: name, password: pw })) { setName(''); setPw(''); toast('Account added'); } }}>
-        <label><span>Username</span><input name="new-username" spellCheck={false} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} disabled={full} /></label>
-        <label><span>Password, at least 8 characters</span><input type="password" name="new-account-password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} disabled={full} /></label>
+        <label><span>Username</span><input name="new-username" placeholder="Letters and digits" maxLength={32} pattern="[A-Za-z0-9._-]{2,32}" title="2 to 32 letters, digits, dot, dash or underscore" spellCheck={false} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} disabled={full} /></label>
+        <label><span>Password, at least 8 characters</span><input type="password" maxLength={200} name="new-account-password" placeholder="At least 8 characters" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} disabled={full} /></label>
         <button className="btn primary" disabled={busy || full || name.trim().length < 2 || pw.length < 8}>{full ? 'Full' : 'Add account'}</button>
         {err && <div className="err">{err}</div>}
       </form>

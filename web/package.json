@@ -8,7 +8,8 @@
     "start": "next start -p 4100 -H 0.0.0.0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "eval:recs": "node --experimental-strip-types scripts/eval-recs.mts"
   },
   "dependencies": {
     "@napi-rs/canvas": "^1.1.1",

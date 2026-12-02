@@ -77,18 +77,18 @@ function CardStyle() {
     <style jsx global>{`
       .it { display: block; width: 100%; min-width: 0; text-align: start; border-radius: var(--r-sm); transition: transform .1s ease-out; }
       .it:active { transform: scale(.98); }
-      .it .art { position: relative; width: 100%; aspect-ratio: 1; margin-bottom: 12px; border-radius: var(--r-sm); box-shadow: 0 16px 32px -20px rgba(0, 0, 0, .6); }
+      .it .art { position: relative; width: 100%; aspect-ratio: 1; margin-bottom: 12px; border-radius: var(--r-sm); box-shadow: 0 0 0 1px var(--border); }
       .it .art:has(.round) { border-radius: 50%; }
       .it .t { font-weight: 600; font-size: .9375rem; color: var(--ink); line-height: 1.3; }
       .it .s { color: var(--muted); font-size: .8125rem; margin-top: 2px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
       .it .c { text-align: start; }
       .it.active .t { color: var(--signal-t); }
       .it:hover .t { text-decoration: underline; text-decoration-color: var(--border-2); text-underline-offset: 3px; }
-      .it .go { position: absolute; inset-inline-end: 8px; bottom: 8px; width: 40px; height: 40px; border-radius: var(--r); display: grid; place-items: center; background: var(--signal); color: var(--on-signal); box-shadow: 0 8px 16px -6px rgba(0, 0, 0, .5); opacity: 0; transform: translateY(6px); transition: opacity .2s var(--ease), transform .2s var(--ease), background .15s; }
+      .it .go { position: absolute; inset-inline-end: 8px; bottom: 8px; width: 40px; height: 40px; border-radius: var(--r); display: grid; place-items: center; background: var(--signal); color: var(--on-signal); opacity: 0; transition: opacity .15s, background .15s; }
       .it .go:hover { background: var(--signal-hi); }
-      .it:hover .go, .it:focus-visible .go, .it:focus-within .go, .it.active .go { opacity: 1; transform: none; }
+      .it:hover .go, .it:focus-visible .go, .it:focus-within .go, .it.active .go { opacity: 1; }
       /* touch has no hover: the play control is always there */
-      @media (hover: none) { .it .go { opacity: 1; transform: none; } }
+      @media (hover: none) { .it .go { opacity: 1; } }
       @media (max-width: 900px) { .it .t { font-size: .875rem; } .it .s { font-size: .75rem; } .it .go { width: 36px; height: 36px; } }
     `}</style>
   );
