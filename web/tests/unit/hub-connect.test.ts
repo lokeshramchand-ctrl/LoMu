@@ -26,7 +26,7 @@ beforeAll(async () => {
       return res.end(JSON.stringify({ devices: [{ id: 'phone-device-1', name: 'Pixel', kind: 'android' }], active: 'phone-device-1', now: 1 }));
     }
     res.writeHead(200, { 'content-type': 'application/json' });
-    res.end('{"ok":true}');
+    res.end(url.pathname === '/api/sync' ? '{"seq":0,"docs":[]}' : '{"ok":true}');
   });
   await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
 });

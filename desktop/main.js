@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, Menu, Tray, nativeImage, session, shell, dialog, net, powerMonitor } = require('electron');
+const { app, BrowserWindow, Menu, Tray, nativeImage, session, shell, dialog, net, powerMonitor, ipcMain } = require('electron');
 const { spawn } = require('node:child_process');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -135,7 +135,7 @@ function createWindow() {
     autoHideMenuBar: true,
     icon: iconPath,
     show: false,
-    webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false },
+    webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false, preload: path.join(__dirname, 'preload.js') },
   });
   if (st.maximized) win.maximize();
   win.once('ready-to-show', () => win.show());
@@ -202,6 +202,7 @@ function createMenu() {
 
 let updateReady = null;
 let manualCheck = false;
+let upd = { state: 'idle', version: null, percent: 0, error: null };
 const updLog = (m) => {
   try {
     fs.appendFileSync(path.join(userData(), 'logs', 'updater.log'), `${new Date().toISOString()} ${m}
@@ -233,18 +234,26 @@ function setupUpdates() {
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.logger = { info: updLog, warn: updLog, error: updLog, debug: () => {} };
-  autoUpdater.on('update-available', (i) => updLog(`update ${i.version} found, downloading`));
+  autoUpdater.on('checking-for-update', () => { if (!updateReady) upd = { ...upd, state: 'checking', error: null }; });
+  autoUpdater.on('download-progress', (p) => { upd = { ...upd, state: 'downloading', percent: Math.round(p.percent || 0) }; });
+  autoUpdater.on('update-available', (i) => {
+    upd = { ...upd, state: 'downloading', version: i.version, percent: 0 };
+    updLog(`update ${i.version} found, downloading`);
+  });
   autoUpdater.on('update-not-available', () => {
+    upd = { ...upd, state: 'latest' };
     if (manualCheck) dialog.showMessageBox({ type: 'info', message: `LoMu ${app.getVersion()} is the latest version.` });
     manualCheck = false;
   });
   autoUpdater.on('update-downloaded', (i) => {
     updateReady = i.version;
+    upd = { ...upd, state: 'ready', version: i.version, percent: 100 };
     manualCheck = false;
     offerRestart(i.version);
   });
   autoUpdater.on('error', (e) => {
     updLog(`error: ${e && e.message ? e.message : e}`);
+    upd = { ...upd, state: 'error', error: 'Could not check for updates. Check your internet connection and try again.' };
     if (manualCheck) dialog.showMessageBox({ type: 'warning', message: 'Could not check for updates', detail: 'Check your internet connection and try again in a moment.' });
     manualCheck = false;
   });
@@ -265,6 +274,21 @@ function checkForUpdatesNow() {
     dialog.showMessageBox({ type: 'warning', message: 'Could not check for updates', detail: 'Check your internet connection and try again in a moment.' });
   });
 }
+
+const fromApp = (e) => !!port && (e.senderFrame?.url ?? '').startsWith(base() + '/');
+const updateStatus = () => ({ current: app.getVersion(), packaged: app.isPackaged, ...upd });
+ipcMain.handle('update:status', (e) => (fromApp(e) ? updateStatus() : null));
+ipcMain.handle('update:check', async (e) => {
+  if (!fromApp(e) || !app.isPackaged || updateReady || upd.state === 'downloading') return fromApp(e) ? updateStatus() : null;
+  await autoUpdater.checkForUpdates().catch(() => {});
+  return updateStatus();
+});
+ipcMain.handle('update:install', (e) => {
+  if (!fromApp(e) || !updateReady) return false;
+  quitting = true;
+  autoUpdater.quitAndInstall(true, true);
+  return true;
+});
 
 app.on('second-instance', () => {
   if (win) {

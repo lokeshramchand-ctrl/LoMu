@@ -32,6 +32,7 @@ export default function SettingsPage() {
     <Bento className="fade-in stack">
       <PageHeader  title="Settings" />
         {local && <HubGroup />}
+        {local && <UpdateGroup />}
         {!local && <Group span={7} title="Account">
           <Row
             label={user ? `Signed in as ${user}` : 'Not signed in'}
@@ -122,6 +123,44 @@ export default function SettingsPage() {
           </Row>
         </Group>
     </Bento>
+  );
+}
+
+type UpdateStatus = { current: string; packaged: boolean; state: 'idle' | 'checking' | 'downloading' | 'latest' | 'ready' | 'error'; version: string | null; percent: number; error: string | null };
+type DesktopBridge = { updateStatus: () => Promise<UpdateStatus | null>; checkUpdate: () => Promise<UpdateStatus | null>; installUpdate: () => Promise<boolean> };
+
+function UpdateGroup() {
+  const [bridge] = useState(() => (typeof window === 'undefined' ? undefined : (window as unknown as { lomuDesktop?: DesktopBridge }).lomuDesktop));
+  const [st, setSt] = useState<UpdateStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!bridge) return;
+    let live = true;
+    const load = () => bridge.updateStatus().then((s) => live && setSt(s)).catch(() => {});
+    load();
+    const t = setInterval(load, 2000);
+    return () => { live = false; clearInterval(t); };
+  }, [bridge]);
+
+  if (!bridge || !st) return null;
+  const check = async () => {
+    setBusy(true);
+    try { setSt(await bridge.checkUpdate()); } finally { setBusy(false); }
+  };
+  const label = st.state === 'ready' ? `Version ${st.version} is ready` : st.state === 'downloading' ? `Downloading ${st.version ?? 'update'}… ${st.percent}%` : st.state === 'checking' || busy ? 'Checking for updates…' : st.state === 'latest' ? 'You have the latest version' : st.state === 'error' ? 'Could not check for updates' : 'Updates';
+  const hint = !st.packaged ? 'Updates work only in the installed app.' : st.state === 'ready' ? 'LoMu closes and reopens on the new version.' : st.state === 'error' ? st.error ?? '' : `This PC has LoMu ${st.current}.`;
+
+  return (
+    <Group span={5} title="LoMu app">
+      <Row label={label} hint={hint}>
+        {st.state === 'ready' ? (
+          <button className="btn primary sm" onClick={() => bridge.installUpdate()}>Update now</button>
+        ) : (
+          <button className="btn sm" disabled={busy || !st.packaged || st.state === 'checking' || st.state === 'downloading'} onClick={check}>{busy || st.state === 'checking' ? 'Checking…' : 'Check for updates'}</button>
+        )}
+      </Row>
+    </Group>
   );
 }
 
