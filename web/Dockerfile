@@ -43,4 +43,4 @@ EXPOSE 4100
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:4100/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 # umask 077: everything the app writes (database, backups, audio cache) is readable by the app user only.
-CMD ["sh", "-c", "umask 077 && exec node server.js"]
+CMD ["sh", "-c", "umask 077 && exec node --max-http-header-size=131072 server.js"]
