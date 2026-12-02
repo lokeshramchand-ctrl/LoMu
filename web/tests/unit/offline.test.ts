@@ -9,7 +9,7 @@ afterAll(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 }));
 
 vi.mock('@/server/stream', async (orig) => ({
   ...(await orig<typeof import('@/server/stream')>()),
-  proxyAudio: async () => new Response('abcdef', { headers: { 'x-lomu-length': '6' } }),
+  proxyAudio: async () => new Response('abcdef', { headers: { 'x-lomu-length': '6', 'content-type': 'audio/webm' } }),
 }));
 
 describe('save offline', () => {

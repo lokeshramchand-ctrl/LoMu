@@ -59,12 +59,18 @@ data class PlayerResponse(
             val lastModified: Long?,
             val signatureCipher: String?,
             val cipher: String?,
-            val audioTrack: AudioTrack?
+            val audioTrack: AudioTrack?,
+            val xtags: String? = null,
+            @kotlinx.serialization.SerialName("isDrc") val drcFlag: Boolean? = null,
         ) {
             val isAudio: Boolean
                 get() = width == null
             val isOriginal: Boolean
                 get() = audioTrack?.isAutoDubbed == null
+            val isDrc: Boolean
+                get() = drcFlag == true || xtags?.let { x ->
+                    runCatching { String(java.util.Base64.getUrlDecoder().decode(java.net.URLDecoder.decode(x, "UTF-8").trimEnd('=')), Charsets.ISO_8859_1) }.getOrNull()
+                }?.contains("drc\u0012\u00011") == true
 
             @Serializable
             data class AudioTrack(

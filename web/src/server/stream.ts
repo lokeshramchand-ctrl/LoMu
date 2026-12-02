@@ -68,6 +68,8 @@ async function tryClient(id: string, codec: Codec, client: string, itag?: number
   const status = info.playability_status?.status;
   if (status && status !== 'OK') throw new Error(`${status}: ${info.playability_status?.reason ?? ''}`);
   let audio: any[] = (info.streaming_data?.adaptive_formats ?? []).filter((f: any) => f.has_audio && !f.has_video && f.content_length);
+  const original = audio.filter((f) => !(f.is_dubbed || f.is_auto_dubbed || f.is_descriptive || f.is_secondary));
+  if (original.length) audio = original;
   if (itag) audio = audio.filter((f) => f.itag === itag);
   if (!audio.length) throw new Error(itag ? `itag ${itag} unavailable` : 'no audio formats');
   const want = codec === 'opus' ? 'audio/webm' : 'audio/mp4';

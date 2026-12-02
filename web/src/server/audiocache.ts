@@ -101,6 +101,11 @@ async function fill(id: string, codec: Codec) {
   const part = file(id, codec) + '.part';
   const res = await proxyAudio(id, codec, null, new AbortController().signal);
   if (!res.ok || !res.body) throw new Error(`upstream ${res.status}`);
+  // A fallback client that lacks the wanted codec serves a lower-quality file; don't keep it for good.
+  if (res.headers.get('content-type') !== MIME[codec]) {
+    await res.body.cancel().catch(() => {});
+    throw new Error(`only ${res.headers.get('content-type')} available, not caching`);
+  }
   const total = Number(res.headers.get('x-lomu-length'));
   await pipeline(Readable.fromWeb(res.body as never), fs.createWriteStream(part));
   if (!total || fs.statSync(part).size !== total) {

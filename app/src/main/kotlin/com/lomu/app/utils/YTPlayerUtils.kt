@@ -557,13 +557,11 @@ object YTPlayerUtils {
         val original = audioFormats.filter { it.isOriginal }
         val candidates = original.ifEmpty { audioFormats }
 
-        val format = candidates
+        // AUTO means best quality on every network; Data saver is what asks for LOW.
+        val format = candidates.filter { !it.isDrc }.ifEmpty { candidates }
             .maxByOrNull {
-                it.bitrate * when (audioQuality) {
-                    AudioQuality.AUTO -> if (connectivityManager.isActiveNetworkMetered) -1 else 1
-                    AudioQuality.HIGH -> 1
-                    AudioQuality.LOW -> -1
-                } + (if (it.mimeType.startsWith("audio/webm")) 10240 else 0)
+                it.bitrate * (if (audioQuality == AudioQuality.LOW) -1 else 1) +
+                    (if (it.mimeType.startsWith("audio/webm")) 10240 else 0)
             }
 
         if (format != null) {
