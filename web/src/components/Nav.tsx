@@ -93,26 +93,22 @@ export function Topbar() {
   const router = useRouter();
   const path = usePathname();
   const tabs = useTabs().filter((t) => t.href !== '/search');
-  const input = useRef<HTMLInputElement>(null);
   const bar = useRef<HTMLElement>(null);
-  const [q, setQ] = useState('');
   const [scrolled, setScrolled] = useState(false);
   const { user, sync, local } = useAuth();
 
   useEffect(() => {
+    if ('lomuDesktop' in window) document.documentElement.classList.add('win-app');
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (e.key === '/' && !/INPUT|TEXTAREA/.test(t.tagName)) {
         e.preventDefault();
-        input.current?.focus();
+        router.push('/search');
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
-  useEffect(() => {
-    if (!path.startsWith('/search')) setQ('');
-  }, [path]);
+  }, [router]);
   useEffect(() => {
     const panel = bar.current?.closest('.panel');
     if (!panel) return;
@@ -122,9 +118,20 @@ export function Topbar() {
   }, []);
 
   const who = local ? 'This PC' : user;
+  const searching = path.startsWith('/search');
   return (
-    <header ref={bar} className={`top glass${scrolled ? ' edge' : ''}`}>
-      <Brand />
+    <>
+    <div className="caption" aria-hidden><i />LoMu</div>
+    <header ref={bar} className={`top${scrolled ? ' edge' : ''}`}>
+      <div className="side">
+        <Brand />
+        {local && (
+          <div className="hist">
+            <button className="icon-btn sm" aria-label="Go back" onClick={() => router.back()}><Icon name="chevL" size={16} /></button>
+            <button className="icon-btn sm" aria-label="Go forward" onClick={() => window.history.forward()}><Icon name="chevR" size={16} /></button>
+          </div>
+        )}
+      </div>
       <nav className="links" aria-label="Main">
         {tabs.map((t) => {
           const on = isActive(path, t.href);
@@ -134,60 +141,38 @@ export function Topbar() {
             </Link>
           );
         })}
+        <Link href="/search" className={`lnk srch${searching ? ' on' : ''}`} aria-label="Search" title="Search (/)" aria-current={searching ? 'page' : undefined}>
+          <Icon name="search" size={17} />
+        </Link>
       </nav>
-      {local && (
-        <div className="hist">
-          <button className="icon-btn sm" aria-label="Go back" onClick={() => router.back()}><Icon name="chevL" size={16} /></button>
-          <button className="icon-btn sm" aria-label="Go forward" onClick={() => window.history.forward()}><Icon name="chevR" size={16} /></button>
-        </div>
-      )}
-      <div className="grow" />
-      <form
-        className={`search${path.startsWith('/search') ? ' gone' : ''}`}
-        role="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (q.trim()) router.push(`/search?q=${encodeURIComponent(q.trim())}`);
-        }}
-      >
-        <Icon name="search" size={18} />
-        <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search songs, artists, albums" maxLength={200} aria-label="Search" />
-        {q ? (
-          <button type="button" className="clr" aria-label="Clear" onClick={() => (setQ(''), input.current?.focus())}>
-            <Icon name="close" size={14} />
-          </button>
-        ) : (
-          <kbd>/</kbd>
-        )}
-      </form>
-      <DevicesButton down />
-      <Link href="/settings" className="avatar" aria-label="Account and settings" title={`${who ?? 'Settings'}${sync === 'live' ? ' · synced' : sync === 'error' ? ' · offline' : ''}`}>
-        <span>{(who ?? 'L')[0]?.toUpperCase()}</span>
-      </Link>
+      <div className="side end">
+        <DevicesButton down className="icon-btn orb" />
+        <Link href="/settings" className="avatar" aria-label="Account and settings" title={`${who ?? 'Settings'}${sync === 'live' ? ' · synced' : sync === 'error' ? ' · offline' : ''}`}>
+          <span>{(who ?? 'L')[0]?.toUpperCase()}</span>
+        </Link>
+      </div>
       <style jsx>{`
-        .top { position: sticky; top: 0; z-index: 30; height: var(--top-h); display: flex; align-items: center; gap: 20px; padding: 0 var(--chrome-x); border-bottom: 1px solid transparent; transition: border-color .2s var(--ease); }
-        .top.edge { border-bottom-color: var(--border); }
-        .links { display: flex; align-items: center; gap: 4px; flex: none; }
-        :global(.top .lnk) { position: relative; display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: var(--r); white-space: nowrap; color: var(--muted); font-weight: 500; font-size: .9375rem; transition: color .15s, background .15s, transform .1s ease-out; }
-        :global(.top .lnk:hover) { color: var(--text); background: var(--pill); }
+        .top { position: sticky; top: 0; z-index: 30; height: var(--top-h); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 20px; padding: 0 48px; border-bottom: 1px solid transparent; transition: background .2s var(--ease), border-color .2s var(--ease); }
+        .top.edge { background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%); border-bottom-color: var(--border); }
+        .side { display: flex; align-items: center; gap: 16px; min-width: 0; }
+        .side.end { justify-content: flex-end; gap: 10px; }
+        .hist { display: flex; gap: 4px; }
+        .links { display: flex; align-items: center; gap: 2px; padding: 5px; border-radius: 999px; background: color-mix(in srgb, var(--surface-2) 55%, transparent); -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%); box-shadow: inset 0 0 0 1px var(--row-hover); }
+        :global(.top .lnk) { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 18px; border-radius: 999px; white-space: nowrap; color: var(--text); font-weight: 600; font-size: 14px; transition: color .2s, background .2s, transform .1s ease-out; }
+        :global(.top .lnk:hover) { color: var(--ink); }
         :global(.top .lnk:active) { transform: scale(.97); }
-        :global(.top .lnk.on) { color: var(--ink); }
-        :global(.top .lnk.on)::after { content: ''; position: absolute; inset-inline: 12px; bottom: 1px; height: 2px; border-radius: 1px; background: var(--signal); }
-        .hist { display: flex; gap: 8px; }
-        .search { display: flex; align-items: center; gap: 10px; min-height: 36px; flex: 0 1 340px; min-width: 120px; padding: 0 12px; border-radius: var(--r); background: var(--pill); color: var(--muted); transition: background .15s, box-shadow .15s; }
-        .search.gone { display: none; } /* the Search page has its own field with live suggestions */
-        .search:hover { background: var(--pill-hover); color: var(--text); }
-        .search:focus-within { background: var(--pill-hover); color: var(--text); box-shadow: 0 0 0 2px var(--ink); }
-        .search input { flex: 1; min-width: 0; background: none; border: 0; outline: none; font-size: .875rem; color: var(--ink); }
-        .search input::placeholder { color: var(--muted); }
-        kbd { font-family: var(--font-num); font-size: .6875rem; padding: 1px 6px; border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px var(--border-2); color: var(--muted); }
-        .clr { color: var(--muted); display: grid; place-items: center; }
-        .clr:hover { color: var(--ink); }
-        :global(.top .avatar) { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); color: var(--ink); font-weight: 600; font-size: .875rem; transition: transform .1s ease-out; }
+        :global(.top .lnk.on) { background: var(--ink); color: var(--on-ink); }
+        :global(.top .lnk.srch) { width: 36px; padding: 0; }
+        :global(.top .lnk.srch:not(.on):hover) { background: var(--pill-hover); }
+        :global(.top .orb) { width: 38px; height: 38px; border-radius: 50%; color: var(--text); background: color-mix(in srgb, var(--surface-2) 55%, transparent); -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); }
+        :global(.top .orb:hover) { color: var(--ink); background: var(--pill-hover); }
+        :global(.top .avatar) { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--on-ink); font-weight: 600; font-size: 14px; transition: transform .1s ease-out; }
         :global(.top .avatar:active) { transform: scale(.94); }
+        @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .top.edge, .links { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; } }
         @media (max-width: 900px) { .top { display: none; } }
       `}</style>
     </header>
+    </>
   );
 }
 

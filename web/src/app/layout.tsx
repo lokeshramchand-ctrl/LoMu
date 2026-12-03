@@ -1,10 +1,7 @@
 import type { Metadata, Viewport } from 'next';
-import { IBM_Plex_Sans } from 'next/font/google';
 import { Providers } from '@/components/Providers';
 import { StyleRegistry } from '@/components/StyleRegistry';
 import './globals.css';
-
-const sans = IBM_Plex_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-ui', display: 'swap' });
 
 export const metadata: Metadata = {
   title: { default: 'LoMu · your music on every device', template: '%s · LoMu' },
@@ -27,7 +24,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={sans.variable} data-theme="dark" suppressHydrationWarning>
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
       <body>
         <StyleRegistry>
           <Providers>{children}</Providers>

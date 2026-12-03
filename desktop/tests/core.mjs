@@ -199,7 +199,7 @@ await step('next / previous change the track', async () => {
 await step('full player: queue, lyrics, shuffle, close', async () => {
   await page.getByRole('button', { name: 'Open player' }).first().click();
   await sleep(1200);
-  await page.getByRole('button', { name: 'Queue' }).first().click().catch(() => {});
+  await page.getByRole('button', { name: 'Up next', exact: true }).first().click().catch(() => {});
   await sleep(1500);
   await shot('full-player-queue');
   const q = await text();

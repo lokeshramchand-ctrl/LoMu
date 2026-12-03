@@ -119,7 +119,7 @@ function saveState() {
 const SPLASH =
   'data:text/html;charset=utf-8,' +
   encodeURIComponent(
-    '<body style="margin:0;height:100vh;display:grid;place-items:center;background:#0b0b0c;color:#a0a0a6;font:14px system-ui"><style>@keyframes s{to{transform:rotate(360deg)}}</style><div style="text-align:center"><div style="font-size:26px;color:#f5f5f6;margin-bottom:16px;font-weight:700;font-family:system-ui">LoMu</div><div style="width:22px;height:22px;margin:0 auto 14px;border:2px solid #333;border-top-color:#f5f5f6;border-radius:50%;animation:s .8s linear infinite"></div>Getting your music ready…</div></body>',
+    '<body style="margin:0;height:100vh;display:grid;place-items:center;background:#0b0b0c;color:#a0a0a6;font:14px system-ui;-webkit-app-region:drag"><style>@keyframes s{to{transform:rotate(360deg)}}</style><div style="text-align:center"><div style="font-size:26px;color:#f5f5f6;margin-bottom:16px;font-weight:700;font-family:system-ui">LoMu</div><div style="width:22px;height:22px;margin:0 auto 14px;border:2px solid #333;border-top-color:#f5f5f6;border-radius:50%;animation:s .8s linear infinite"></div>Getting your music ready…</div></body>',
   );
 
 function createWindow() {
@@ -132,6 +132,8 @@ function createWindow() {
     minWidth: 900,
     minHeight: 600,
     backgroundColor: '#0b0b0c',
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: '#0b0b0c', symbolColor: '#e6e6e8', height: 32 },
     autoHideMenuBar: true,
     icon: iconPath,
     show: false,

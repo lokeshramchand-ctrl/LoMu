@@ -1,16 +1,14 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { currentTrack, usePlayer } from '@/player/store';
-import { useLibrary } from '@/player/library';
 import { artistNames, fmtTime } from '@/lib/format';
 import { Cover } from './Art';
 import { Icon } from './Icon';
-import { DevicesButton } from './Devices';
 import { useConnect, remoteDevice, sendCommand, type Device } from '@/player/connect';
 
 type RemoteSeek = { position: number; duration: number; onSeek: (s: number) => void };
 
-export function Seek({ compact = false, remote }: { compact?: boolean; remote?: RemoteSeek }) {
+export function Seek({ compact = false, remain = false, remote }: { compact?: boolean; remain?: boolean; remote?: RemoteSeek }) {
   const localPos = usePlayer((s) => s.position);
   const localDur = usePlayer((s) => s.duration || currentTrack(s)?.duration || 0);
   const position = remote ? remote.position : localPos;
@@ -26,7 +24,7 @@ export function Seek({ compact = false, remote }: { compact?: boolean; remote?: 
     return Math.max(0, Math.min(1, (clientX - r.left) / r.width)) * duration;
   };
   return (
-    <div className={`seek${compact ? ' compact' : ''}`}>
+    <div className={`seek${compact ? ' compact' : ''}${drag != null ? ' drag' : ''}`}>
       {!compact && <span className="time">{fmtTime(shown)}</span>}
       <div
         ref={ref}
@@ -56,7 +54,7 @@ export function Seek({ compact = false, remote }: { compact?: boolean; remote?: 
         <div className="fill" style={{ width: `${pct}%` }} />
         <div className="knob" style={{ left: `${pct}%` }} />
       </div>
-      {!compact && <span className="time r">{fmtTime(duration)}</span>}
+      {!compact && <span className="time r">{remain ? `-${fmtTime(Math.max(0, duration - shown))}` : fmtTime(duration)}</span>}
       <style jsx>{`
         .seek { display: flex; align-items: center; gap: 8px; width: 100%; }
         .time { font-family: var(--font-num); font-size: .75rem; color: var(--muted); width: 40px; }
@@ -88,7 +86,7 @@ function useRemotePosition(d: Device | null, receivedAt: number) {
   return Math.min(dur, (d.position ?? 0) + (d.playing ? Math.max(0, now - receivedAt) / 1000 : 0));
 }
 
-function Volume() {
+export function Volume() {
   const volume = usePlayer((s) => s.volume);
   const muted = usePlayer((s) => s.muted);
   const P = usePlayer.getState();
@@ -115,18 +113,14 @@ export function PlayerBar() {
   const playing = usePlayer((s) => s.playing);
   const buffering = usePlayer((s) => s.buffering);
   const error = usePlayer((s) => s.error);
-  const shuffle = usePlayer((s) => s.shuffle);
-  const repeat = usePlayer((s) => s.repeat);
   const remote = useConnect((s) => remoteDevice(s));
   const receivedAt = useConnect((s) => s.receivedAt);
   const rpos = useRemotePosition(remote, receivedAt);
   const shown = remote ? remote.track ?? undefined : track;
-  const liked = useLibrary((s) => (shown ? !!s.liked[shown.id] : false));
   if (!shown) return null;
   const P = usePlayer.getState();
   const isPlaying = remote ? !!remote.playing : playing;
   const cmd = (type: string) => remote && sendCommand(remote.id, { type });
-  const seekEl = remote ? <Seek remote={{ position: rpos, duration: remote.duration ?? shown.duration ?? 0, onSeek: (v) => remote && sendCommand(remote.id, { type: 'seek', position: v }) }} /> : <Seek />;
   const seekCompact = remote ? <Seek compact remote={{ position: rpos, duration: remote.duration ?? shown.duration ?? 0, onSeek: (v) => remote && sendCommand(remote.id, { type: 'seek', position: v }) }} /> : <Seek compact />;
   return (
     <div className="bar">
@@ -142,17 +136,9 @@ export function PlayerBar() {
             )}
           </div>
         </button>
-        <button className={`icon-btn sm hide-sm${liked ? ' on' : ''}`} aria-label="Like" onClick={() => useLibrary.getState().toggleLike(shown)}>
-          <Icon name={liked ? 'heartFill' : 'heart'} size={18} />
-        </button>
       </div>
       <div className="center">
         <div className="ctrls">
-          {!remote && (
-            <button className={`icon-btn hide-sm${shuffle ? ' on' : ''}`} aria-label="Shuffle" aria-pressed={shuffle} onClick={() => P.toggleShuffle()}>
-              <Icon name="shuffle" size={18} />
-            </button>
-          )}
           <button className="icon-btn hide-sm" aria-label="Previous" onClick={() => (remote ? cmd('prev') : P.prev())}>
             <Icon name="prev" size={20} />
           </button>
@@ -162,33 +148,13 @@ export function PlayerBar() {
           <button className="icon-btn" aria-label="Next" onClick={() => (remote ? cmd('next') : P.next())}>
             <Icon name="next" size={20} />
           </button>
-          {!remote && (
-            <button className={`icon-btn hide-sm${repeat !== 'off' ? ' on' : ''}`} aria-label={`Repeat ${repeat}`} onClick={() => P.cycleRepeat()}>
-              <Icon name={repeat === 'one' ? 'repeatOne' : 'repeat'} size={18} />
-            </button>
-          )}
         </div>
-        <div className="seekrow hide-sm">{seekEl}</div>
       </div>
-      <div className="right hide-sm">
-        {!remote && (
-          <button className="icon-btn sm" aria-label="Lyrics" onClick={() => (P.setExpanded(true), usePlayer.setState({ panel: 'lyrics' }))}>
-            <Icon name="lyrics" size={18} />
-          </button>
-        )}
-        {!remote && (
-          <button className="icon-btn sm" aria-label="Queue" onClick={() => (P.setExpanded(true), usePlayer.setState({ panel: 'queue' }))}>
-            <Icon name="queue" size={18} />
-          </button>
-        )}
-        <DevicesButton />
-        <Volume />
-        {!remote && (
-          <button className="icon-btn sm" aria-label="Full screen" title="Now playing" onClick={() => P.setExpanded(true)}>
-            <Icon name="fullscreen" size={18} />
-          </button>
-        )}
-      </div>
+      {!remote && (
+        <button className="icon-btn hide-sm open" aria-label="Open player" title="Now playing" onClick={() => P.setExpanded(true)}>
+          <Icon name="fullscreen" size={16} />
+        </button>
+      )}
       <div className="mobile-progress">{seekCompact}</div>
       <style jsx>{`
         .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; border-top: 1px solid var(--border); height: var(--player-h); display: grid; grid-template-columns: minmax(180px, 30%) minmax(0, 40%) minmax(180px, 30%); align-items: center; gap: 16px; padding: 0 var(--chrome-x); background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%); animation: rise .3s var(--ease-out) both; }
@@ -204,8 +170,6 @@ export function PlayerBar() {
         .play { width: 40px; height: 40px; border-radius: var(--r); background: var(--signal); color: var(--on-signal); display: grid; place-items: center; transition: background .15s, transform .1s ease-out; }
         .play:hover { background: var(--signal-hi); }
         .play:active { transform: scale(.94); }
-        .seekrow { width: 100%; }
-        .right { display: flex; align-items: center; gap: 12px; justify-content: flex-end; }
         .mobile-progress { display: none; }
         @media (max-width: 900px) {
           .bar { bottom: calc(56px + env(safe-area-inset-bottom)); height: 56px; display: flex; gap: 4px; padding: 0 8px; }
@@ -215,6 +179,23 @@ export function PlayerBar() {
           :global(.hide-sm) { display: none !important; }
           .mobile-progress { display: block; position: absolute; inset-inline: 8px; bottom: 0; }
         }
+        @media (min-width: 901px) {
+          .bar { left: 0; right: 0; bottom: 20px; margin-inline: auto; width: min(760px, calc(100% - 48px)); height: 68px; display: flex; gap: 14px; padding: 0 10px; border: 0; border-radius: 20px; overflow: hidden; background: color-mix(in srgb, var(--surface-2) 62%, transparent); -webkit-backdrop-filter: blur(36px) saturate(170%); backdrop-filter: blur(36px) saturate(170%); box-shadow: 0 20px 50px rgba(0, 0, 0, .5), inset 0 0 0 1px var(--row-hover); }
+          .left { flex: 1; }
+          .meta { gap: 12px; }
+          .meta :global(.cover) { width: 48px !important; height: 48px !important; border-radius: 10px !important; }
+          .t { font-size: 14px; font-weight: 600; }
+          .s { font-size: 13px; }
+          .center { width: auto; flex: none; }
+          .ctrls { gap: 4px; }
+          .ctrls .icon-btn, .open { width: 40px; height: 40px; border-radius: 50%; color: var(--text); }
+          .open { color: var(--muted); }
+          .open:hover { color: var(--ink); }
+          .play { width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: var(--on-ink); }
+          .play:hover { background: var(--signal-hi); }
+          .mobile-progress { display: block; position: absolute; left: 0; right: 0; bottom: 0; }
+        }
+        @media (min-width: 901px) and (prefers-reduced-transparency: reduce), (min-width: 901px) and (prefers-contrast: more) { .bar { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; } }
       `}</style>
     </div>
   );

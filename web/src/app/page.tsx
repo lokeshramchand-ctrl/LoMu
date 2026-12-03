@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react';
 import { useExplore, useHome, useMood, useRecs } from '@/data/queries';
 import { artistNames } from '@/lib/format';
+import { DeskTop } from '@/components/HomeDesk';
 import Link from 'next/link';
 import { formatMinutes, topArtists, weekStats } from '@/lib/insights';
 import type { ArtistCard, Item, Shelf, Track } from '@/lib/types';
@@ -48,6 +49,11 @@ export default function Home() {
   }, [recs.data, explore.data]);
   const feature = pickPool[0];
   const featureLiked = useLibrary((s) => (feature ? !!s.liked[feature.id] : false));
+  const heroes = useMemo(
+    () => [...dayShelves.filter((s) => s.title === 'Discover Weekly'), ...dayShelves.filter((s) => s.title !== 'Discover Weekly'), ...dailyShelves].filter((s) => songsOf(s).length).slice(0, 4),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [recs.data],
+  );
   const hour = new Date().getHours();
   const greeting = hour < 5 ? 'Late night' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
 
@@ -68,8 +74,34 @@ export default function Home() {
   };
 
   return (
-    <Bento className="fade-in">
-      <header className="greet">
+    <Bento className="fade-in home">
+      {home.quick && (heroes.length > 0 || feature) && (
+        <DeskTop
+          heroes={heroes.length ? heroes : [{ title: 'Picked for you', items: [feature!] }]}
+          daily={dailyShelves}
+          day={dayShelves}
+          moments={momentShelves}
+          onRepeat={onRepeat}
+          cur={cur}
+        />
+      )}
+      {showStats && (
+        <section className="dweek d-only" aria-label="This week">
+          <div className="dh">
+            <h2>This week</h2>
+            <div className="grow" />
+            <Link href="/insights" className="btn ghost sm">Insights</Link>
+            <button className="btn ghost sm" onClick={() => setCustom(true)}>Customise</button>
+          </div>
+          <dl className="dstats">
+            <div><dt>Listened</dt><dd>{m.value}{m.unit ? ` ${m.unit}` : ''}</dd></div>
+            <div><dt>Songs finished</dt><dd>{stats.plays}</dd></div>
+            <div><dt>Streak</dt><dd>{stats.streak} {stats.streak === 1 ? 'day' : 'days'}</dd></div>
+            <div><dt>Top artist</dt><dd className="clamp1">{stats.topArtist?.name ?? '-'}</dd></div>
+          </dl>
+        </section>
+      )}
+      <header className={`greet${showStats ? ' m-only' : ''}`}>
         <div className="gtext">
           <p className="muted" suppressHydrationWarning>
             {personal ? `${greeting}. ${new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}` : 'Play a few songs and LoMu starts learning your taste.'}
@@ -85,7 +117,7 @@ export default function Home() {
       </header>
 
       {home.quick && feature && (
-        <section className="fcard" aria-label="Featured song">
+        <section className="fcard m-only" aria-label="Featured song">
           <button className="fart" aria-label={`Play ${feature.title}`} onClick={() => usePlayer.getState().playRadio(feature)}>
             <Cover src={feature.thumb} size="100%" radius={8} />
           </button>
@@ -105,10 +137,11 @@ export default function Home() {
           </div>
         </section>
       )}
-      {home.quick && !feature && (recs.isLoading || explore.isLoading) && <div className="skeleton" style={{ gridColumn: '1 / -1', height: 164, borderRadius: 28 }} />}
+      {home.quick && !feature && (recs.isLoading || explore.isLoading) && <div className="skeleton m-only" style={{ gridColumn: '1 / -1', height: 164, borderRadius: 28 }} />}
+      {home.quick && !feature && (recs.isLoading || explore.isLoading) && <div className="skeleton d-only hero-sk" />}
 
       {home.quick && onRepeat.length > 0 && (
-        <section className="onrep" aria-label="On Repeat">
+        <section className="onrep m-only" aria-label="On Repeat">
           <Link href="/mix?name=On%20Repeat" className="oh">
             <h2>On Repeat</h2>
             <Icon name="right" size={18} />
@@ -129,7 +162,7 @@ export default function Home() {
       {home.quick && momentShelves.length > 0 && <TileRow label="Moods and throwbacks" heading="Moods and throwbacks" shelves={momentShelves} />}
 
       {showStats && (
-        <aside className="week-line" aria-label="This week">
+        <aside className="week-line m-only" aria-label="This week">
           <h2>This week</h2>
           <dl className="facts">
             <div><dt>Listened</dt><dd>{m.value}{m.unit ? ` ${m.unit}` : ''}</dd></div>
@@ -238,6 +271,18 @@ export default function Home() {
         .greet h1 { font-size: clamp(2.25rem, 4.4vw, 3.5rem); letter-spacing: -.03em; line-height: 1.02; padding-bottom: .05em; }
         .greet .gtext p { margin-top: 8px; max-width: 48ch; }
         .empty-row { display: flex; align-items: center; gap: var(--sp-3); color: var(--muted); }
+        .dweek { grid-column: 1 / -1; }
+        .dweek .dh { display: flex; align-items: center; gap: 4px; margin-bottom: 14px; }
+        .dweek h2, .drow h2 { font-size: 22px; font-weight: 600; letter-spacing: -.015em; color: var(--ink); }
+        .dstats { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1px; border-radius: 14px; overflow: hidden; background: var(--border); }
+        .dstats > div { background: var(--surface); padding: 18px 20px; min-width: 0; }
+        .dstats dt { font-size: 13px; color: var(--muted); }
+        .dstats dd { margin: 4px 0 0; font-family: var(--font-display); font-weight: 600; font-size: 28px; letter-spacing: -.02em; color: var(--ink); }
+        .hero-sk { grid-column: 1 / -1; height: max(620px, min(92vh, 900px)); margin: calc(-1 * (var(--top-h) + 8px)) -56px 0; }
+        @media (min-width: 901px) {
+          .content:has(> .bento.home) { --gutter: 56px; max-width: none; }
+          .content:has(> .bento.home .hd) { padding-top: 0; }
+        }
         @media (max-width: 700px) { .greet h1 { font-size: 2rem; } .greet .gtext { flex-basis: 100%; } .greet .grow { display: none; } .greet .btn.ghost { padding-inline-start: 0; } }
       `}</style>
     </Bento>
@@ -285,7 +330,7 @@ function MoodItem({ item, siblings }: { item: Item; siblings: Track[] }) {
 
 function TileRow({ label, heading, shelves }: { label: string; heading: string; shelves: Shelf[] }) {
   return (
-    <section className="picked" aria-label={label}>
+    <section className="picked m-only" aria-label={label}>
       <h2>{heading}</h2>
       <div className="pgrid five">
         {shelves.map((sh, i) => {
