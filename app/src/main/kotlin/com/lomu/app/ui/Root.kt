@@ -80,6 +80,8 @@ fun LoMuRoot(seenWelcome: Boolean, onWelcomeDone: () -> Unit) {
     val lo = LocalLo.current
     val nav = remember { Nav() }
     var showPlayer by remember { mutableStateOf(false) }
+    var opens by remember { mutableIntStateOf(0) }
+    val openPlayer = { opens++; showPlayer = true }
     var welcome by remember { mutableStateOf(!seenWelcome) }
     val pc = LocalPlayer.current
     val meta = pc?.mediaMetadata?.collectAsState()?.value
@@ -152,8 +154,8 @@ fun LoMuRoot(seenWelcome: Boolean, onWelcomeDone: () -> Unit) {
                     enter = slideInVertically(tween(450, easing = IosEase)) { it / 2 } + fadeIn(tween(250)) + scaleIn(spring(dampingRatio = 0.7f, stiffness = 300f), initialScale = 0.9f),
                     exit = slideOutVertically(tween(300, easing = IosEase)) { it / 2 } + fadeOut(tween(200)),
                 ) {
-                    if (remote != null) RemoteMiniPlayer(remote, { showPlayer = true })
-                    else MiniPlayer({ showPlayer = true })
+                    if (remote != null) RemoteMiniPlayer(remote, openPlayer)
+                    else MiniPlayer(openPlayer)
                 }
                 TabBar(nav)
             }
@@ -161,7 +163,7 @@ fun LoMuRoot(seenWelcome: Boolean, onWelcomeDone: () -> Unit) {
                 visible = showPlayer,
                 enter = slideInVertically(tween(480, easing = IosEase)) { it } + fadeIn(tween(220)),
                 exit = slideOutVertically(tween(340, easing = IosEase)) { it } + fadeOut(tween(260)),
-            ) { if (remote != null) RemotePlayer(remote) { showPlayer = false } else FullPlayer { showPlayer = false } }
+            ) { key(opens) { if (remote != null) RemotePlayer(remote) { showPlayer = false } else FullPlayer { showPlayer = false } } }
             if (showDevices) DevicesSheet { showDevices = false }
             menu?.let { t -> TrackMenuSheet(t, { menu = null }) { s -> showPlayer = false; nav.push(s) } }
         }
