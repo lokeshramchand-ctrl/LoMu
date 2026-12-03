@@ -28,6 +28,10 @@ export const api = {
   radio: (id: string) => get<Track[]>(`/api/radio/${enc(id)}`),
   track: (id: string) => get<Track | null>(`/api/track/${enc(id)}`),
   related: (id: string) => get<Shelf[]>(`/api/related/${enc(id)}`),
+  art: (t: Track) =>
+    get<{ base: string | null }>(
+      `/api/art/${enc(t.id)}?title=${enc(t.title)}&artist=${enc(t.artists.map((a) => a.name).join(', '))}&album=${enc(t.album?.name ?? '')}&duration=${t.duration ?? ''}`,
+    ),
   lyrics: (t: Track) =>
     get<LyricsData>(
       `/api/lyrics/${enc(t.id)}?title=${enc(t.title)}&artist=${enc(t.artists[0]?.name ?? '')}&album=${enc(t.album?.name ?? '')}&duration=${t.duration ?? ''}`,

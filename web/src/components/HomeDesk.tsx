@@ -2,8 +2,10 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { artistNames, fmtTime } from '@/lib/format';
+import { appleArt, googleArt } from '@/lib/artwork';
+import { useArt } from '@/data/queries';
 import type { Shelf, Track } from '@/lib/types';
-import { Cover } from './Art';
+import { Cover, HiArt } from './Art';
 import { Icon } from './Icon';
 import { useLibrary } from '@/player/library';
 import { usePlayer } from '@/player/store';
@@ -16,6 +18,7 @@ export function DeskTop({ heroes, daily, day, moments, onRepeat, cur }: { heroes
   const songs = h.items.filter((x): x is Track => x.kind === 'song');
   const t = songs[0];
   const liked = useLibrary((s) => (t ? !!s.liked[t.id] : false));
+  const hi = useArt(t).data?.base;
 
   useEffect(() => {
     if (heroes.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -28,8 +31,10 @@ export function DeskTop({ heroes, daily, day, moments, onRepeat, cur }: { heroes
   return (
     <div className="hd d-only">
       <section className="hero" aria-label="Featured">
-        <div className="hbg" key={`b-${t.id}`} style={{ backgroundImage: bg }} />
-        <div className="hart" key={`a-${t.id}`} style={{ backgroundImage: bg }} />
+        <div className="hbg" key={`b-${hi ?? t.id}`} style={{ backgroundImage: hi ? `url("${appleArt(hi, 200)}")` : bg }} />
+        <div className="hart" key={`a-${t.id}`} style={{ backgroundImage: bg }}>
+          <HiArt track={t} px={3000} />
+        </div>
         <div className="hshade" />
         <div className="hcopy" key={`c-${t.id}`}>
           <div className="heye">{h.title}</div>
@@ -71,7 +76,7 @@ export function DeskTop({ heroes, daily, day, moments, onRepeat, cur }: { heroes
                 const first = sh.items.find((x): x is Track => x.kind === 'song');
                 return (
                   <Link key={sh.title} href={`/mix?name=${encodeURIComponent(sh.title)}`} className="mix" {...warmProps(first?.id)}>
-                    <span className="mbg" style={{ backgroundImage: first?.thumb ? `url("${first.thumb}")` : undefined }} />
+                    <span className="mbg" style={{ backgroundImage: first?.thumb ? `url("${googleArt(first.thumb, 800)}")` : undefined }} />
                     <span className="mtext">
                       <b>{sh.title}</b>
                       <span className="clamp1">{sh.subtitle}</span>

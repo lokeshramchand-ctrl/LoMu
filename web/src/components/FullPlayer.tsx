@@ -3,10 +3,11 @@ import Link from 'next/link';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { currentTrack, usePlayer } from '@/player/store';
 import { useLibrary } from '@/player/library';
-import { useLyrics } from '@/data/queries';
+import { useArt, useLyrics } from '@/data/queries';
+import { appleArt } from '@/lib/artwork';
 import { artistNames } from '@/lib/format';
 import type { Track } from '@/lib/types';
-import { Cover } from './Art';
+import { Cover, HiArt } from './Art';
 import { Icon } from './Icon';
 import { Seek, Volume } from './PlayerBar';
 import { DevicesButton } from './Devices';
@@ -64,6 +65,7 @@ export function FullPlayer() {
         <div className="stage">
           <div className="art">
             <Cover src={track.thumb} size="100%" radius={8} />
+            <HiArt track={track} px={1200} on={expanded} radius={8} />
           </div>
 
           <div className="info">
@@ -127,7 +129,7 @@ export function FullPlayer() {
         .body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr; gap: 28px; padding: 28px var(--gutter) 32px; overflow-y: auto; }
         .body.with-panel { grid-template-columns: minmax(0, 1.2fr) minmax(320px, .9fr); }
         .stage { display: flex; align-items: center; justify-content: center; gap: 56px; min-height: 0; }
-        .art { width: min(46vh, 420px); aspect-ratio: 1; flex: none; box-shadow: 0 0 0 1px var(--border); border-radius: var(--r-sm); }
+        .art { position: relative; width: min(46vh, 420px); aspect-ratio: 1; flex: none; box-shadow: 0 0 0 1px var(--border); border-radius: var(--r-sm); }
         .info { width: min(480px, 100%); min-width: 0; }
         .title { font-size: clamp(1.6rem, 3vw, 2.5rem); font-family: var(--font-display); font-weight: 400; line-height: 1.05; letter-spacing: -.025em; }
         .artists { margin-top: 8px; font-size: 16px; color: var(--muted); font-weight: 500; }
@@ -165,13 +167,17 @@ function DeskPlayer({ track }: { track: Track }) {
   const liked = useLibrary((s) => !!s.liked[track.id]);
   const P = usePlayer.getState();
   const art = track.thumb ? `url("${track.thumb}")` : undefined;
+  const hi = useArt(track, expanded).data?.base;
+  const glow = hi ? `url("${appleArt(hi, 200)}")` : art;
   const close = () => P.setExpanded(false);
 
   return (
     <div className={`dp${expanded ? ' open' : ''}`} aria-hidden={!expanded} role="dialog" aria-label="Now playing">
-      <div className="bg" key={`bg-${track.thumb}`} style={{ backgroundImage: art }} />
+      <div className="bg" key={`bg-${hi ?? track.thumb}`} style={{ backgroundImage: glow }} />
       <div className="shade" />
-      <div className="art" key={`art-${track.thumb}`} style={{ backgroundImage: art }} />
+      <div className="art" key={`art-${track.thumb}`} style={{ backgroundImage: art }}>
+        <HiArt track={track} px={3000} on={expanded} />
+      </div>
 
       <header className="bar">
         <button className="orb" aria-label="Close player" onClick={close}>

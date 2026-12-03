@@ -24,3 +24,5 @@ export const useArtist = (id: string, enrich = true) => useQuery({ queryKey: ['a
 export const usePlaylist = (id: string) => useQuery({ queryKey: ['playlist', id], queryFn: () => api.playlist(id), ...long });
 export const useLyrics = (t: Track | undefined) =>
   useQuery({ queryKey: ['lyrics', t?.id], queryFn: () => api.lyrics(t!), enabled: !!t, staleTime: Infinity });
+export const useArt = (t: Track | undefined, on = true) =>
+  useQuery({ queryKey: ['art', t?.id], queryFn: () => api.art(t!), enabled: !!t && on, staleTime: Infinity, gcTime: 30 * 60_000, retry: false });

@@ -1,6 +1,9 @@
 'use client';
 import { useState } from 'react';
 import { Icon } from './Icon';
+import { useArt } from '@/data/queries';
+import { appleArt, googleArt } from '@/lib/artwork';
+import type { Track } from '@/lib/types';
 
 // YouTube only makes hq720.jpg for some videos; every video has hqdefault and mqdefault, so step down before giving up.
 const SMALLER = ['hq720.jpg', 'hqdefault.jpg', 'mqdefault.jpg'];
@@ -34,5 +37,27 @@ export function Avatar({ src, size, alt = '' }: { src?: string; size: number | s
     <div className="cover round" style={{ width: size, height: size }}>
       <Img src={src} alt={alt} />
     </div>
+  );
+}
+
+// Sharpest cover we can find (Apple's catalogue, else Google's original), faded in over whatever is already drawn underneath.
+export function HiArt({ track, px, on = true, radius }: { track: Track; px: number; on?: boolean; radius?: number }) {
+  const { data, isPending } = useArt(track, on);
+  const [ready, setReady] = useState<string | null>(null);
+  const src = data?.base ? appleArt(data.base, px) : googleArt(track.thumb, px);
+  if (!on || (isPending && !data) || !src) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      key={src}
+      src={src}
+      alt=""
+      className={`hiart${ready === src ? ' ready' : ''}`}
+      style={radius ? { borderRadius: radius } : undefined}
+      decoding="async"
+      draggable={false}
+      referrerPolicy="no-referrer"
+      onLoad={() => setReady(src)}
+    />
   );
 }
