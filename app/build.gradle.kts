@@ -88,6 +88,12 @@ android {
         }
     }
 
+    sourceSets {
+        getByName("main") {
+            assets.srcDir("../web/src/assets")
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true

@@ -4,6 +4,8 @@ import pkg from './package.json';
 const config: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || '.next',
   output: 'standalone',
+  // Fonts are served from .next/static; the server never reads them.
+  outputFileTracingExcludes: { '*': ['src/assets/**'] },
   serverExternalPackages: ['youtubei.js', 'jsdom', 'bgutils-js', '@napi-rs/canvas'],
   images: { unoptimized: true },
   poweredByHeader: false,
