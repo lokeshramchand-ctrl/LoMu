@@ -38,7 +38,7 @@ export function DeskTop({ heroes, daily, day, moments, onRepeat, cur }: { heroes
         <div className="hshade" />
         <div className="hcopy" key={`c-${t.id}`}>
           <div className="heye">{h.title}</div>
-          <h1>{t.title}</h1>
+          <h1 className={t.title.length > 34 ? 'sm' : t.title.length > 18 ? 'md' : undefined}>{t.title}</h1>
           <div className="hmeta">
             <span className="nowrap">{artistNames(t.artists)}</span>
             {t.album?.name && <><span className="dot">·</span><span className="nowrap">{t.album.name}</span></>}
@@ -129,14 +129,16 @@ export function DeskTop({ heroes, daily, day, moments, onRepeat, cur }: { heroes
 
       <style jsx>{`
         .hd { grid-column: 1 / -1; margin: calc(-1 * var(--top-h)) -56px 0; }
-        .hero { position: relative; height: max(620px, min(92vh, 900px)); overflow: hidden; }
+        .hero { position: relative; height: clamp(520px, 92vh, 900px); overflow: hidden; }
         .hbg { position: absolute; inset: -10%; background: center / cover no-repeat; filter: blur(70px) saturate(1.5); opacity: .55; animation: show .8s ease both; }
-        .hart { position: absolute; top: 0; right: 0; bottom: 0; width: min(68%, 110vh); background: center / cover no-repeat; -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 38%); mask-image: linear-gradient(to right, transparent 0%, #000 38%); animation: show .6s ease both; }
+        .hart { position: absolute; top: 0; right: 0; bottom: 0; aspect-ratio: 1; max-width: 68%; background: center / cover no-repeat; -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 38%); mask-image: linear-gradient(to right, transparent 0%, #000 38%); animation: show .6s ease both; }
         .hshade { position: absolute; inset: 0; background: linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 75%, transparent) 22%, transparent 55%), linear-gradient(to right, color-mix(in srgb, var(--bg) 70%, transparent) 0%, transparent 55%); }
         @keyframes show { from { opacity: 0; } }
         .hcopy { position: absolute; left: 56px; bottom: 230px; z-index: 5; max-width: min(620px, 52%); color: var(--ink); animation: rise .5s var(--ease-out) both; }
         .heye { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 75%, transparent); }
-        .hcopy h1 { margin: 12px 0 0; font-size: clamp(52px, 6.4vw, 96px); line-height: .98; letter-spacing: -.035em; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .06em; }
+        .hcopy h1 { margin: 12px 0 0; font-size: clamp(44px, 5vw, 80px); line-height: 1; letter-spacing: -.035em; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .06em; }
+        .hcopy h1.md { font-size: clamp(38px, 3.9vw, 60px); }
+        .hcopy h1.sm { font-size: clamp(30px, 2.9vw, 44px); letter-spacing: -.025em; }
         .hmeta { margin-top: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 15px; font-weight: 500; color: color-mix(in srgb, var(--ink) 85%, transparent); }
         .hmeta .dot { opacity: .5; }
         .hdur { height: 18px; padding: 0 6px; border-radius: 4px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 50%, transparent); font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; font-variant-numeric: tabular-nums; }

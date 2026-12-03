@@ -74,7 +74,7 @@ export function Seek({ compact = false, remain = false, remote }: { compact?: bo
   );
 }
 
-function useRemotePosition(d: Device | null, receivedAt: number) {
+export function useRemotePosition(d: Device | null, receivedAt: number) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!d?.playing) return;
@@ -86,17 +86,17 @@ function useRemotePosition(d: Device | null, receivedAt: number) {
   return Math.min(dur, (d.position ?? 0) + (d.playing ? Math.max(0, now - receivedAt) / 1000 : 0));
 }
 
-export function Volume() {
+export function Volume({ remote }: { remote?: { volume: number; set: (v: number) => void } }) {
   const volume = usePlayer((s) => s.volume);
   const muted = usePlayer((s) => s.muted);
   const P = usePlayer.getState();
-  const shown = muted ? 0 : volume;
+  const shown = remote ? remote.volume : muted ? 0 : volume;
   return (
     <div className="vol">
-      <button className="icon-btn sm" aria-label={muted || volume === 0 ? 'Unmute' : 'Mute'} onClick={() => P.toggleMute()}>
-        <Icon name={muted || volume === 0 ? 'mute' : volume < 0.5 ? 'speakerLow' : 'volume'} size={18} />
+      <button className="icon-btn sm" aria-label={shown === 0 ? 'Unmute' : 'Mute'} onClick={() => (remote ? remote.set(shown ? 0 : 0.6) : P.toggleMute())}>
+        <Icon name={shown === 0 ? 'mute' : shown < 0.5 ? 'speakerLow' : 'volume'} size={18} />
       </button>
-      <input type="range" min={0} max={1} step={0.01} value={shown} aria-label="Volume" onChange={(e) => P.setVolume(Number(e.target.value))} style={{ ['--v' as string]: `${shown * 100}%` }} />
+      <input type="range" min={0} max={1} step={0.01} value={shown} aria-label="Volume" onChange={(e) => (remote ? remote.set(Number(e.target.value)) : P.setVolume(Number(e.target.value)))} style={{ ['--v' as string]: `${shown * 100}%` }} />
       <style jsx>{`
         .vol { display: flex; align-items: center; gap: 4px; width: 128px; }
         input { flex: 1; min-width: 0; height: 4px; border-radius: 99px; appearance: none; -webkit-appearance: none; background: linear-gradient(to right, var(--ink) var(--v), var(--border-2) var(--v)); cursor: pointer; outline-offset: 6px; }
@@ -125,7 +125,7 @@ export function PlayerBar() {
   return (
     <div className="bar">
       <div className="left">
-        <button className="meta" onClick={() => !remote && P.setExpanded(true)} aria-label="Open player">
+        <button className="meta" onClick={() => (!remote || matchMedia('(min-width: 901px)').matches) && P.setExpanded(true)} aria-label="Open player">
           <Cover src={shown.thumb} size={52} radius={4} />
           <div className="grow" style={{ textAlign: 'start' }}>
             <div className="t clamp1">{shown.title}</div>
@@ -150,11 +150,9 @@ export function PlayerBar() {
           </button>
         </div>
       </div>
-      {!remote && (
-        <button className="icon-btn hide-sm open" aria-label="Open player" title="Now playing" onClick={() => P.setExpanded(true)}>
-          <Icon name="fullscreen" size={16} />
-        </button>
-      )}
+      <button className="icon-btn hide-sm open" aria-label="Open player" title="Now playing" onClick={() => P.setExpanded(true)}>
+        <Icon name="fullscreen" size={16} />
+      </button>
       <div className="mobile-progress">{seekCompact}</div>
       <style jsx>{`
         .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; border-top: 1px solid var(--border); height: var(--player-h); display: grid; grid-template-columns: minmax(180px, 30%) minmax(0, 40%) minmax(180px, 30%); align-items: center; gap: 16px; padding: 0 var(--chrome-x); background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%); animation: rise .3s var(--ease-out) both; }

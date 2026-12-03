@@ -278,7 +278,7 @@ export default function Home() {
         .dstats > div { background: var(--surface); padding: 18px 20px; min-width: 0; }
         .dstats dt { font-size: 13px; color: var(--muted); }
         .dstats dd { margin: 4px 0 0; font-family: var(--font-display); font-weight: 600; font-size: 28px; letter-spacing: -.02em; color: var(--ink); }
-        .hero-sk { grid-column: 1 / -1; height: max(620px, min(92vh, 900px)); margin: calc(-1 * (var(--top-h) + 8px)) -56px 0; }
+        .hero-sk { grid-column: 1 / -1; height: clamp(520px, 92vh, 900px); margin: calc(-1 * (var(--top-h) + 8px)) -56px 0; }
         @media (min-width: 901px) {
           .content:has(> .bento.home) { --gutter: 56px; max-width: none; }
           .content:has(> .bento.home .hd) { padding-top: 0; }
