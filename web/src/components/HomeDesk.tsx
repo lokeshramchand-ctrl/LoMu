@@ -128,13 +128,13 @@ export function DeskTop({ heroes, daily, day, moments, onRepeat, cur }: { heroes
       )}
 
       <style jsx>{`
-        .hd { grid-column: 1 / -1; margin: calc(-1 * var(--top-h)) -56px 0; }
+        .hd { grid-column: 1 / -1; margin: calc(-1 * var(--top-h)) calc(-1 * var(--gutter)) 0; }
         .hero { position: relative; height: 100vh; height: 100dvh; min-height: 520px; overflow: hidden; }
         .hbg { position: absolute; inset: -10%; background: center / cover no-repeat; filter: blur(70px) saturate(1.5); opacity: .55; animation: show .8s ease both; }
-        .hart { position: absolute; top: 0; right: 0; bottom: 0; aspect-ratio: 1; max-width: 68%; background: center / cover no-repeat; -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 38%); mask-image: linear-gradient(to right, transparent 0%, #000 38%); animation: show .6s ease both; }
+        .hart { position: absolute; top: 0; right: 0; bottom: 0; aspect-ratio: 1; max-width: min(68%, 100%); background: center / cover no-repeat; -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 38%); mask-image: linear-gradient(to right, transparent 0%, #000 38%); animation: show .6s ease both; }
         .hshade { position: absolute; inset: 0; background: linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 75%, transparent) 22%, transparent 55%), linear-gradient(to right, color-mix(in srgb, var(--bg) 70%, transparent) 0%, transparent 55%); }
         @keyframes show { from { opacity: 0; } }
-        .hcopy { position: absolute; left: 56px; bottom: 230px; z-index: 5; max-width: min(620px, 52%); color: var(--ink); animation: rise .5s var(--ease-out) both; }
+        .hcopy { position: absolute; left: var(--gutter); bottom: calc(var(--player-h) + 72px); z-index: 5; max-width: min(620px, calc(100% - 2 * var(--gutter))); color: var(--ink); animation: rise .5s var(--ease-out) both; }
         .heye { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 75%, transparent); }
         .hcopy h1 { margin: 12px 0 0; font-weight: 200; font-size: clamp(44px, 5vw, 80px); line-height: 1; letter-spacing: -.035em; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .06em; }
         .hcopy h1.md { font-size: clamp(38px, 3.9vw, 60px); }
@@ -151,14 +151,14 @@ export function DeskTop({ heroes, daily, day, moments, onRepeat, cur }: { heroes
         .hglass:hover { background: var(--pill-hover); }
         .hglass.round { width: 50px; padding: 0; justify-content: center; }
         .hact button:active { transform: scale(.96); }
-        .hdots { position: absolute; right: 56px; bottom: 236px; z-index: 5; display: flex; gap: 8px; }
+        .hdots { position: absolute; right: var(--gutter); bottom: calc(var(--player-h) + 78px); z-index: 5; display: flex; gap: 8px; }
         .hdots button { width: 6px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 40%, transparent); transition: width .3s, background .3s; }
         .hdots button.on { width: 28px; background: var(--ink); }
-        .drows { position: relative; z-index: 6; margin-top: -196px; padding: 0 56px; display: flex; flex-direction: column; gap: 44px; }
+        .drows { position: relative; z-index: 6; margin-top: 0; padding: 40px var(--gutter) 0; display: flex; flex-direction: column; gap: 44px; }
         .drow h2 { margin-bottom: 14px; font-size: 22px; font-weight: 600; letter-spacing: -.015em; color: var(--ink); }
         .drow :global(.hlink) { display: inline-flex; align-items: center; gap: 6px; }
         .drow :global(.hlink svg) { color: var(--muted); }
-        .dscroll { display: flex; gap: 18px; overflow-x: auto; scrollbar-width: none; margin: 0 -56px; padding: 4px 56px 8px; scroll-padding: 56px; }
+        .dscroll { display: flex; gap: 18px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)); padding: 4px var(--gutter) 8px; scroll-padding: var(--gutter); }
         .dscroll::-webkit-scrollbar { display: none; }
         .dscroll :global(.mix) { flex: 0 0 clamp(260px, 24vw, 340px); aspect-ratio: 16 / 9; position: relative; border-radius: 14px; overflow: hidden; background: var(--surface-2); box-shadow: 0 10px 30px rgba(0, 0, 0, .35); transition: transform .25s var(--ease-out), box-shadow .25s; }
         .dscroll :global(.mix:hover) { transform: scale(1.04); box-shadow: 0 18px 44px rgba(0, 0, 0, .55); }
