@@ -27,7 +27,7 @@ export function Brand() {
     <Link href="/" className="brand" aria-label="LoMu, home">
       LoMu
       <style jsx>{`
-        :global(.brand) { font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; line-height: 1; letter-spacing: -.03em; color: var(--ink); padding-bottom: 3px; }
+        :global(.brand) { font-family: var(--font-display); font-weight: 300; font-size: 1.5rem; line-height: 1; letter-spacing: -.03em; color: var(--ink); padding-bottom: 3px; }
       `}</style>
     </Link>
   );
@@ -156,7 +156,7 @@ export function Topbar() {
         .side.end { justify-content: flex-end; gap: 10px; }
         .hist { display: flex; gap: 4px; }
         .links { display: flex; align-items: center; gap: 2px; padding: 5px; border-radius: 999px; background: color-mix(in srgb, var(--surface-2) 55%, transparent); -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%); box-shadow: inset 0 0 0 1px var(--row-hover); }
-        :global(.top .lnk) { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 18px; border-radius: 999px; white-space: nowrap; color: var(--text); font-weight: 600; font-size: 14px; transition: color .2s, background .2s, transform .1s ease-out; }
+        :global(.top .lnk) { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 18px; border-radius: 999px; white-space: nowrap; color: var(--text); font-weight: 400; font-size: 14px; transition: color .2s, background .2s, transform .1s ease-out; }
         :global(.top .lnk:hover) { color: var(--ink); }
         :global(.top .lnk:active) { transform: scale(.97); }
         :global(.top .lnk.on) { background: var(--ink); color: var(--on-ink); }

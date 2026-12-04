@@ -128,8 +128,8 @@ export function FullPlayer() {
         .stage { display: flex; align-items: center; justify-content: center; gap: 56px; min-height: 0; }
         .art { position: relative; width: min(46vh, 420px); aspect-ratio: 1; flex: none; box-shadow: 0 0 0 1px var(--border); border-radius: var(--r-sm); }
         .info { width: min(480px, 100%); min-width: 0; }
-        .title { font-size: clamp(1.6rem, 3vw, 2.5rem); font-family: var(--font-display); font-weight: 400; line-height: 1.05; letter-spacing: -.025em; }
-        .artists { margin-top: 8px; font-size: 16px; color: var(--muted); font-weight: 500; }
+        .title { font-size: clamp(1.6rem, 3vw, 2.5rem); font-family: var(--font-display); font-weight: 200; line-height: 1.05; letter-spacing: -.025em; }
+        .artists { margin-top: 8px; font-size: 16px; color: var(--muted); font-weight: 300; }
         .artists :global(a:hover) { color: var(--text); text-decoration: underline; }
         .controls { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; max-width: 420px; }
         .icon-btn.on { color: var(--signal-t) !important; }

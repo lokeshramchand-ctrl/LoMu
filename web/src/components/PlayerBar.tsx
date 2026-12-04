@@ -159,7 +159,7 @@ export function PlayerBar() {
         @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .bar { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; } }
         .left { display: flex; align-items: center; gap: 12px; min-width: 0; }
         .meta { display: flex; align-items: center; gap: 14px; min-width: 0; }
-        .t { font-weight: 500; font-size: 14px; color: var(--ink); }
+        .t { font-weight: 400; font-size: 14px; color: var(--ink); }
         .s { color: var(--muted); font-size: 12px; margin-top: 1px; }
         .s.bad { color: var(--red-t); }
         .s.rem { color: var(--signal-t); font-weight: 700; }
@@ -182,7 +182,7 @@ export function PlayerBar() {
           .left { flex: 1; }
           .meta { gap: 12px; }
           .meta :global(.cover) { width: 48px !important; height: 48px !important; border-radius: 10px !important; }
-          .t { font-size: 14px; font-weight: 600; }
+          .t { font-size: 14px; font-weight: 400; }
           .s { font-size: 13px; }
           .center { width: auto; flex: none; }
           .ctrls { gap: 4px; }

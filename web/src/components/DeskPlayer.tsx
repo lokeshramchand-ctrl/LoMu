@@ -158,14 +158,14 @@ export function DeskPlayer({ track, remote }: { track: Track; remote: Device | n
         .pnl { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 20px; background: rgba(0, 0, 0, .22); -webkit-backdrop-filter: blur(40px); backdrop-filter: blur(40px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
         .dp .pnl :global(.ph) { border-bottom: 0; }
         .pnl :global(.ph .eyebrow) { font-family: var(--font-text); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: rgba(245, 245, 246, .7); }
-        .pnl :global(.lyr p:not(.src):not(.msg):not(.plain)) { font-family: var(--font-display); font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -.025em; color: rgba(245, 245, 246, .35); opacity: 1; }
+        .pnl :global(.lyr p:not(.src):not(.msg):not(.plain)) { font-family: var(--font-display); font-size: 28px; font-weight: 300; line-height: 1.15; letter-spacing: -.025em; color: rgba(245, 245, 246, .35); opacity: 1; }
         .pnl :global(.lyr p.cur) { color: #fff; }
         .info { flex: none; }
         .from { font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: rgba(245, 245, 246, .65); }
         .head { margin-top: 12px; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-        .title { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(40px, 4.6vw, 72px); line-height: 1; letter-spacing: -.035em; color: #fff; padding-bottom: .06em; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; transition: font-size .3s var(--ease-out); }
+        .title { margin: 0; font-family: var(--font-display); font-weight: 200; font-size: clamp(40px, 4.6vw, 72px); line-height: 1; letter-spacing: -.035em; color: #fff; padding-bottom: .06em; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; transition: font-size .3s var(--ease-out); }
         .title.sm { font-size: clamp(30px, 3vw, 44px); -webkit-line-clamp: 2; }
-        .sub { margin-top: 10px; font-size: 18px; font-weight: 500; color: rgba(245, 245, 246, .78); }
+        .sub { margin-top: 10px; font-size: 18px; font-weight: 300; color: rgba(245, 245, 246, .78); }
         .sub :global(a:hover) { color: #fff; text-decoration: underline; }
         .dot { opacity: .5; }
         .scrub { margin-top: 28px; }
@@ -188,7 +188,7 @@ export function DeskPlayer({ track, remote }: { track: Track; remote: Device | n
         .spinner { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(0, 0, 0, .15); border-top-color: #0a0a0a; animation: spin .8s linear infinite; }
         @keyframes spin { to { transform: rotate(360deg); } }
         .foot { margin-top: 22px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-        .pill { height: 38px; padding: 0 16px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--ink); background: rgba(255, 255, 255, .1); transition: background .15s, color .15s; }
+        .pill { height: 38px; padding: 0 16px; border-radius: 999px; font-size: 14px; font-weight: 400; color: var(--ink); background: rgba(255, 255, 255, .1); transition: background .15s, color .15s; }
         .pill:hover { background: rgba(255, 255, 255, .18); }
         .pill.on { background: #f5f5f6; color: #0a0a0a; }
         .foot :global(.vol) { width: 150px; color: rgba(245, 245, 246, .8); }

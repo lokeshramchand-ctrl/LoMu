@@ -129,22 +129,22 @@ export function DeskTop({ heroes, daily, day, moments, onRepeat, cur }: { heroes
 
       <style jsx>{`
         .hd { grid-column: 1 / -1; margin: calc(-1 * var(--top-h)) -56px 0; }
-        .hero { position: relative; height: clamp(520px, 92vh, 900px); overflow: hidden; }
+        .hero { position: relative; height: 100vh; height: 100dvh; min-height: 520px; overflow: hidden; }
         .hbg { position: absolute; inset: -10%; background: center / cover no-repeat; filter: blur(70px) saturate(1.5); opacity: .55; animation: show .8s ease both; }
         .hart { position: absolute; top: 0; right: 0; bottom: 0; aspect-ratio: 1; max-width: 68%; background: center / cover no-repeat; -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 38%); mask-image: linear-gradient(to right, transparent 0%, #000 38%); animation: show .6s ease both; }
         .hshade { position: absolute; inset: 0; background: linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 75%, transparent) 22%, transparent 55%), linear-gradient(to right, color-mix(in srgb, var(--bg) 70%, transparent) 0%, transparent 55%); }
         @keyframes show { from { opacity: 0; } }
         .hcopy { position: absolute; left: 56px; bottom: 230px; z-index: 5; max-width: min(620px, 52%); color: var(--ink); animation: rise .5s var(--ease-out) both; }
         .heye { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 75%, transparent); }
-        .hcopy h1 { margin: 12px 0 0; font-size: clamp(44px, 5vw, 80px); line-height: 1; letter-spacing: -.035em; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .06em; }
+        .hcopy h1 { margin: 12px 0 0; font-weight: 200; font-size: clamp(44px, 5vw, 80px); line-height: 1; letter-spacing: -.035em; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .06em; }
         .hcopy h1.md { font-size: clamp(38px, 3.9vw, 60px); }
         .hcopy h1.sm { font-size: clamp(30px, 2.9vw, 44px); letter-spacing: -.025em; }
-        .hmeta { margin-top: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 15px; font-weight: 500; color: color-mix(in srgb, var(--ink) 85%, transparent); }
+        .hmeta { margin-top: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 15px; font-weight: 300; color: color-mix(in srgb, var(--ink) 85%, transparent); }
         .hmeta .dot { opacity: .5; }
         .hdur { height: 18px; padding: 0 6px; border-radius: 4px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 50%, transparent); font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; font-variant-numeric: tabular-nums; }
         .hcopy p { margin-top: 12px; font-size: 16px; line-height: 1.45; color: color-mix(in srgb, var(--ink) 80%, transparent); max-width: 46ch; text-wrap: pretty; }
         .hact { margin-top: 26px; display: flex; align-items: center; gap: 12px; }
-        .hact button { height: 50px; border-radius: 999px; font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 10px; white-space: nowrap; flex: none; transition: transform .15s, background .15s; }
+        .hact button { height: 50px; border-radius: 999px; font-size: 16px; font-weight: 400; display: flex; align-items: center; gap: 10px; white-space: nowrap; flex: none; transition: transform .15s, background .15s; }
         .hplay { padding: 0 28px 0 22px; background: var(--ink); color: var(--on-ink); }
         .hplay:hover { background: var(--signal-hi); transform: scale(1.03); }
         .hglass { padding: 0 22px; background: color-mix(in srgb, var(--surface-2) 70%, transparent); -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); color: var(--ink); }
@@ -165,7 +165,7 @@ export function DeskTop({ heroes, daily, day, moments, onRepeat, cur }: { heroes
         .mbg { position: absolute; inset: 0; background: center / cover no-repeat; }
         .mbg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0, 0, 0, .78) 0%, rgba(0, 0, 0, 0) 58%); }
         .mtext { position: absolute; left: 16px; right: 16px; bottom: 14px; display: flex; flex-direction: column; min-width: 0; }
-        .mtext b { font-family: var(--font-display); font-weight: 700; font-size: 20px; letter-spacing: -.02em; color: #fff; }
+        .mtext b { font-family: var(--font-display); font-weight: 300; font-size: 20px; letter-spacing: -.02em; color: #fff; }
         .mtext span { margin-top: 2px; font-size: 13px; color: rgba(245, 245, 246, .78); }
         .rep { flex: 0 0 172px; min-width: 0; text-align: start; display: flex; flex-direction: column; }
         .rart { width: 172px; height: 172px; margin-bottom: 10px; border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .35), 0 0 0 1px var(--row-hover); transition: transform .25s var(--ease-out); }
@@ -179,7 +179,7 @@ export function DeskTop({ heroes, daily, day, moments, onRepeat, cur }: { heroes
         .dbg { position: absolute; inset: -20%; background: center / cover no-repeat; filter: blur(40px) saturate(1.4); opacity: .6; }
         .dart { position: relative; flex: none; width: 92px; height: 92px; border-radius: 50%; background: var(--surface-2) center / cover no-repeat; box-shadow: 0 6px 18px rgba(0, 0, 0, .4); }
         .dtext { position: relative; min-width: 0; display: flex; flex-direction: column; }
-        .dtext b { font-family: var(--font-display); font-weight: 700; font-size: 18px; letter-spacing: -.015em; color: #fff; }
+        .dtext b { font-family: var(--font-display); font-weight: 300; font-size: 18px; letter-spacing: -.015em; color: #fff; }
         .dtext span { margin-top: 2px; font-size: 13px; line-height: 1.35; color: rgba(245, 245, 246, .8); }
         @media (prefers-reduced-transparency: reduce) { .hglass { background: var(--surface-2); -webkit-backdrop-filter: none; backdrop-filter: none; } }
       `}</style>

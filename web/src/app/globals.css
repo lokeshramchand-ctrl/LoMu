@@ -60,7 +60,7 @@
   --top-h: 60px; --player-h: 76px; --gutter: 32px; --page-max: 1280px;
   --chrome-x: max(var(--gutter), env(safe-area-inset-left), env(safe-area-inset-right), calc((100% - var(--page-max)) / 2 + var(--gutter)));
   --font-text: var(--font-sf-text), -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
-  --font-display: var(--font-sf-display), var(--font-sf-text), -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  --font-display: var(--font-sf-text), -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
   --font-num: var(--font-text);
   --ease: cubic-bezier(.3, 0, 0, 1);
   --ease-out: cubic-bezier(.22, 1, .36, 1);
@@ -78,7 +78,7 @@ body {
   -webkit-font-smoothing: antialiased; overflow-x: hidden;
 }
 h1, h2, h3, h4, p { margin: 0; }
-h1, h2, h3 { font-family: var(--font-display); font-weight: 700; letter-spacing: -.02em; line-height: 1.1; text-wrap: balance; scroll-margin-top: calc(var(--top-h) + 8px); }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 300; letter-spacing: -.02em; line-height: 1.1; text-wrap: balance; scroll-margin-top: calc(var(--top-h) + 8px); }
 a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; letter-spacing: inherit; }
 button:disabled { cursor: not-allowed; opacity: .5; }
