@@ -2,7 +2,7 @@
   "name": "lomu-desktop",
   "version": "1.0.0",
   "private": true,
-  "description": "LoMu for Windows: the web player plus its own local server, so it keeps working with the home server off.",
+  "description": "LoMu for Windows and macOS: the web player plus its own local server, so it keeps working with the home server off.",
   "main": "main.js",
   "author": "LoMu",
   "scripts": {
@@ -50,6 +50,24 @@
         }
       ],
       "icon": "build/icon.png"
+    },
+    "mac": {
+      "category": "public.app-category.music",
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
+      ]
     },
     "nsis": {
       "oneClick": false,

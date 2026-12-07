@@ -98,7 +98,10 @@ export function Topbar() {
   const { user, sync, local } = useAuth();
 
   useEffect(() => {
-    if ('lomuDesktop' in window) document.documentElement.classList.add('win-app');
+    if ('lomuDesktop' in window) {
+      document.documentElement.classList.add('win-app');
+      if ((window as unknown as { lomuDesktop: { platform?: string } }).lomuDesktop.platform === 'darwin') document.documentElement.classList.add('mac-app');
+    }
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (e.key === '/' && !/INPUT|TEXTAREA/.test(t.tagName)) {
@@ -167,6 +170,7 @@ export function Topbar() {
         :global(.top .avatar) { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--on-ink); font-weight: 600; font-size: 14px; transition: transform .1s ease-out; }
         :global(.top .avatar:active) { transform: scale(.94); }
         :global(.win-app) .top { -webkit-app-region: drag; padding-right: 156px; }
+        :global(.mac-app.win-app) .top { padding: 0 24px 0 84px; }
         :global(.win-app) .top :global(a), :global(.win-app) .top :global(button) { -webkit-app-region: no-drag; }
         @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .top.edge, .links { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; } }
         @media (max-width: 900px) { .top { display: none; } }

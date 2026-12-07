@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -46,6 +47,28 @@ for (const junk of ['src', 'tests', 'scripts', 'test-results', 'Dockerfile', '.d
 }
 fs.cpSync(path.join(web, '.next', 'static'), path.join(entryDir, '.next', 'static'), { recursive: true });
 if (fs.existsSync(path.join(web, 'public'))) fs.cpSync(path.join(web, 'public'), path.join(entryDir, 'public'), { recursive: true });
+
+if (process.platform === 'darwin') {
+  // The universal app runs on Intel too, so the Intel canvas binary must sit beside the Apple Silicon one.
+  const scope = path.join(entryDir, 'node_modules', '@napi-rs');
+  const ver = JSON.parse(fs.readFileSync(path.join(scope, 'canvas', 'package.json'), 'utf8')).version;
+  const dest = path.join(scope, 'canvas-darwin-x64');
+  if (!fs.existsSync(dest)) {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lomu-canvas-'));
+    const pk = spawnSync('npm', ['pack', `@napi-rs/canvas-darwin-x64@${ver}`, '--pack-destination', tmp], { cwd: tmp, encoding: 'utf8', shell: true });
+    const tgz = fs.readdirSync(tmp).find((f) => f.endsWith('.tgz'));
+    if (pk.status !== 0 || !tgz) {
+      console.error('could not download the Intel canvas binary', pk.stderr);
+      process.exit(1);
+    }
+    fs.mkdirSync(dest, { recursive: true });
+    spawnSync('tar', ['-xzf', path.join(tmp, tgz), '-C', dest, '--strip-components=1'], { stdio: 'inherit' });
+  }
+  if (!fs.readdirSync(dest).some((f) => f.endsWith('.node'))) {
+    console.error('the Intel canvas binary is missing from', dest);
+    process.exit(1);
+  }
+}
 fs.writeFileSync(path.join(root, 'entry.json'), JSON.stringify({ entry: path.relative(root, path.join(entryDir, 'server.js')).split(path.sep).join('/') }));
 
 fs.mkdirSync(path.join(desktop, 'build'), { recursive: true });

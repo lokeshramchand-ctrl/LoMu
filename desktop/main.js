@@ -24,9 +24,16 @@ let server = null;
 let win = null;
 let tray = null;
 let quitting = false;
+const showWin = () => {
+  if (!win) return;
+  win.show();
+  win.focus();
+};
 
 const serverDir = app.isPackaged ? path.join(process.resourcesPath, 'server') : path.join(__dirname, 'build', 'server');
 const iconPath = path.join(__dirname, 'build', 'icon.png');
+const mac = process.platform === 'darwin';
+const RELEASES = 'https://github.com/lokeshramchand-ctrl/LoMu/releases/latest';
 const userData = () => app.getPath('userData');
 const base = () => `http://127.0.0.1:${port}`;
 
@@ -133,7 +140,7 @@ function createWindow() {
     minHeight: 600,
     backgroundColor: '#0b0b0c',
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#00000000', symbolColor: '#e6e6e8', height: 32 },
+    ...(mac ? { trafficLightPosition: { x: 18, y: 14 } } : { titleBarOverlay: { color: '#00000000', symbolColor: '#e6e6e8', height: 32 } }),
     autoHideMenuBar: true,
     icon: iconPath,
     show: false,
@@ -166,11 +173,7 @@ function createTray() {
   const img = nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 });
   tray = new Tray(img);
   tray.setToolTip('LoMu');
-  const show = () => {
-    if (!win) return;
-    win.show();
-    win.focus();
-  };
+  const show = showWin;
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: 'Open LoMu', click: show },
@@ -217,30 +220,38 @@ function offerRestart(version) {
   dialog
     .showMessageBox(win && !win.isDestroyed() ? win : undefined, {
       type: 'info',
-      buttons: ['Restart now', 'Later'],
+      buttons: [mac ? 'Download' : 'Restart now', 'Later'],
       defaultId: 0,
       title: 'LoMu update',
-      message: `LoMu ${version} is ready`,
-      detail: 'Restart to update. If you choose Later, it installs when you next quit LoMu.',
+      message: `LoMu ${version} is ${mac ? 'available' : 'ready'}`,
+      detail: mac
+        ? 'Download the new version and drag LoMu into Applications. Your library and settings are kept.'
+        : 'Restart to update. If you choose Later, it installs when you next quit LoMu.',
     })
     .then(({ response }) => {
-      if (response === 0) {
-        quitting = true;
-        autoUpdater.quitAndInstall(true, true);
-      }
+      if (response !== 0) return;
+      if (mac) return shell.openExternal(RELEASES);
+      quitting = true;
+      autoUpdater.quitAndInstall(true, true);
     });
 }
 
 function setupUpdates() {
   if (!app.isPackaged) return;
-  autoUpdater.autoDownload = true;
+  autoUpdater.autoDownload = !mac;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.logger = { info: updLog, warn: updLog, error: updLog, debug: () => {} };
   autoUpdater.on('checking-for-update', () => { if (!updateReady) upd = { ...upd, state: 'checking', error: null }; });
   autoUpdater.on('download-progress', (p) => { upd = { ...upd, state: 'downloading', percent: Math.round(p.percent || 0) }; });
   autoUpdater.on('update-available', (i) => {
     upd = { ...upd, state: 'downloading', version: i.version, percent: 0 };
-    updLog(`update ${i.version} found, downloading`);
+    updLog(`update ${i.version} found`);
+    if (mac && updateReady !== i.version) {
+      updateReady = i.version;
+      upd = { ...upd, state: 'ready', percent: 100 };
+      manualCheck = false;
+      offerRestart(i.version);
+    }
   });
   autoUpdater.on('update-not-available', () => {
     upd = { ...upd, state: 'latest' };
@@ -287,6 +298,10 @@ ipcMain.handle('update:check', async (e) => {
 });
 ipcMain.handle('update:install', (e) => {
   if (!fromApp(e) || !updateReady) return false;
+  if (mac) {
+    shell.openExternal(RELEASES);
+    return true;
+  }
   quitting = true;
   autoUpdater.quitAndInstall(true, true);
   return true;
@@ -295,10 +310,10 @@ ipcMain.handle('update:install', (e) => {
 app.on('second-instance', () => {
   if (win) {
     if (win.isMinimized()) win.restore();
-    win.show();
-    win.focus();
+    showWin();
   }
 });
+app.on('activate', showWin);
 
 app.on('before-quit', () => {
   quitting = true;

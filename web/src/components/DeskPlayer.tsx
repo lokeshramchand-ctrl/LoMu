@@ -145,6 +145,7 @@ export function DeskPlayer({ track, remote }: { track: Track; remote: Device | n
         .dp.open { transform: none; visibility: visible; transition: transform .5s var(--ease-out); }
         :global(.win-app) .bar { top: 0; height: 86px; -webkit-app-region: drag; padding-right: 156px; }
         :global(.win-app) .bar :global(button) { -webkit-app-region: no-drag; }
+        :global(.mac-app.win-app) .bar { padding: 0 24px 0 84px; }
         .bg { position: absolute; inset: -20%; background: center / cover no-repeat; filter: blur(100px) saturate(1.6) brightness(.7); animation: show .7s ease both; }
         .shade { position: absolute; inset: 0; background: linear-gradient(to right, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, .35) 100%); }
         .art { position: absolute; top: 0; left: 0; bottom: 0; width: min(58%, 100vh); background: center / cover no-repeat; -webkit-mask-image: linear-gradient(to right, #000 0%, #000 62%, transparent 100%); mask-image: linear-gradient(to right, #000 0%, #000 62%, transparent 100%); animation: show .45s ease both; }
