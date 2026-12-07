@@ -48,6 +48,19 @@ for (const junk of ['src', 'tests', 'scripts', 'test-results', 'Dockerfile', '.d
 fs.cpSync(path.join(web, '.next', 'static'), path.join(entryDir, '.next', 'static'), { recursive: true });
 if (fs.existsSync(path.join(web, 'public'))) fs.cpSync(path.join(web, 'public'), path.join(entryDir, 'public'), { recursive: true });
 
+// Symlinks make the two Mac builds disagree on paths, so the universal merge refuses; store real copies.
+function unlinkDir(dir) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isSymbolicLink()) {
+      const real = fs.realpathSync(p);
+      fs.rmSync(p, { force: true });
+      fs.cpSync(real, p, { recursive: true });
+    } else if (e.isDirectory()) unlinkDir(p);
+  }
+}
+unlinkDir(entryDir);
+
 const arm = path.join(entryDir, 'node_modules', '@napi-rs', 'canvas-darwin-arm64');
 if (process.platform === 'darwin' && fs.existsSync(arm)) {
   // The universal app runs on Intel too, so the Intel canvas binary must sit beside the Apple Silicon one.
