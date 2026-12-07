@@ -61,6 +61,11 @@ function unlinkDir(dir) {
 }
 unlinkDir(entryDir);
 
+if (process.platform === 'darwin') {
+  // shortcut: sharp only serves next/image, which is unoptimized here, so the Mac bundle drops its per-CPU binary (the universal merge refuses it), upgrade: ship per-arch builds if next/image gets optimization
+  fs.rmSync(path.join(entryDir, 'node_modules', '@img'), { recursive: true, force: true });
+}
+
 const arm = path.join(entryDir, 'node_modules', '@napi-rs', 'canvas-darwin-arm64');
 if (process.platform === 'darwin' && fs.existsSync(arm)) {
   // The universal app runs on Intel too, so the Intel canvas binary must sit beside the Apple Silicon one.
