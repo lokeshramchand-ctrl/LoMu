@@ -9,6 +9,7 @@ import { detectSleep, formatSpan, type SleepSession } from '@/lib/sleep';
 import { artistNames } from '@/lib/format';
 import { Bento, Tile } from '@/components/Bento';
 import { EmptyState, PageHeader } from '@/components/ui';
+import { plural } from '@/lib/plural';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const hourLabel = (h: number) => `${h % 12 || 12}${h < 12 ? 'am' : 'pm'}`;
@@ -146,7 +147,7 @@ function SleepTile({ sessions }: { sessions: SleepSession[] }) {
               <button className="head" onClick={() => setOpen(on ? null : i)} aria-expanded={on}>
                 <span className="when">{dayName(s.start)}</span>
                 <span className="dur">~{formatSpan(s.asleepMs)} asleep</span>
-                <span className="muted small hide-sm">{clock(s.asleepFrom)} to {clock(s.end)} · {s.plays.length} songs</span>
+                <span className="muted small hide-sm">{clock(s.asleepFrom)} to {clock(s.end)} · {plural(s.plays.length, 'song')}</span>
                 <span className={`conf ${s.confidence}`}>{s.corrected ? 'set by you' : s.confidence === 'high' ? 'likely' : s.confidence === 'medium' ? 'maybe' : 'unsure'}</span>
               </button>
               {on && (

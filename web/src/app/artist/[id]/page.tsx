@@ -10,6 +10,7 @@ import { Icon } from '@/components/Icon';
 import { useLibrary } from '@/player/library';
 import { usePlayer } from '@/player/store';
 import { useSettings } from '@/player/settings';
+import { plural } from '@/lib/plural';
 
 export default function ArtistPage({ params }: { params: Promise<{ id: string }> }) {
   const id = decodeURIComponent(use(params).id);
@@ -68,7 +69,7 @@ export default function ArtistPage({ params }: { params: Promise<{ id: string }>
           md={12}
           flush
           title="Popular"
-          sub={`${data.topSongs.length} songs`}
+          sub={`${plural(data.topSongs.length, 'song')}`}
           label="Top songs"
           action={
             data.topSongs.length > 5 ? (

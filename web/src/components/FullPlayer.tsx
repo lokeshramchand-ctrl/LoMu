@@ -135,7 +135,7 @@ export function FullPlayer() {
         .icon-btn.on { color: var(--signal-t) !important; }
         .playbig { width: 56px; height: 56px; border-radius: var(--r-lg); display: grid; place-items: center; background: var(--signal); color: var(--on-signal); transition: background .15s, transform .1s ease-out; }
         .playbig:hover { background: var(--signal-hi); }
-        .playbig:active { transform: scale(.93); }
+        .playbig:active { transform: scale(.96); }
         .spinner { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border-2); border-top-color: var(--ink); animation: spin .8s linear infinite; }
         @keyframes spin { to { transform: rotate(360deg); } }
         .panel { min-height: 0; overflow: hidden; display: flex; flex-direction: column; }

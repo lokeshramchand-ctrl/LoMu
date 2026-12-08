@@ -153,7 +153,7 @@ export function DeskPlayer({ track, remote }: { track: Track; remote: Device | n
         .bar { position: absolute; top: 22px; left: 0; right: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: 0 32px; }
         .dp :global(.orb) { width: 42px; height: 42px; flex: none; border-radius: 50%; display: grid; place-items: center; color: var(--ink); background: rgba(255, 255, 255, .1); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18); transition: transform .1s ease-out, background .15s; }
         .dp :global(.orb:hover) { background: rgba(255, 255, 255, .2); }
-        .dp :global(.orb:active) { transform: scale(.9); }
+        .dp :global(.orb:active) { transform: scale(.96); }
         .orb.like { width: 44px; height: 44px; }
         .col { position: absolute; top: 96px; bottom: 48px; right: 56px; left: min(max(54%, calc(100vh - 40px)), calc(100% - 440px)); z-index: 4; display: flex; flex-direction: column; justify-content: center; gap: 28px; min-width: 0; }
         .pnl { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 20px; background: rgba(0, 0, 0, .22); -webkit-backdrop-filter: blur(40px); backdrop-filter: blur(40px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
@@ -180,12 +180,12 @@ export function DeskPlayer({ track, remote }: { track: Track; remote: Device | n
         .scrub :global(.seek.drag .time) { color: #fff; }
         .ctl { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; }
         .ctl button { display: grid; place-items: center; transition: transform .1s ease-out, color .15s; }
-        .ctl button:active { transform: scale(.86); }
+        .ctl button:active { transform: scale(.96); }
         .tog { width: 44px; height: 44px; color: rgba(245, 245, 246, .55); }
         .tog.on { color: #fff; }
         .sk { width: 56px; height: 56px; color: var(--ink); }
         .pp { width: 76px; height: 76px; border-radius: 50%; background: #fff; color: #0a0a0a; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); }
-        .ctl .pp:active { transform: scale(.92); }
+        .ctl .pp:active { transform: scale(.96); }
         .spinner { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(0, 0, 0, .15); border-top-color: #0a0a0a; animation: spin .8s linear infinite; }
         @keyframes spin { to { transform: rotate(360deg); } }
         .foot { margin-top: 22px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }

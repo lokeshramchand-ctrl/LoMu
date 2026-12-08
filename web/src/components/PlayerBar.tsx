@@ -167,7 +167,7 @@ export function PlayerBar() {
         .ctrls { display: flex; align-items: center; gap: 20px; }
         .play { width: 40px; height: 40px; border-radius: var(--r); background: var(--signal); color: var(--on-signal); display: grid; place-items: center; transition: background .15s, transform .1s ease-out; }
         .play:hover { background: var(--signal-hi); }
-        .play:active { transform: scale(.94); }
+        .play:active { transform: scale(.96); }
         .mobile-progress { display: none; }
         @media (max-width: 900px) {
           .bar { bottom: calc(56px + env(safe-area-inset-bottom)); height: 56px; display: flex; gap: 4px; padding: 0 8px; }

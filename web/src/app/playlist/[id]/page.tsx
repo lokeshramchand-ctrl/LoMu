@@ -7,6 +7,7 @@ import { Collection, PageError, PageSkeleton } from '@/components/Collection';
 import { Icon } from '@/components/Icon';
 import { useLibrary } from '@/player/library';
 import { toast } from '@/lib/toast';
+import { plural } from '@/lib/plural';
 
 export default function PlaylistPage({ params }: { params: Promise<{ id: string }> }) {
   const id = decodeURIComponent(use(params).id);
@@ -39,7 +40,7 @@ export default function PlaylistPage({ params }: { params: Promise<{ id: string 
             className="btn"
             onClick={() => {
               const newId = useLibrary.getState().createPlaylist(data.title, data.tracks);
-              toast(`Imported ${data.tracks.length} songs into your library`);
+              toast(`Imported ${plural(data.tracks.length, 'song')} into your library`);
               router.push(`/library/playlist/${newId}`);
             }}
           >

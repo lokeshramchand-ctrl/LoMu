@@ -9,6 +9,7 @@ import type { Track } from '@/lib/types';
 import { Icon } from '@/components/Icon';
 import { PageHeader } from '@/components/ui';
 import { toast } from '@/lib/toast';
+import { plural } from '@/lib/plural';
 
 const BATCH = 25;
 const PLAY_BATCH = 1000;
@@ -116,7 +117,7 @@ export default function ImportPage() {
       }
       setDone({ songs, lists: lists.length, missed });
       setLists([]);
-      toast(`Imported ${songs} songs`);
+      toast(`Imported ${plural(songs, 'song')}`);
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Import failed');
     } finally {
@@ -175,7 +176,7 @@ export default function ImportPage() {
               {lists.map((l, i) => (
                 <li key={i}>
                   <span className="grow">{l.name}</span>
-                  <span className="muted small">{l.liked ? 'Liked songs · ' : 'Playlist · '}{l.refs.length} songs</span>
+                  <span className="muted small">{l.liked ? 'Liked songs · ' : 'Playlist · '}{plural(l.refs.length, 'song')}</span>
                 </li>
               ))}
             </ul>
@@ -192,7 +193,7 @@ export default function ImportPage() {
         {done && (
           <section className="card pad fade-in">
             <h2 className="h">Done</h2>
-            <p className="muted">{done.songs} songs from {done.lists} list{done.lists > 1 ? 's' : ''} are in your library.{done.missed ? ` ${done.missed} couldn't be found on YouTube Music (deleted or private).` : ''}</p>
+            <p className="muted">{plural(done.songs, 'song')} from {done.lists} list{done.lists > 1 ? 's' : ''} are in your library.{done.missed ? ` ${done.missed} couldn't be found on YouTube Music (deleted or private).` : ''}</p>
             <Link href="/library" className="btn">Open library</Link>
           </section>
         )}

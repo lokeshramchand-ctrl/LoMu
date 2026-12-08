@@ -12,6 +12,7 @@ import { Icon } from '@/components/Icon';
 import { EmptyState, PageHeader } from '@/components/ui';
 import { Bento, Tile } from '@/components/Bento';
 import { toast } from '@/lib/toast';
+import { plural } from '@/lib/plural';
 
 type Tab = 'all' | 'liked' | 'playlists' | 'albums' | 'artists' | 'history';
 const TABS: { id: Tab; label: string }[] = [
@@ -63,7 +64,7 @@ export default function Library() {
 
   return (
     <Bento className="fade-in">
-      <PageHeader title="Collections" sub={`${playlists.length + savedCount} playlists · ${likedAll.length} liked songs`} actions={<Link href="/import" className="btn">Import</Link>} />
+      <PageHeader title="Collections" sub={`${plural(playlists.length + savedCount, 'playlist')} · ${plural(likedAll.length, 'liked song')}`} actions={<Link href="/import" className="btn">Import</Link>} />
 
       <Tile span={12} className="bar-tile" label="Library controls">
       <div className="bar">
@@ -103,14 +104,14 @@ export default function Library() {
               <button className="ccard" style={{ background: 'var(--surface)' }} onClick={() => pick('liked')}>
                 <span className="ca"><Cover src={likedAll[0]?.thumb} size="100%" radius={8} /></span>
                 <b className="clamp1">Liked songs</b>
-                <span className="muted clamp1">{likedAll.length} tracks</span>
+                <span className="muted clamp1">{plural(likedAll.length, 'track')}</span>
               </button>
             )}
             {playlists.map((p, i) => (
               <Link key={p.id} href={`/library/playlist/${p.id}`} className="ccard" style={{ background: `var(--tile-${((i + 1) % 4) + 1})` }}>
                 <span className="ca"><Mosaic tracks={p.tracks} size="100%" /></span>
                 <b className="clamp1">{p.name}</b>
-                <span className="muted clamp1">{p.tracks.length} tracks</span>
+                <span className="muted clamp1">{plural(p.tracks.length, 'track')}</span>
               </Link>
             ))}
             {Object.values(saved).sort((a, b) => b.at - a.at).map((x, i) => (
@@ -148,7 +149,7 @@ export default function Library() {
               <span className="likeart"><Icon name="heartFill" size={64} /></span>
               <div className="grow">
                 <h2 className="ht">Liked songs</h2>
-                <div className="muted">{likedAll.length} songs{q ? ` · ${likedTracks.length} match` : ''}</div>
+                <div className="muted">{plural(likedAll.length, 'song')}{q ? ` · ${likedTracks.length} match` : ''}</div>
               </div>
               <button className="bigplay" aria-label="Play liked songs" disabled={!likedTracks.length} onClick={() => usePlayer.getState().play(likedTracks, 0, { source: 'liked' })}>
                 <Icon name="play" size={24} />
@@ -199,7 +200,7 @@ export default function Library() {
             <Link key={p.id} href={`/library/playlist/${p.id}`} className="pl">
               <Mosaic tracks={p.tracks} size={164} />
               <div className="t clamp1">{p.name}</div>
-              <div className="s muted">{p.tracks.length} songs</div>
+              <div className="s muted">{plural(p.tracks.length, 'song')}</div>
             </Link>
           ))}
           {Object.values(saved)

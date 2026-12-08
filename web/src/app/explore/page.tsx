@@ -9,6 +9,7 @@ import { EmptyState, PageHeader } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { useSettings } from '@/player/settings';
 import { usePlayer } from '@/player/store';
+import { plural } from '@/lib/plural';
 
 type Tab = 'trending' | 'new' | 'moods';
 
@@ -91,7 +92,7 @@ function Explore() {
       )}
 
       {tab === 'trending' && (
-        <Tile span={12} flush title="Trending" sub={`${trending.length} songs`} label="Trending">
+        <Tile span={12} flush title="Trending" sub={`${plural(trending.length, 'song')}`} label="Trending">
           <div className="cols list">
             {trending.map((t, i) => (
               <TrackRow key={t.id} track={t} index={i} list={trending} showIndex />

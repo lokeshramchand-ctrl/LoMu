@@ -161,14 +161,14 @@ export function Topbar() {
         .links { display: flex; align-items: center; gap: 2px; padding: 5px; border-radius: 999px; background: color-mix(in srgb, var(--surface-2) 55%, transparent); -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%); box-shadow: inset 0 0 0 1px var(--row-hover); }
         :global(.top .lnk) { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 18px; border-radius: 999px; white-space: nowrap; color: var(--text); font-weight: 400; font-size: 14px; transition: color .2s, background .2s, transform .1s ease-out; }
         :global(.top .lnk:hover) { color: var(--ink); }
-        :global(.top .lnk:active) { transform: scale(.97); }
+        :global(.top .lnk:active) { transform: scale(.96); }
         :global(.top .lnk.on) { background: var(--ink); color: var(--on-ink); }
         :global(.top .lnk.srch) { width: 36px; padding: 0; }
         :global(.top .lnk.srch:not(.on):hover) { background: var(--pill-hover); }
         :global(.top .orb) { width: 38px; height: 38px; border-radius: 50%; color: var(--text); background: color-mix(in srgb, var(--surface-2) 55%, transparent); -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); }
         :global(.top .orb:hover) { color: var(--ink); background: var(--pill-hover); }
         :global(.top .avatar) { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--on-ink); font-weight: 600; font-size: 14px; transition: transform .1s ease-out; }
-        :global(.top .avatar:active) { transform: scale(.94); }
+        :global(.top .avatar:active) { transform: scale(.96); }
         :global(.win-app) .top { -webkit-app-region: drag; padding-right: 156px; }
         :global(.mac-app.win-app) .top { padding: 0 24px 0 84px; }
         :global(.win-app) .top :global(a), :global(.win-app) .top :global(button) { -webkit-app-region: no-drag; }
@@ -198,7 +198,7 @@ export function MobileTabs() {
         @media (max-width: 900px) {
           .tabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; height: calc(64px + env(safe-area-inset-bottom)); padding: 0 8px env(safe-area-inset-bottom); border-radius: 0; background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 -1px 0 var(--border); }
           .tabs :global(a) { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); font-size: .75rem; font-weight: 500; transition: color .15s var(--ease), transform .1s ease-out; }
-          .tabs :global(a:active) { transform: scale(.94); }
+          .tabs :global(a:active) { transform: scale(.96); }
           .tabs :global(a.on) { color: var(--ink); }
           .tabs :global(a.on) { font-weight: 700; }
         }
