@@ -290,6 +290,9 @@ function checkForUpdatesNow() {
 
 const fromApp = (e) => !!port && (e.senderFrame?.url ?? '').startsWith(base() + '/');
 const updateStatus = () => ({ current: app.getVersion(), packaged: app.isPackaged, ...upd });
+ipcMain.on('chrome:dark', (e, dark) => {
+  if (fromApp(e) && win && process.platform !== 'darwin') win.setTitleBarOverlay({ color: '#00000000', symbolColor: dark ? '#e6e6e8' : '#26262a', height: 32 });
+});
 ipcMain.handle('update:status', (e) => (fromApp(e) ? updateStatus() : null));
 ipcMain.handle('update:check', async (e) => {
   if (!fromApp(e) || !app.isPackaged || updateReady || upd.state === 'downloading') return fromApp(e) ? updateStatus() : null;

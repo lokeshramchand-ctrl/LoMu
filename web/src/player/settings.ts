@@ -58,4 +58,6 @@ export function applyTheme(t: Theme) {
   if (typeof document === 'undefined') return;
   if (t === 'system') document.documentElement.removeAttribute('data-theme');
   else document.documentElement.setAttribute('data-theme', t);
+  const dark = t === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : t !== 'light';
+  (window as unknown as { lomuDesktop?: { setChromeDark?: (d: boolean) => void } }).lomuDesktop?.setChromeDark?.(dark);
 }
