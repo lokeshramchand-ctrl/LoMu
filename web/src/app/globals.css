@@ -2,7 +2,7 @@
 :root, [data-theme='dark'], [data-theme='blue'] {
   --side-bg: #0b0b0c; --bg: #0b0b0c; --surface: #161617; --surface-2: #232325; --hover: #1b1b1c; --active: #2a2a2d; --card-hover: #202022;
   --border: #2e2e31; --border-2: #3f3f43;
-  --text: #e6e6e8; --ink: #f5f5f6; --muted: #a0a0a6; --faint: #77777d; --on-ink: #0a0a0a;
+  --text: #e6e6e8; --ink: #f5f5f6; --muted: #a0a0a6; --faint: #909096; --on-ink: #0a0a0a;
   --signal: #f5f5f6; --signal-hi: #ffffff; --signal-soft: rgba(245, 245, 246, .14); --on-signal: #0a0a0a; --signal-t: #f5f5f6;
   --yellow: #e5a93d; --blue: #7fa8e0; --blue-soft: rgba(127, 168, 224, .18); --pink: #e08aa8; --pink-soft: rgba(224, 138, 168, .18);
   --green: #7dc796; --green-t: #8bd3a3; --green-soft: rgba(125, 199, 150, .16);
@@ -23,7 +23,7 @@
 :root[data-theme='light'] {
   --side-bg: #ffffff; --bg: #ffffff; --surface: #f3f3f4; --surface-2: #ececee; --hover: #f6f6f7; --active: #e6e6e8; --card-hover: #ebebed;
   --border: #e6e6e8; --border-2: #d4d4d8;
-  --text: #26262a; --ink: #0a0a0a; --muted: #6b6b70; --faint: #8e8e93; --on-ink: #ffffff;
+  --text: #26262a; --ink: #0a0a0a; --muted: #6b6b70; --faint: #66666b; --on-ink: #ffffff;
   --signal: #0a0a0a; --signal-hi: #26262a; --signal-soft: rgba(10, 10, 10, .08); --on-signal: #ffffff; --signal-t: #0a0a0a;
   --yellow: #a8710a; --blue: #2e6fcf; --blue-soft: rgba(46, 111, 207, .12); --pink: #b8446f; --pink-soft: rgba(184, 68, 111, .12);
   --green: #1f7a45; --green-t: #1f7a45; --green-soft: rgba(31, 122, 69, .14);
@@ -43,7 +43,7 @@
   :root:not([data-theme]) {
     --side-bg: #ffffff; --bg: #ffffff; --surface: #f3f3f4; --surface-2: #ececee; --hover: #f6f6f7; --active: #e6e6e8; --card-hover: #ebebed;
     --border: #e6e6e8; --border-2: #d4d4d8;
-    --text: #26262a; --ink: #0a0a0a; --muted: #6b6b70; --faint: #8e8e93; --on-ink: #ffffff;
+    --text: #26262a; --ink: #0a0a0a; --muted: #6b6b70; --faint: #66666b; --on-ink: #ffffff;
     --signal: #0a0a0a; --signal-hi: #26262a; --signal-soft: rgba(10, 10, 10, .08); --on-signal: #ffffff; --signal-t: #0a0a0a;
     --yellow: #a8710a; --blue: #2e6fcf; --blue-soft: rgba(46, 111, 207, .12); --pink: #b8446f; --pink-soft: rgba(184, 68, 111, .12);
     --green: #1f7a45; --green-t: #1f7a45; --green-soft: rgba(31, 122, 69, .14);
@@ -258,9 +258,14 @@ html { scroll-behavior: smooth; }
   :root, :root[data-theme='light'] { --glass: color-mix(in srgb, var(--bg) 95%, transparent); }
 }
 
+@media (max-width: 720px) {
+  html input, html textarea, html select { font-size: 16px !important; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+  *, *::before, *::after { animation-duration: .001ms !important; scroll-behavior: auto !important; }
+  *, *::before, *::after { transition-property: opacity, color, background-color, border-color !important; transition-duration: .12s !important; }
 }
 
 .bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); row-gap: var(--gap); column-gap: 24px; align-items: start; }

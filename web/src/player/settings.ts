@@ -54,8 +54,16 @@ export const useSettings = create<Settings>()(
   ),
 );
 
+let current: Theme = 'system';
+let watching = false;
+
 export function applyTheme(t: Theme) {
   if (typeof document === 'undefined') return;
+  current = t;
+  if (!watching) {
+    watching = true;
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(current));
+  }
   if (t === 'system') document.documentElement.removeAttribute('data-theme');
   else document.documentElement.setAttribute('data-theme', t);
   const dark = t === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : t !== 'light';

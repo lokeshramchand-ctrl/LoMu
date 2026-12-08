@@ -139,7 +139,7 @@ export function DeskTop({ heroes, daily, day, moments, onRepeat, cur }: { heroes
         .hcopy h1 { margin: 12px 0 0; font-weight: 200; font-size: clamp(44px, 5vw, 80px); line-height: 1; letter-spacing: -.035em; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .06em; }
         .hcopy h1.md { font-size: clamp(38px, 3.9vw, 60px); }
         .hcopy h1.sm { font-size: clamp(30px, 2.9vw, 44px); letter-spacing: -.025em; }
-        .hmeta { margin-top: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 15px; font-weight: 300; color: color-mix(in srgb, var(--ink) 85%, transparent); }
+        .hmeta { margin-top: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 15px; font-weight: 400; color: color-mix(in srgb, var(--ink) 85%, transparent); }
         .hmeta .dot { opacity: .5; }
         .hdur { height: 18px; padding: 0 6px; border-radius: 4px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 50%, transparent); font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; font-variant-numeric: tabular-nums; }
         .hcopy p { margin-top: 12px; font-size: 16px; line-height: 1.45; color: color-mix(in srgb, var(--ink) 80%, transparent); max-width: 46ch; text-wrap: pretty; }
