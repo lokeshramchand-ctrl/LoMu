@@ -63,7 +63,7 @@ export default function Library() {
 
   return (
     <Bento className="fade-in">
-      <PageHeader title="Collections" sub={`${playlists.length + savedCount} playlists   ${likedAll.length} liked songs`} actions={<Link href="/import" className="btn">Import</Link>} />
+      <PageHeader title="Collections" sub={`${playlists.length + savedCount} playlists · ${likedAll.length} liked songs`} actions={<Link href="/import" className="btn">Import</Link>} />
 
       <Tile span={12} className="bar-tile" label="Library controls">
       <div className="bar">
