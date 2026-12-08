@@ -153,6 +153,8 @@ export function DeskTop({ heroes, daily, day, moments, onRepeat, cur }: { heroes
         .hact button:active { transform: scale(.96); }
         .hdots { position: absolute; right: var(--gutter); bottom: calc(var(--player-h) + 78px); z-index: 5; display: flex; gap: 8px; }
         .hdots button { width: 6px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 40%, transparent); transition: width .3s, background .3s; }
+        .hdots button { position: relative; }
+        .hdots button::before { content: ''; position: absolute; inset: -9px -4px; }
         .hdots button.on { width: 28px; background: var(--ink); }
         .drows { position: relative; z-index: 6; margin-top: 0; padding: 40px var(--gutter) 0; display: flex; flex-direction: column; gap: 44px; }
         .drow h2 { margin-bottom: 14px; font-size: 22px; font-weight: 600; letter-spacing: -.015em; color: var(--ink); }

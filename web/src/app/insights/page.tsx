@@ -120,6 +120,7 @@ export default function Insights() {
       </Tile>
       <style jsx global>{`
         .rank { list-style: none; margin: 0; padding: 4px 8px 12px; }
+        .rank li :is(a, button) { padding-block: 8px; margin-block: -8px; }
         .rank li { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 8px; font-size: 14px; }
         .rank li:hover { background: var(--card-hover); }
         .rank .i { width: 20px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
