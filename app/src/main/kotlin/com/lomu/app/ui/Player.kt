@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.shadow
@@ -119,6 +120,8 @@ private fun FullPlayerContent(onClose: () -> Unit) {
     val shuffle by pc.shuffleModeEnabled.collectAsState()
     val repeat by pc.repeatMode.collectAsState()
     val song by pc.currentSong.collectAsState(null)
+    val queueSize by pc.queueWindows.collectAsState()
+    val queueIndex by pc.currentMediaItemIndex.collectAsState()
     val m = meta
     var mode by remember { mutableStateOf(0) }
     val liked = song?.song?.liked == true
@@ -150,7 +153,11 @@ private fun FullPlayerContent(onClose: () -> Unit) {
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Playing Next", style = LoType.body.copy(fontWeight = FontWeight.SemiBold), color = lo.ink, modifier = Modifier.weight(1f))
+                    val upNext = (queueSize.size - queueIndex - 1).coerceAtLeast(0)
+                    Text("Up next · $upNext", style = LoType.body.copy(fontWeight = FontWeight.SemiBold), color = lo.ink, modifier = Modifier.weight(1f))
+                    if (upNext > 0) {
+                        Text("Clear", style = LoType.sub, color = lo.signal, modifier = Modifier.pressable(RoundedCornerShape(8.dp)) { pc.player.removeMediaItems(queueIndex + 1, queueSize.size) }.padding(horizontal = 10.dp, vertical = 8.dp))
+                    }
                     ToggleChip(Icons.Rounded.Shuffle, shuffle, "Shuffle") { pc.player.shuffleModeEnabled = !pc.player.shuffleModeEnabled }
                     Spacer(Modifier.width(8.dp))
                     ToggleChip(if (repeat == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, repeat != Player.REPEAT_MODE_OFF, if (repeat == Player.REPEAT_MODE_ONE) "Repeat one" else "Repeat") {
@@ -354,7 +361,7 @@ private fun QueuePanel(pc: PlayerConnection) {
             val md = w.mediaItem.mediaMetadata
             val meta = w.mediaItem.metadata
             MediaRow(
-                md.title?.toString().orEmpty(), md.artist?.toString().orEmpty(), md.artworkUri?.toString(), active = i == index, pad = 0.dp,
+                md.title?.toString().orEmpty(), md.artist?.toString().orEmpty(), md.artworkUri?.toString(), active = i == index, pad = 0.dp, modifier = if (i < index) Modifier.alpha(0.5f) else Modifier,
                 menu = meta?.let { MenuTarget(it, if (i == index) null else "Remove from Queue", if (i == index) null else ({ pc.player.removeMediaItem(i) })) },
             ) { pc.player.seekToDefaultPosition(i) }
         }

@@ -121,6 +121,8 @@ constructor(
             CacheDataSource
                 .Factory()
                 .setCache(playerCache)
+                // Read-only: a download must not also be copied into the streaming cache.
+                .setCacheWriteDataSinkFactory(null)
                 .setUpstreamDataSourceFactory(
                     OkHttpDataSource.Factory(
                         OkHttpClient.Builder()
@@ -246,6 +248,10 @@ constructor(
             )
             addListener(
                 object : DownloadManager.Listener {
+                    override fun onDownloadRemoved(downloadManager: DownloadManager, download: Download) {
+                        downloads.update { it - download.request.id }
+                    }
+
                     override fun onDownloadChanged(
                         downloadManager: DownloadManager,
                         download: Download,
@@ -298,7 +304,7 @@ constructor(
     suspend fun keepMixesOffline(tracks: List<com.lomu.app.models.MediaMetadata>) {
         val prefs = appContext.getSharedPreferences("lomu", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("keepMixesOffline", false) || connectivityManager.isActiveNetworkMetered) return
-        val wanted = tracks.distinctBy { it.id }.take(250)
+        val wanted = tracks.distinctBy { it.id }.take(100)
         val ids = wanted.map { it.id }.toSet()
         val mine = prefs.getStringSet("offlineMixIds", emptySet()).orEmpty()
         val have = downloads.value
@@ -306,6 +312,22 @@ constructor(
         downloadSongs(appContext, added.map { DownloadTarget(it.id, it.title) }, have)
         removeDownloads(appContext, (mine - ids - database.likedSongIds().first().toSet()).toList())
         prefs.edit().putStringSet("offlineMixIds", (mine intersect ids) + added.map { it.id }).apply()
+    }
+
+    /** Bytes the downloaded songs occupy on disk. */
+    fun downloadedBytes(): Long = downloadCache.cacheSpace
+
+    /** Bytes held by the streaming cache (songs heard but not downloaded). */
+    fun streamingCacheBytes(): Long = playerCache.cacheSpace
+
+    /** Frees the streaming cache; downloads are untouched. */
+    suspend fun clearStreamingCache() = kotlinx.coroutines.withContext(Dispatchers.IO) {
+        playerCache.keys.toList().forEach { key -> runCatching { playerCache.removeResource(key) } }
+    }
+
+    fun removeAllDownloads() {
+        DownloadService.sendRemoveAllDownloads(appContext, ExoDownloadService::class.java, false)
+        appContext.getSharedPreferences("lomu", Context.MODE_PRIVATE).edit().remove("offlineMixIds").apply()
     }
 
     fun getDownload(songId: String): Flow<Download?> = downloads.map { it[songId] }

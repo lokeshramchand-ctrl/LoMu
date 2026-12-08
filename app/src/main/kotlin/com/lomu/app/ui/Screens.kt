@@ -60,6 +60,9 @@ import kotlinx.coroutines.flow.map
 import androidx.room.withTransaction
 import com.lomu.app.models.toMediaMetadata
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import coil3.SingletonImageLoader
 
 @Composable
 internal fun likedSongs(): List<Song> {
@@ -674,6 +677,28 @@ fun SettingsScreen() {
                 androidx.compose.material3.Switch(UiPrefs.keepMixesOffline(ctx), { UiPrefs.setKeepMixesOffline(ctx, it) })
             }
         }
+        Group("Storage", footer = "Songs you have only streamed are kept briefly so they replay fast. Clearing them never touches your downloads.") {
+            val ctx = LocalContext.current
+            val dl = rememberDownloadSummary()
+            var cacheBytes by remember { mutableStateOf(0L) }
+            LaunchedEffect(dl.bytes) { cacheBytes = withContext(Dispatchers.IO) { downloadUtil(ctx).streamingCacheBytes() } }
+            Cell(Modifier.pressable(RoundedCornerShape(0.dp)) { nav.push(Screen.Downloads) }) {
+                IconTile(Ph.Download, Color(0xFF34C759))
+                Spacer(Modifier.width(14.dp))
+                Text("Downloads", style = LoType.body, color = lo.ink, modifier = Modifier.weight(1f))
+                Text(formatBytes(dl.bytes), style = LoType.sub, color = lo.grey)
+                Icon(Icons.Rounded.ChevronRight, null, tint = lo.grey.copy(alpha = 0.7f), modifier = Modifier.size(20.dp))
+            }
+            Hairline(16.dp)
+            ActionCell("Clear streaming cache (${formatBytes(cacheBytes)})", lo.red, enabled = cacheBytes > 0) {
+                scope.launch {
+                    downloadUtil(ctx).clearStreamingCache()
+                    SingletonImageLoader.get(ctx).diskCache?.clear()
+                    cacheBytes = withContext(Dispatchers.IO) { downloadUtil(ctx).streamingCacheBytes() }
+                    android.widget.Toast.makeText(ctx, "Cache cleared", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
         Group("Library") {
             Cell(Modifier.pressable(RoundedCornerShape(0.dp)) { nav.push(Screen.Import) }) {
                 IconTile(Ph.Download, Color(0xFF34C759))
@@ -702,6 +727,94 @@ fun MixScreen() {
             MediaRow(m.title, line, m.thumbnailUrl, trailing = formatTime(m.duration * 1000L), active = now == m.id, flat = true, modifier = Modifier.appear(i), menu = MenuTarget(m)) {
                 player?.playMediaItems(title, items, i)
             }
+        }
+    }
+}
+
+internal class DownloadSummary(val count: Int, val active: Int, val bytes: Long)
+
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+internal fun downloadUtil(ctx: Context) = (ctx.applicationContext as com.lomu.app.App).downloadUtilProvider.get()
+
+internal fun formatBytes(b: Long): String = when {
+    b >= 1L shl 30 -> "%.1f GB".format(b / (1024.0 * 1024 * 1024))
+    b >= 1L shl 20 -> "%d MB".format(b shr 20)
+    b >= 1L shl 10 -> "%d KB".format(b shr 10)
+    else -> "$b B"
+}
+
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+@Composable
+internal fun rememberDownloadSummary(): DownloadSummary {
+    val ctx = LocalContext.current
+    val util = remember { downloadUtil(ctx) }
+    val map by util.downloads.collectAsState()
+    var bytes by remember { mutableStateOf(0L) }
+    val done = map.values.count { it.state == androidx.media3.exoplayer.offline.Download.STATE_COMPLETED }
+    val active = map.values.count { it.state == androidx.media3.exoplayer.offline.Download.STATE_QUEUED || it.state == androidx.media3.exoplayer.offline.Download.STATE_DOWNLOADING }
+    LaunchedEffect(done) { bytes = withContext(Dispatchers.IO) { util.downloadedBytes() } }
+    return DownloadSummary(done, active, bytes)
+}
+
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+@Composable
+fun DownloadsScreen() {
+    val lo = LocalLo.current
+    val nav = LocalNav.current
+    val player = LocalPlayer.current
+    val ctx = LocalContext.current
+    val util = remember { downloadUtil(ctx) }
+    val map by util.downloads.collectAsState()
+    val flow = remember(player) { player?.database?.downloadedSongs(SongSortType.CREATE_DATE, true) ?: flowOf(emptyList()) }
+    val rows by flow.collectAsState(emptyList())
+    val songs = remember(rows, map) { rows.filter { map[it.song.id]?.state == androidx.media3.exoplayer.offline.Download.STATE_COMPLETED } }
+    val pending = remember(map) { map.values.filter { it.state != androidx.media3.exoplayer.offline.Download.STATE_COMPLETED && it.state != androidx.media3.exoplayer.offline.Download.STATE_REMOVING }.sortedBy { it.request.id } }
+    val summary = rememberDownloadSummary()
+    val items = songs.map { it.toMediaItem() }
+    val now = playingId()
+    var confirm by remember { mutableStateOf(false) }
+    var confirmAll by remember { mutableStateOf(false) }
+    fun title(d: androidx.media3.exoplayer.offline.Download) = String(d.request.data).ifBlank { d.request.id }
+    Detail(
+        songs.firstOrNull()?.song?.thumbnailUrl, "Downloads", "On this device", "${songs.size} ${if (songs.size == 1) "song" else "songs"}", formatBytes(summary.bytes),
+        actions = DetailActions(
+            { player?.playMediaItems("Downloads", items) }, { player?.playMediaItems("Downloads", items.shuffled()) },
+            Triple(Ph.Trash.vector, if (confirm) "Tap again to delete all downloads" else "Delete all downloads", {
+                if (songs.isEmpty() && pending.isEmpty()) return@Triple
+                if (!confirm) { confirm = true; android.widget.Toast.makeText(ctx, "Tap again to delete every download", android.widget.Toast.LENGTH_SHORT).show() }
+                else {
+                    confirm = false
+                    UiPrefs.setKeepMixesOffline(ctx, false)
+                    util.removeAllDownloads()
+                    android.widget.Toast.makeText(ctx, "Downloads deleted", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }),
+        ),
+    ) {
+        if (pending.isNotEmpty()) {
+            item { Text("In progress · ${pending.size}", style = LoType.section, color = lo.ink, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) }
+            items(pending, key = { "p" + it.request.id }) { d ->
+                val state = when (d.state) {
+                    androidx.media3.exoplayer.offline.Download.STATE_DOWNLOADING -> "Downloading ${d.percentDownloaded.coerceAtLeast(0f).toInt()}%"
+                    androidx.media3.exoplayer.offline.Download.STATE_FAILED -> "Failed · tap to retry"
+                    androidx.media3.exoplayer.offline.Download.STATE_STOPPED -> "Paused · tap to retry"
+                    else -> "Waiting"
+                }
+                val failed = d.state == androidx.media3.exoplayer.offline.Download.STATE_FAILED || d.state == androidx.media3.exoplayer.offline.Download.STATE_STOPPED
+                MediaRow(title(d), state, null, trailing = "Cancel", flat = true) {
+                    if (failed) com.lomu.app.playback.downloadSong(ctx, d.request.id, title(d), map)
+                    else com.lomu.app.playback.cancelDownloads(ctx, listOf(d.request.id), map)
+                }
+            }
+        }
+        if (songs.isEmpty() && pending.isEmpty()) item { EmptyState(Ph.Download, "No Downloads", "Turn on Keep mixes offline in Settings, or like a song with auto-download on.") }
+        itemsIndexed(songs, key = { _, s -> s.song.id }) { i, s ->
+            val size = map[s.song.id]?.bytesDownloaded ?: 0L
+            MediaRow(
+                s.song.title, (s.artists.joinToString { it.name } + if (size > 0) " · ${formatBytes(size)}" else ""), s.song.thumbnailUrl,
+                trailing = formatTime(s.song.duration * 1000L), active = now == s.song.id, flat = true,
+                menu = MenuTarget(s.toMediaMetadata(), "Delete download") { com.lomu.app.playback.removeDownloads(ctx, listOf(s.song.id)) },
+            ) { player?.playMediaItems("Downloads", items, i) }
         }
     }
 }

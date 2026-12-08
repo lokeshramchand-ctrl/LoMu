@@ -133,6 +133,7 @@ fun LoMuRoot(seenWelcome: Boolean, onWelcomeDone: () -> Unit) {
                     is Screen.LocalPlaylist -> LocalPlaylistScreen(screen.id)
                     Screen.Import -> ImportScreen()
                     Screen.Liked -> LikedScreen()
+                    Screen.Downloads -> DownloadsScreen()
                     Screen.Playlists -> PlaylistsScreen()
                     Screen.Albums -> SavedAlbumsScreen()
                     Screen.Artists -> SavedArtistsScreen()

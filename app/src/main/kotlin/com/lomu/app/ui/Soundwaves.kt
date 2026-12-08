@@ -236,6 +236,7 @@ fun LibraryScreen() {
     val artistsFlow = remember(player) { player?.database?.artistsBookmarkedByCreateDateAsc() ?: flowOf(emptyList()) }
     val artists = artistsFlow.collectAsState(emptyList()).value.filter { it.artist.isYouTubeArtist && !it.artist.isLocal }
     var filter by remember { mutableStateOf(0) }
+    val dl = rememberDownloadSummary()
 
     class Card(val title: String, val line: String, val thumb: String?, val round: Boolean = false, val go: () -> Unit)
     val liked = if (songs.isEmpty()) emptyList() else listOf(Card("Liked Songs", "${songs.size} tracks", songs.first().song.thumbnailUrl) { nav.push(Screen.Liked) })
@@ -246,7 +247,9 @@ fun LibraryScreen() {
     }
     val albumCards = albums.map { a -> Card(a.album.title, a.artists.joinToString { it.name }, a.album.thumbnailUrl) { nav.push(Screen.Album(a.album.id)) } }
     val artistCards = artists.map { a -> Card(a.artist.name, "Artist", a.artist.thumbnailUrl, round = true) { nav.push(Screen.Artist(a.artist.id)) } }
-    val shown = when (filter) { 1 -> lists; 2 -> albumCards; 3 -> artistCards; else -> liked + lists }
+    val downloadCard = if (dl.count == 0 && dl.active == 0) emptyList()
+    else listOf(Card("Downloads", buildString { append("${dl.count} ${if (dl.count == 1) "song" else "songs"} · ${formatBytes(dl.bytes)}"); if (dl.active > 0) append(" · ${dl.active} active") }, null) { nav.push(Screen.Downloads) })
+    val shown = when (filter) { 1 -> lists; 2 -> albumCards; 3 -> artistCards; 4 -> downloadCard; else -> downloadCard + liked + lists }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPad())) {
         item {
@@ -254,7 +257,7 @@ fun LibraryScreen() {
                 RoundBtn(Ph.Search.vector, "Search", { nav.tab(Screen.Search) })
             }
         }
-        item { Spacer(Modifier.height(14.dp)); Chips(listOf("All", "Playlists", "Albums", "Artists"), filter, { filter = it }); Spacer(Modifier.height(18.dp)) }
+        item { Spacer(Modifier.height(14.dp)); Chips(listOf("All", "Playlists", "Albums", "Artists", "Downloads"), filter, { filter = it }); Spacer(Modifier.height(18.dp)) }
         if (shown.isEmpty()) item {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 EmptyState(Ph.Library, if (filter == 0) "Nothing here yet" else "Nothing saved here", "Like songs from the player, make a playlist on the Create tab, or bring your library over from YouTube Music.")

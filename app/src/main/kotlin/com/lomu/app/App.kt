@@ -75,11 +75,11 @@ class App : Application(), SingletonImageLoader.Factory {
             .crossfade(true)
             .allowHardware(true)
             .bitmapConfig(Bitmap.Config.HARDWARE)
-            .memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.30).build() }
+            .memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.15).build() }
             .diskCache {
                 DiskCache.Builder()
                     .directory(filesDir.resolve("coil"))
-                    .maxSizeBytes(512L * 1024 * 1024)
+                    .maxSizeBytes(128L * 1024 * 1024)
                     .build()
             }
             .build()
