@@ -101,7 +101,7 @@ test('web and phone stay in sync, both directions', async ({ page, request, base
   await expect.poll(() => phone.web()!.position!, { timeout: 15_000 }).toBeGreaterThan(95);
 
   await phone.report(true);
-  await expect(page.getByText('Playing on Pixel E2E')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('Playing on Pixel E2E').first()).toBeVisible({ timeout: 10_000 });
   await expect(page.getByRole('button', { name: 'Play', exact: true }).first()).toBeHidden();
 
   for (let i = 0; i < ROUNDS; i++) {
@@ -109,11 +109,11 @@ test('web and phone stay in sync, both directions', async ({ page, request, base
     await page.getByRole('button', { name: i % 2 ? 'Play' : 'Pause', exact: true }).first().click();
     await expect.poll(() => phone.cmds.some((c) => c.type === 'toggle'), { timeout: 10_000 }).toBe(true);
     await phone.report(i % 2 === 1);
-    await expect(page.getByText('Playing on Pixel E2E')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText('Playing on Pixel E2E').first()).toBeVisible({ timeout: 10_000 });
   }
   await phone.report(false);
   await expect(page.getByRole('button', { name: 'Play', exact: true }).first()).toBeVisible();
-  await expect(page.getByText('Playing on Pixel E2E')).toBeVisible();
+  await expect(page.getByText('Playing on Pixel E2E').first()).toBeVisible();
 
   phone.cmds.length = 0;
   await page.getByRole('button', { name: 'Next', exact: true }).click();
@@ -124,7 +124,7 @@ test('web and phone stay in sync, both directions', async ({ page, request, base
   await page.getByRole('button', { name: /This device/ }).click();
   await expect.poll(() => phone.cmds.find((c) => c.type === 'handoff')?.to, { timeout: 10_000 }).toBe(webId);
   await phone.send(webId, { type: 'load', tracks: [{ kind: 'song', id: VIDEO, title: 'Handed Off', artists: [{ name: 'X' }] }], index: 0, position: 5, play: true });
-  await expect(page.getByText('Playing on Pixel E2E')).toBeHidden({ timeout: 10_000 });
+  await expect(page.getByText('Playing on Pixel E2E').first()).toBeHidden({ timeout: 10_000 });
   await expect(page.getByText('Handed Off').first()).toBeVisible({ timeout: 15_000 });
   await expect.poll(() => phone.web()?.playing, { timeout: 20_000 }).toBe(true);
 
@@ -132,7 +132,7 @@ test('web and phone stay in sync, both directions', async ({ page, request, base
   await page.getByRole('button', { name: 'Devices' }).first().click();
   await page.getByRole('button', { name: /Pixel E2E/ }).click();
   await expect.poll(() => phone.cmds.find((c) => c.type === 'load')?.tracks?.[0]?.id, { timeout: 10_000 }).toBe(VIDEO);
-  await expect(page.getByText('Playing on Pixel E2E')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('Playing on Pixel E2E').first()).toBeVisible({ timeout: 10_000 });
 
   phone.close();
 });
@@ -183,7 +183,7 @@ test('song menu: every entry works, and queue actions follow the steered device'
   await phone.connect();
   await expect.poll(() => phone.devices.length >= 2 && !!phone.web(), { timeout: 15_000 }).toBe(true);
   await phone.report(true);
-  await expect(page.getByText('Playing on Pixel E2E')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('Playing on Pixel E2E').first()).toBeVisible({ timeout: 10_000 });
   await open();
   await page.getByRole('menu').getByText('Play next').click();
   await expect.poll(() => phone.cmds.find((c) => c.type === 'enqueue' && c.next)?.tracks?.length, { timeout: 10_000 }).toBe(1);

@@ -11,7 +11,7 @@ async function signIn(page: Page, user: string, pw: string) {
   await page.getByLabel('Username', { exact: true }).fill(user);
   await page.getByLabel('Password', { exact: true }).fill(pw);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('button', { name: 'Sign in' })).toBeHidden({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: /^Sign(ing)? in/ })).toBeHidden({ timeout: 15_000 });
 }
 
 const signOut = async (page: Page) => {
