@@ -85,10 +85,6 @@ All settings are environment variables.
 | `LOMU_PROXY_HOPS` | `1` | Reverse proxies in front of the app, used by the sign-in rate limit |
 | `LOMU_REGION` | `IN` | YouTube catalogue region |
 | `LOMU_LAN_ADDRESS` | unset | Comma-separated private addresses of the server, advertised to signed-in clients as a way in from inside your network |
-| `KEYCLOAK_ISSUER` | unset | Realm URL, for example `https://sso.example.com/realms/home`. With `KEYCLOAK_CLIENT_ID` set, the web sign-in shows a Keycloak button. Register the redirect URI `https://<your-host>/api/auth/keycloak/callback` on the client. People signing in this way get a guest account (counts toward `LOMU_MAX_USERS`) and only after the owner account exists |
-| `KEYCLOAK_CLIENT_ID` | unset | Client ID of the Keycloak client (standard flow with PKCE) |
-| `KEYCLOAK_CLIENT_SECRET` | unset | Only for a confidential client; leave unset for a public one |
-| `KEYCLOAK_LABEL` | `Keycloak` | Text on the sign-in button |
 | `LOMU_AUDIO_CACHE_MB` | `2048` | Size of the on-disk audio cache (desktop app) |
 
 ## Android app

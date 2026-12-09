@@ -8,7 +8,6 @@ type AuthState = {
   needsCode: boolean;
   admin: boolean;
   local: boolean;
-  keycloak: string | null;
   error: string | null;
   sync: 'off' | 'syncing' | 'live' | 'error';
   lastSync: number | null;
@@ -36,15 +35,14 @@ export const useAuth = create<AuthState>((set, get) => ({
   needsCode: false,
   admin: false,
   local: false,
-  keycloak: null,
   error: null,
   sync: 'off',
   lastSync: null,
   async refresh() {
     try {
       const r = await fetch('/api/auth/status', { cache: 'no-store' });
-      const s = (await r.json()) as { setup: boolean; user: string | null; role?: 'admin' | 'user' | null; needsCode?: boolean; local?: boolean; keycloak?: string | null };
-      set({ local: !!s.local, keycloak: s.keycloak ?? null, admin: s.role === 'admin' });
+      const s = (await r.json()) as { setup: boolean; user: string | null; role?: 'admin' | 'user' | null; needsCode?: boolean; local?: boolean };
+      set({ local: !!s.local, admin: s.role === 'admin' });
       if (!s.setup) return set({ status: 'setup', user: null, needsCode: !!s.needsCode });
       if (s.user) {
         if (!s.local && adoptAccount(s.user)) return location.reload();
