@@ -14,7 +14,9 @@ function files(dir: string): string[] {
 function resolve(from: string, spec: string): string | null {
   const base = spec.startsWith('@/') ? path.join(SRC, spec.slice(2)) : spec.startsWith('.') ? path.resolve(path.dirname(from), spec) : null;
   if (!base) return null;
-  for (const c of [base + '.ts', base + '.tsx', path.join(base, 'index.ts'), path.join(base, 'index.tsx')]) if (fs.existsSync(c)) return c;
+  // Modules the evaluation script runs under node import each other with an explicit .ts extension.
+  const exact = /\.tsx?$/.test(base) ? [base] : [];
+  for (const c of [...exact, base + '.ts', base + '.tsx', path.join(base, 'index.ts'), path.join(base, 'index.tsx')]) if (fs.existsSync(c) && fs.statSync(c).isFile()) return c;
   return null;
 }
 
@@ -31,6 +33,7 @@ const top = (f: string) => rel(f).split('/')[0];
 describe('architecture', () => {
   it('sees the import graph', () => {
     expect([...graph.values()].flat().length).toBeGreaterThan(100);
+    expect(graph.get(path.join(SRC, 'server/recs-core.ts'))).toContain(path.join(SRC, 'server/recs-signals.ts'));
   });
 
   it('has no import cycles', () => {

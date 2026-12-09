@@ -57,6 +57,9 @@ function write(uid: number, docs: Doc[], remote: boolean): { before: number; seq
       const json = doc.deleted || doc.value == null ? null : JSON.stringify(doc.value);
       if (json && json.length > 200_000) continue;
       const del = doc.deleted || json === null ? 1 : 0;
+      // A play is recorded once, by the device that heard it. A client re-sending one it downloaded (the Android app
+      // does, under the same key and time) must not replace the copy that says where the play came from.
+      if (cur && doc.kind === 'play' && !cur.deleted && !del && cur.updated === updated) continue;
       if (cur && cur.updated === updated && cur.value === json && cur.deleted === del) continue;
       if (!cur) {
         if (room <= 0) continue;

@@ -95,7 +95,7 @@ function Explore() {
         <Tile span={12} flush title="Trending" sub={`${plural(trending.length, 'song')}`} label="Trending">
           <div className="cols list">
             {trending.map((t, i) => (
-              <TrackRow key={t.id} track={t} index={i} list={trending} showIndex />
+              <TrackRow key={t.id} track={t} index={i} list={trending} showIndex source="explore:trending" />
             ))}
           </div>
         </Tile>

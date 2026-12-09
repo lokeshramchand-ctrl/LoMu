@@ -6,6 +6,7 @@ import { api } from '@/lib/api';
 import { artistNames } from '@/lib/format';
 import { useLibrary } from './library';
 import { warm } from '@/lib/warm';
+import { playSource, type PlaySource } from '@/lib/playsource';
 
 export type Repeat = 'off' | 'all' | 'one';
 type Panel = 'lyrics' | 'queue' | null;
@@ -94,11 +95,13 @@ export const usePlayer = create<PlayerState>()(
           queue = [first, ...shuffled(tracks.filter((_, i) => i !== index))];
           index = 0;
         }
+        engine.chose();
         set({ queue, index, original: doShuffle ? tracks : null, shuffle: doShuffle, source: opts?.source ?? null, error: null });
         engine.load(queue[index], true);
       },
       playRadio: (t) => {
         if (remoteRoute.radio?.(t)) return;
+        engine.chose();
         set({ queue: [t], index: 0, original: null, shuffle: false, source: `radio:${t.id}`, error: null });
         engine.load(t, true);
         engine.extendWithRadio(t, true);
@@ -220,7 +223,7 @@ export const usePlayer = create<PlayerState>()(
 
 export const currentTrack = (s: Pick<PlayerState, 'queue' | 'index'>) => s.queue[s.index];
 
-type Session = { track: Track; startedAt: number; listenedMs: number; lastTick: number; logged: boolean };
+type Session = { track: Track; startedAt: number; listenedMs: number; lastTick: number; logged: boolean; src: PlaySource };
 
 const engine = (() => {
   let audio: HTMLAudioElement | null = null;
@@ -229,6 +232,11 @@ const engine = (() => {
   let loadedId: string | null = null;
   let triedAac = false;
   let extending = false;
+  // Songs autoplay appended after the listener's own queue ran out: the radio picked them, not the listener. Cleared
+  // when the listener starts a new queue, so a song autoplay once added counts as chosen when they pick it themselves.
+  const autoIds = new Set<string>();
+  const device = () => (typeof window !== 'undefined' && 'lomuDesktop' in window ? 'desktop' : 'web');
+  const sourceFor = (t: Track): PlaySource => playSource(S().source, t, autoIds.has(t.id));
 
   const S = () => usePlayer.getState();
   const set = (p: Partial<PlayerState>) => usePlayer.setState(p);
@@ -297,6 +305,8 @@ const engine = (() => {
         playedMs: Math.round(session.listenedMs),
         completed: done,
         skipped: !done && session.listenedMs < 30_000,
+        src: session.src,
+        dev: device(),
       });
     }
     session.logged = true;
@@ -308,7 +318,7 @@ const engine = (() => {
     finish(false);
     triedAac = false;
     loadedId = t.id;
-    session = { track: t, startedAt: Date.now(), listenedMs: 0, lastTick: performance.now(), logged: false };
+    session = { track: t, startedAt: Date.now(), listenedMs: 0, lastTick: performance.now(), logged: false, src: sourceFor(t) };
     set({ position: at, duration: t.duration ?? 0, buffering: autoplay, error: null });
     a.src = streamUrl(t.id);
     if (at) a.currentTime = at;
@@ -332,6 +342,7 @@ const engine = (() => {
       const recent = new Set(useLibrary.getState().history.slice(0, 40).map((p) => p.track.id));
       const fresh = radio.filter((t) => !ids.has(t.id) && !t.video);
       const preferred = [...fresh.filter((t) => !recent.has(t.id)), ...fresh.filter((t) => recent.has(t.id))].slice(0, 25);
+      preferred.forEach((t) => autoIds.add(t.id));
       if (preferred.length) usePlayer.setState({ queue: [...S().queue, ...preferred] });
     } catch {
     } finally {
@@ -394,6 +405,7 @@ const engine = (() => {
 
   return {
     load,
+    chose: () => autoIds.clear(),
     toggle,
     seek,
     extendWithRadio,

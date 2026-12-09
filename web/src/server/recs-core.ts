@@ -1,6 +1,8 @@
-import type { ExploreData, Shelf, Track } from '@/lib/types';
+import type { Shelf, Track, RecVia } from '@/lib/types';
+import { signalModel, type SignalModel } from './recs-signals.ts';
 
-export type PlayDoc = { track: Track; at: number; playedMs: number; completed: boolean; skipped: boolean };
+// src, dev and origin are optional: plays recorded before they existed have none, and score as before.
+export type PlayDoc = { track: Track; at: number; playedMs: number; completed: boolean; skipped: boolean; src?: string; dev?: string; origin?: string };
 export type LikeDoc = { track: Track; at: number };
 
 export type Affinity = {
@@ -17,6 +19,8 @@ export type Affinity = {
   positives: Track[];
   rewind: { track: Track; plays: number; last: number }[];
   blocked: Set<string>;
+  lastPlayed: Map<string, number>;
+  signals: SignalModel;
 };
 
 const DAY = 86_400_000;
@@ -29,7 +33,12 @@ export type Tuning = { shortDays: number; midDays: number; longDays: number; mid
 
 export const TUNING: Tuning = { shortDays: 14, midDays: 150, longDays: 700, midWeight: 0.25, longWeight: 0.1, skipPenalty: 1.2, likeWeight: 3, likeDays: 90, artistShare: 0.5 };
 
-export function affinity(plays: PlayDoc[], likes: LikeDoc[], now: number, blocked: Set<string> = new Set(), tune: Tuning = TUNING): Affinity {
+// Weighted skips in the last three weeks at or above this keep a song out of recommendations. One skip inside the
+// listener's own album or library never reaches it (see recs-signals); one skip of a recommendation does, unless this
+// listener skips so many recommendations that one more says little. Plays without a source count 1, as before.
+const SKIP_BAN = 0.75;
+
+export function affinity(plays: PlayDoc[], likes: LikeDoc[], now: number, blocked: Set<string> = new Set(), tune: Tuning = TUNING, model: SignalModel = signalModel(plays, now)): Affinity {
   const trackScore = new Map<string, number>();
   const artistScore = new Map<string, number>();
   const byId = new Map<string, Track>();
@@ -48,17 +57,18 @@ export function affinity(plays: PlayDoc[], likes: LikeDoc[], now: number, blocke
   for (const p of plays) {
     const age = now - p.at;
     const d = decay(age, tune.shortDays);
+    const w = model.weight(p);
     lastPlayed.set(p.track.id, Math.max(lastPlayed.get(p.track.id) ?? 0, p.at));
     if (p.completed) {
-      add(p.track, d + tune.midWeight * decay(age, tune.midDays) + tune.longWeight * decay(age, tune.longDays));
+      add(p.track, w.finish * (d + tune.midWeight * decay(age, tune.midDays) + tune.longWeight * decay(age, tune.longDays)));
       completions.set(p.track.id, (completions.get(p.track.id) ?? 0) + 1);
       if (age < 30 * DAY) monthPlays.set(p.track.id, (monthPlays.get(p.track.id) ?? 0) + 1);
     } else if (p.skipped) {
-      add(p.track, -tune.skipPenalty * d);
-      if (age < 21 * DAY) recentSkips.set(p.track.id, (recentSkips.get(p.track.id) ?? 0) + 1);
+      add(p.track, -tune.skipPenalty * w.skip * d);
+      if (age < 21 * DAY) recentSkips.set(p.track.id, (recentSkips.get(p.track.id) ?? 0) + w.skip);
     } else {
       const dur = (p.track.duration ?? 0) * 1000;
-      add(p.track, (dur > 0 ? Math.min(0.7, Math.max(0.1, (p.playedMs / dur) * 0.8)) : 0.3) * d);
+      add(p.track, w.finish * (dur > 0 ? Math.min(0.7, Math.max(0.1, (p.playedMs / dur) * 0.8)) : 0.3) * d);
     }
   }
   for (const l of likes) add(l.track, tune.likeWeight * decay(now - l.at, tune.likeDays));
@@ -109,17 +119,20 @@ export function affinity(plays: PlayDoc[], likes: LikeDoc[], now: number, blocke
     topTracks,
     onRepeat,
     heavilyPlayed: new Set([...completions].filter(([, n]) => n >= 3).map(([id]) => id)),
-    skipped: new Set([...recentSkips].filter(([id, n]) => n >= 1 && !likedIds.has(id)).map(([id]) => id)),
+    skipped: new Set([...recentSkips].filter(([id, n]) => n >= SKIP_BAN && !likedIds.has(id)).map(([id]) => id)),
     knownArtists: new Set([...artistScore].filter(([, s]) => s > 0).map(([a]) => a)),
     playCount: plays.length,
     completedPlays: [...completions.values()].reduce((a, b) => a + b, 0),
     positives: ranked.slice(0, 5000).map(([id]) => byId.get(id)!),
     rewind,
     blocked,
+    lastPlayed,
+    signals: model,
   };
 }
 
-export function rankCandidates(seeds: Track[], cands: Map<string, Track[]>, aff: Affinity): Track[] {
+// adjust: an extra factor per candidate, such as the discount for a song shown in many mixes and never played.
+export function rankCandidates(seeds: Track[], cands: Map<string, Track[]>, aff: Affinity, adjust?: (t: Track) => number): Track[] {
   const score = new Map<string, number>();
   const byId = new Map<string, Track>();
   const seedIds = new Set(seeds.map((s) => s.id));
@@ -135,7 +148,7 @@ export function rankCandidates(seeds: Track[], cands: Map<string, Track[]>, aff:
   for (const [id, s] of score) {
     const t = byId.get(id)!;
     const artistBoost = Math.min(1, Math.max(0, ...t.artists.map((a) => aff.artistScore.get(a.name.toLowerCase()) ?? 0)) / 5);
-    score.set(id, s * (1 + 0.3 * artistBoost));
+    score.set(id, s * (1 + 0.3 * artistBoost) * (adjust ? adjust(t) : 1));
   }
   return [...score.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => byId.get(id)!);
 }
@@ -171,27 +184,39 @@ export function seeded(seed: string): () => number {
   };
 }
 
-function pickWeighted<T>(list: T[], n: number, rnd: () => number): T[] {
+// A random draw that still favours the top of the list: the higher a song ranks, the likelier it is picked.
+export function pickWeighted<T>(list: T[], n: number, rnd: () => number): T[] {
   const pool = list.map((t, i) => ({ t, k: Math.pow(rnd(), 1 / (1 + 1.5 / (1 + i * 0.15))) }));
   return pool.sort((a, b) => b.k - a.k).slice(0, n).map((x) => x.t);
 }
 
-export type MixScope = {
+// Moves songs the adjust factor marks down (shown often, never played) later in a list that is otherwise kept in order.
+const reorder = (list: Track[], adjust?: (t: Track) => number) =>
+  adjust ? list.map((t, i) => ({ t, k: adjust(t) / (1 + i * 0.15) })).sort((a, b) => b.k - a.k).map((x) => x.t) : list;
+
+// The share of a mix given to your favourites, to new songs by artists you know, and to artists new to you.
+export type Shares = { familiar: number; deep: number; discovery: number };
+export const DEFAULT_SHARES: Shares = { familiar: 0.4, deep: 0.4, discovery: 0.2 };
+export type MixOptions = { shares?: Shares; adjust?: (t: Track) => number };
+
+export type MixScope = MixOptions & {
   salt?: string;
   familiar?: Track[];
   known?: Set<string>;
   exclude?: Set<string>;
 };
 
+const BUCKETS = ['familiar', 'deep', 'discovery'] as const;
+
 export function dailyMix(aff: Affinity, ranked: Track[], day: string, size = 40, scope: MixScope = {}): Track[] {
   const rnd = seeded('mix:' + day + (scope.salt ?? ''));
+  const shares = scope.shares ?? DEFAULT_SHARES;
   const ex = scope.exclude;
   const bad = (t: Track) => aff.skipped.has(t.id) || !!ex?.has(t.id) || blockedTrack(aff, t);
   const knownSet = scope.known ?? aff.knownArtists;
-  const familiar = pickWeighted((scope.familiar ?? aff.favorites).filter((t) => !bad(t)), Math.round(size * 0.4), rnd);
+  const isKnown = (t: Track) => t.artists.some((a) => knownSet.has(a.name.toLowerCase()));
+  const familiar = pickWeighted(reorder((scope.familiar ?? aff.favorites).filter((t) => !bad(t)), scope.adjust), Math.round(size * shares.familiar), rnd);
   const fresh = ranked.filter((t) => !bad(t));
-  const known = fresh.filter((t) => t.artists.some((a) => knownSet.has(a.name.toLowerCase())));
-  const unknown = fresh.filter((t) => t.artists.every((a) => !knownSet.has(a.name.toLowerCase())));
   const used = new Set(familiar.map((t) => t.id));
   const take = (src: Track[], n: number) => {
     const out: Track[] = [];
@@ -202,21 +227,27 @@ export function dailyMix(aff: Affinity, ranked: Track[], day: string, size = 40,
     }
     return out;
   };
-  const known2 = take(known, Math.round(size * 0.4));
-  const disc = take(unknown, Math.round(size * 0.2));
+  const deep = take(fresh.filter(isKnown), Math.round(size * shares.deep));
+  const disc = take(fresh.filter((t) => !isKnown(t)), Math.round(size * shares.discovery));
   const spill = take(fresh, size);
 
-  const q = { F: [...familiar], K: [...known2], D: [...disc], S: spill };
-  const rhythm: ('F' | 'K' | 'D')[] = ['F', 'K', 'F', 'K', 'D'];
+  // Smooth weighted round-robin: each bucket earns its share of a slot per step and the richest one plays next, so the
+  // default 40/40/20 comes out as F K D F K F K D... and other shares interleave just as evenly. No artist plays twice in a row.
+  const q: Record<(typeof BUCKETS)[number] | 'spill', Track[]> = { familiar, deep, discovery: disc, spill };
+  const credit = { familiar: 0, deep: 0, discovery: 0 };
   const out: Track[] = [];
   const lead = (t: Track) => name(t);
-  const total = familiar.length + known2.length + disc.length + spill.length;
+  const total = familiar.length + deep.length + disc.length + spill.length;
   for (let i = 0; out.length < size && out.length < total && i < size * 4; i++) {
-    const order = [rhythm[i % rhythm.length], 'F', 'K', 'D', 'S'] as ('F' | 'K' | 'D' | 'S')[];
-    for (const k of order) {
+    for (const b of BUCKETS) credit[b] += shares[b];
+    const order = [...BUCKETS].sort((a, b) => credit[b] - credit[a]);
+    for (const k of [...order, 'spill'] as const) {
       const idx = q[k].findIndex((t) => !out.length || lead(t) !== lead(out[out.length - 1]));
       if (idx < 0) continue;
-      out.push(q[k].splice(idx, 1)[0]);
+      const t = q[k].splice(idx, 1)[0];
+      const via: RecVia = k === 'spill' ? (isKnown(t) ? 'deep' : 'discovery') : k;
+      if (k !== 'spill') credit[k] -= 1;
+      out.push({ ...t, via });
       break;
     }
   }
@@ -254,7 +285,7 @@ export function clusterSeeds(seeds: Track[], cands: Map<string, Track[]>, k = 5)
 
 export type ThemedMix = { title: string; subtitle: string; items: Track[] };
 
-function mixName(group: Track[], aff: Affinity): string {
+export function mixName(group: Track[], aff: Affinity): string {
   const score = new Map<string, { n: string; s: number }>();
   for (const t of group) {
     const a = t.artists[0]?.name;
@@ -267,7 +298,7 @@ function mixName(group: Track[], aff: Affinity): string {
   return top.length ? top.join(', ') + ' and more' : 'Your taste';
 }
 
-export function dailyMixes(aff: Affinity, cands: Map<string, Track[]>, day: string, count = 5, size = 40): ThemedMix[] {
+export function dailyMixes(aff: Affinity, cands: Map<string, Track[]>, day: string, count = 5, size = 40, opts: MixOptions = {}): ThemedMix[] {
   const seeds = aff.topTracks.slice(0, 20);
   const weight = (g: Track[]) => g.reduce((n, t) => n + (aff.trackScore.get(t.id) ?? 0), 0);
   const withRadio = seeds.filter((t) => (cands.get(t.id)?.length ?? 0) > 0);
@@ -282,7 +313,7 @@ export function dailyMixes(aff: Affinity, cands: Map<string, Track[]>, day: stri
   }
   groups.sort((a, b) => weight(b) - weight(a));
 
-  const globalRanked = rankCandidates(seeds, cands, aff);
+  const globalRanked = rankCandidates(seeds, cands, aff, opts.adjust);
   const pool = new Set([...globalRanked.map((t) => t.id), ...aff.favorites.map((t) => t.id)]).size;
   const each = Math.max(12, Math.min(size, Math.floor(pool / Math.max(1, groups.length))));
   const taken = new Set<string>();
@@ -294,67 +325,15 @@ export function dailyMixes(aff: Affinity, cands: Map<string, Track[]>, day: stri
     for (const s of g) for (const t of cands.get(s.id) ?? []) for (const a of t.artists) seen.set(a.name.toLowerCase(), (seen.get(a.name.toLowerCase()) ?? 0) + 1);
     for (const [a, n] of seen) if (n >= 2 && aff.knownArtists.has(a)) artists.add(a);
     const familiar = aff.favorites.filter((t) => t.artists.some((a) => artists.has(a.name.toLowerCase())));
-    const own = rankCandidates(g, cands, aff);
+    const own = rankCandidates(g, cands, aff, opts.adjust);
     const ownIds = new Set(own.map((t) => t.id));
     const ranked = [...own, ...globalRanked.filter((t) => !ownIds.has(t.id))];
-    const items = dailyMix(aff, ranked, day, each, { salt: `#${i}`, familiar, known: artists, exclude: taken }).map((t) => ({ ...t, why: explain(t, aff, cands, g) }));
+    const items = dailyMix(aff, ranked, day, each, { ...opts, salt: `#${i}`, familiar, known: artists, exclude: taken }).map((t) => ({ ...t, why: explain(t, aff, cands, g) }));
     if (items.length < 8) return;
     items.forEach((t) => taken.add(t.id));
     out.push({ title: '', subtitle: mixName(g, aff), items });
   });
   return out.map((m, i) => ({ ...m, title: `Daily Mix ${i + 1}` }));
-}
-
-export type SlotId = 'morning' | 'afternoon' | 'evening' | 'night';
-export type Slot = { id: SlotId; title: string; from: number; to: number };
-export const SLOTS: Slot[] = [
-  { id: 'morning', title: 'Morning Mix', from: 5, to: 11 },
-  { id: 'afternoon', title: 'Afternoon Mix', from: 11, to: 17 },
-  { id: 'evening', title: 'Evening Mix', from: 17, to: 22 },
-  { id: 'night', title: 'Late Night Mix', from: 22, to: 5 },
-];
-
-export const slotOf = (hour: number): Slot => SLOTS.find((s) => (s.from < s.to ? hour >= s.from && hour < s.to : hour >= s.from || hour < s.to)) ?? SLOTS[3];
-
-export const hourOf = (at: number, tzOffsetMin?: number) => (tzOffsetMin === undefined ? new Date(at).getHours() : new Date(at - tzOffsetMin * 60_000).getUTCHours());
-
-const MIN_SLOT_PLAYS = 25;
-const SLOT_PHRASE: Record<SlotId, string> = { morning: 'in the morning', afternoon: 'in the afternoon', evening: 'in the evening', night: 'late at night' };
-
-export function slotAffinities(plays: PlayDoc[], now: number, tzOffsetMin?: number, blocked: Set<string> = new Set()): { slot: Slot; aff: Affinity }[] {
-  const by = new Map<SlotId, PlayDoc[]>();
-  for (const p of plays) {
-    const id = slotOf(hourOf(p.at, tzOffsetMin)).id;
-    by.set(id, [...(by.get(id) ?? []), p]);
-  }
-  return SLOTS.filter((s) => (by.get(s.id) ?? []).filter((p) => !p.skipped).length >= MIN_SLOT_PLAYS).map((slot) => ({ slot, aff: affinity(by.get(slot.id)!, [], now, blocked) }));
-}
-
-export function timeMixes(aff: Affinity, slots: { slot: Slot; aff: Affinity }[], cands: Map<string, Track[]>, day: string, size = 30): (ThemedMix & { slot: SlotId })[] {
-  const out: (ThemedMix & { slot: SlotId })[] = [];
-  for (const { slot, aff: sa } of slots) {
-    const seeds = sa.topTracks.slice(0, 4);
-    const lift = (t: Track) => {
-      const mine = sa.trackScore.get(t.id) ?? 0;
-      const all = aff.trackScore.get(t.id) ?? 0;
-      return mine * (0.4 + (all > 0 ? Math.min(1, mine / all) : 1));
-    };
-    const familiar = [...sa.favorites].sort((a, b) => lift(b) - lift(a));
-    const ranked = rankCandidates(seeds, cands, sa);
-    const items = dailyMix(sa, ranked, day, size, { salt: 't:' + slot.id, familiar, known: sa.knownArtists, exclude: aff.skipped }).map((t) => ({
-      ...t,
-      why: (sa.trackScore.get(t.id) ?? 0) > 0 ? `You play this ${SLOT_PHRASE[slot.id]}` : explain(t, aff, cands, seeds),
-    }));
-    if (items.length >= 10) out.push({ title: slot.title, subtitle: mixName(familiar.slice(0, 12), sa), items, slot: slot.id });
-  }
-  return out;
-}
-
-export function orderByNow<T extends { title: string; subtitle?: string }>(mixes: (T & { slot: SlotId })[], hour: number): T[] {
-  const now = slotOf(hour).id;
-  return [...mixes]
-    .sort((a, b) => Number(b.slot === now) - Number(a.slot === now))
-    .map(({ slot, ...m }) => ({ ...(m as unknown as T), subtitle: slot === now ? `Right now · ${m.subtitle ?? ''}`.replace(/ · $/, '') : m.subtitle }));
 }
 
 export const weekKey = (now: number) => {
@@ -363,17 +342,51 @@ export const weekKey = (now: number) => {
   return dayKey(d.getTime());
 };
 
-export function discoverWeekly(aff: Affinity, cands: Map<string, Track[]>, week: string, size = 30): Track[] {
-  const seeds = aff.topTracks.slice(0, 20);
-  const fresh = rankCandidates(seeds, cands, aff).filter(
-    (t) => t.artists.length > 0 && t.artists.every((a) => !aff.artistScore.has(a.name.toLowerCase())) && !aff.skipped.has(t.id),
-  );
-  let pool = diversify(fresh, 1);
-  if (pool.length < size) pool = diversify(fresh, 2);
-  const picked = pickWeighted(pool, size, seeded('dw:' + week)).map((t) => ({ ...t, why: explain(t, aff, cands, seeds, true) }));
-  return picked.length >= 12 ? picked : [];
+// Splits total slots in proportion to weights, handing the leftovers to the largest remainders.
+export function apportion(weights: number[], total: number): number[] {
+  const sum = weights.reduce((a, b) => a + Math.max(0, b), 0);
+  if (!sum) return weights.map((_, i) => (i === 0 ? total : 0));
+  const exact = weights.map((w) => (Math.max(0, w) / sum) * total);
+  const out = exact.map(Math.floor);
+  let left = total - out.reduce((a, b) => a + b, 0);
+  for (const i of exact.map((x, i) => i).sort((a, b) => exact[b] - out[b] - (exact[a] - out[a]))) {
+    if (left-- <= 0) break;
+    out[i]++;
+  }
+  return out;
 }
 
+// Calibrated (Steck, RecSys 2018): the seeds are clustered into taste areas and each area gets a share of the slots
+// matching its share of your listening, so the area you play most does not crowd the others out. Within an area,
+// songs are drawn by rank with this week's seed, one per artist, new artists only.
+export function discoverWeekly(aff: Affinity, cands: Map<string, Track[]>, week: string, size = 30, opts: MixOptions = {}): Track[] {
+  const seeds = aff.topTracks.slice(0, 20);
+  const withRadio = seeds.filter((s) => (cands.get(s.id)?.length ?? 0) > 0);
+  if (!withRadio.length) return [];
+  const isNew = (t: Track) => t.artists.length > 0 && t.artists.every((a) => !aff.artistScore.has(a.name.toLowerCase())) && !aff.skipped.has(t.id);
+  const groups = clusterSeeds(withRadio, cands, Math.min(4, withRadio.length));
+  const rnd = seeded('dw:' + week);
+  const lists = groups.map((g) => pickWeighted(rankCandidates(g, cands, aff, opts.adjust).filter(isNew), Infinity, rnd));
+  const quota = apportion(groups.map((g) => g.reduce((n, t) => n + Math.max(0, aff.trackScore.get(t.id) ?? 0), 0)), size);
+  const picks: Track[][] = groups.map(() => []);
+  const ids = new Set<string>();
+  const perArtist = new Map<string, number>();
+  const fill = (gi: number, want: number, cap: number) => {
+    for (const t of lists[gi]) {
+      if (picks[gi].length >= want || ids.size >= size) return;
+      if (ids.has(t.id) || (perArtist.get(name(t)) ?? 0) >= cap) continue;
+      ids.add(t.id);
+      perArtist.set(name(t), (perArtist.get(name(t)) ?? 0) + 1);
+      picks[gi].push(t);
+    }
+  };
+  groups.forEach((_, gi) => fill(gi, quota[gi], 1));
+  for (const cap of [1, 2]) groups.forEach((_, gi) => fill(gi, size, cap));
+  const out: Track[] = [];
+  for (let r = 0; out.length < ids.size; r++) for (const p of picks) if (p[r]) out.push(p[r]);
+  const picked = out.map((t) => ({ ...t, via: 'discovery' as const, why: explain(t, aff, cands, seeds, true) }));
+  return picked.length >= 12 ? picked : [];
+}
 
 export function explain(t: Track, aff: Affinity, cands: Map<string, Track[]>, seeds: Track[], fresh = false): string {
   const artist = t.artists[0]?.name;
@@ -385,61 +398,6 @@ export function explain(t: Track, aff: Affinity, cands: Map<string, Track[]>, se
   return via ? `Because you play ${via.title}` : 'Matches your taste';
 }
 
-export type Mood = { id: string; title: string; subtitle: string; re: RegExp };
-export const MOODS: Mood[] = [
-  { id: 'slowed', title: 'Slowed & Reverb', subtitle: 'Slowed, reverb and lo-fi', re: /slowed|reverb|lo-?fi|sped up|nightcore|8d audio/i },
-  { id: 'acoustic', title: 'Unplugged & Acoustic', subtitle: 'Stripped back, unplugged and covers', re: /unplugged|acoustic|stripped|reprise|coke studio|\bcover\b|session/i },
-  { id: 'instrumental', title: 'Instrumentals & Themes', subtitle: 'Themes, BGM and instrumentals', re: /instrumental|\bbgm\b|\btheme\b|background score|\bost\b|piano version/i },
-];
-
-export type MoodPlan = { mood: Mood; seeds: Track[]; familiar: Track[] };
-
-export function moodPlan(aff: Affinity): MoodPlan[] {
-  return MOODS.map((mood) => {
-    const familiar = aff.positives.filter((t) => mood.re.test(t.title));
-    return { mood, seeds: familiar.slice(0, 3), familiar };
-  }).filter((m) => m.familiar.length >= 8);
-}
-
-export function moodMixes(aff: Affinity, plan: MoodPlan[], cands: Map<string, Track[]>, day: string, size = 30): ThemedMix[] {
-  const out: ThemedMix[] = [];
-  for (const { mood, seeds, familiar } of plan) {
-    const all = rankCandidates(seeds, cands, aff);
-    const matching = all.filter((t) => mood.re.test(t.title));
-    const ranked = matching.length >= 8 ? matching : all;
-    const items = dailyMix(aff, ranked, day, size, { salt: 'm:' + mood.id, familiar, known: aff.knownArtists }).map((t) => ({
-      ...t,
-      why: mood.re.test(t.title) && (aff.trackScore.get(t.id) ?? 0) > 0 ? `From your ${mood.title.toLowerCase()} listening` : explain(t, aff, cands, seeds),
-    }));
-    if (items.length >= 10) out.push({ title: mood.title, subtitle: mood.subtitle, items });
-  }
-  return out;
-}
-
-const MONTH3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-export function repeatRewind(aff: Affinity, week: string, size = 40): Track[] {
-  if (aff.rewind.length < 10) return [];
-  const rnd = seeded('rw:' + week);
-  const byTrack = new Map(aff.rewind.map((r) => [r.track.id, r]));
-  const pool = diversify(aff.rewind.map((r) => r.track), 2);
-  return pickWeighted(pool, size, rnd).map((t) => {
-    const r = byTrack.get(t.id)!;
-    const d = new Date(r.last);
-    return { ...t, why: `You played this ${r.plays} times, last in ${MONTH3[d.getMonth()]} ${d.getFullYear()}` };
-  });
-}
-
-export const COLD_PLAYS = 25;
-
-export function coldShelves(ex: ExploreData, aff: { blocked: Set<string> }, size = 20): Shelf[] {
-  const out: Shelf[] = [];
-  const trending = ex.trending.filter((t) => !blockedTrack(aff, t)).slice(0, size);
-  if (trending.length) out.push({ title: 'Trending now', subtitle: 'To get you started while LoMu learns your taste', items: trending });
-  if (ex.newReleases.length) out.push({ title: 'New releases', items: ex.newReleases.slice(0, size) });
-  for (const shelf of ex.shelves.slice(0, 2)) {
-    const items = shelf.items.filter((i) => i.kind !== 'song' || !blockedTrack(aff, i)).slice(0, size);
-    if (items.length >= 3) out.push({ title: shelf.title, subtitle: shelf.subtitle, items });
-  }
-  return out;
-}
+// Shelves keep only songs not by a blocked artist.
+export const withoutBlocked = (shelves: Shelf[], aff: { blocked: Set<string> }): Shelf[] =>
+  shelves.map((s) => ({ ...s, items: s.items.filter((i) => i.kind !== 'song' || !blockedTrack(aff, i)) }));

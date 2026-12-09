@@ -79,7 +79,7 @@ section('every protected route refuses anonymous callers');
 const protectedRoutes = [
   ['GET', '/api/sync'], ['POST', '/api/sync'], ['GET', '/api/sync/events'],
   ['GET', '/api/connect/devices'], ['POST', '/api/connect/state'], ['POST', '/api/connect/command'], ['GET', '/api/connect/events?id=abcdefgh1234'],
-  ['GET', '/api/recs'], ['GET', '/api/recs/next?seed=x'], ['GET', '/api/home'], ['GET', '/api/explore'], ['GET', '/api/search?q=a'],
+  ['GET', '/api/recs'], ['GET', '/api/recs/next?seed=x'], ['GET', '/api/recs/profile'], ['GET', '/api/home'], ['GET', '/api/explore'], ['GET', '/api/search?q=a'],
   ['GET', '/api/suggest?q=a'], ['GET', '/api/track/abc'], ['GET', '/api/stream/abc'], ['GET', '/api/radio/abc'], ['GET', '/api/related/abc'],
   ['GET', '/api/album/abc'], ['GET', '/api/artist/abc'], ['GET', '/api/playlist/abc'], ['GET', '/api/lyrics/abc'], ['GET', '/api/mood'],
   ['POST', '/api/import'], ['GET', '/api/hub'], ['POST', '/api/hub'], ['DELETE', '/api/hub'],

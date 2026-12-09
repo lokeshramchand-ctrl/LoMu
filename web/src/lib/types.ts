@@ -1,5 +1,10 @@
 export type ArtistRef = { id?: string; name: string };
 
+// Which part of a LoMu mix a recommended song filled: one of your favourites, a song you have not played by an artist
+// you know, an artist new to you, a song you loved long ago, your recent most-played, or a radio neighbour. A play of
+// the song keeps the tag, which is how the server learns, per account, which kinds of recommendation land.
+export type RecVia = 'familiar' | 'deep' | 'discovery' | 'rewind' | 'repeat' | 'radio';
+
 export type Track = {
   kind: 'song';
   id: string;
@@ -11,6 +16,7 @@ export type Track = {
   explicit?: boolean;
   video?: boolean;
   why?: string;
+  via?: RecVia;
 };
 
 export type AlbumCard = {

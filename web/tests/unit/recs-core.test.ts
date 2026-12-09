@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { affinity, blockedTrack, explain, moodMixes, moodPlan, repeatRewind, discoverWeekly, diversify, hourOf, orderByNow, rankCandidates, slotAffinities, slotOf, timeMixes, weekKey, type PlayDoc } from '@/server/recs-core';
+import { affinity, blockedTrack, explain, discoverWeekly, diversify, rankCandidates, weekKey, type PlayDoc } from '@/server/recs-core';
+import { hourOf, orderByNow, slotAffinities, slotOf, timeMixes } from '@/server/recs-context';
+import { moodMixes, moodPlan, repeatRewind } from '@/server/recs-moments';
 import type { Track } from '@/lib/types';
 
 const T = (id: string, artist: string): Track => ({ kind: 'song', id, title: id, artists: [{ name: artist }] });

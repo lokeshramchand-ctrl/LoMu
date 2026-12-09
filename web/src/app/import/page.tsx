@@ -74,7 +74,7 @@ export default function ImportPage() {
     try {
       for (let i = 0; i < hist.length; i += PLAY_BATCH) {
         setProgress(`Listening history: ${Math.min(i + PLAY_BATCH, hist.length)} of ${hist.length}`);
-        const docs = hist.slice(i, i + PLAY_BATCH).map((p) => ({ kind: 'play', key: `${p.at}:${p.track.id}`, value: p, updated: p.at }));
+        const docs = hist.slice(i, i + PLAY_BATCH).map((p) => ({ kind: 'play', key: `${p.at}:${p.track.id}`, value: { ...p, origin: 'ytm' }, updated: p.at }));
         const res = await authFetch('/api/sync', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ docs }) });
         if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Request failed (${res.status})`);
       }
