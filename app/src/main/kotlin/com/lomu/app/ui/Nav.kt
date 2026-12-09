@@ -18,6 +18,7 @@ sealed interface Screen {
     data class LocalPlaylist(val id: String) : Screen
     data object Import : Screen
     data object Liked : Screen
+    data object Downloads : Screen
     data object Playlists : Screen
     data object Albums : Screen
     data object Artists : Screen
