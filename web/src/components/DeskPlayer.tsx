@@ -52,10 +52,19 @@ export function DeskPlayer({ track, remote }: { track: Track; remote: Device | n
   const hi = useArt(track, expanded).data?.base;
   const glow = hi ? `url("${appleArt(hi, 200)}")` : art;
   const close = () => P.setExpanded(false);
+  const tilt = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--rx', `${(((e.clientY - r.top) / r.height) - .5) * -8}deg`);
+    e.currentTarget.style.setProperty('--ry', `${(((e.clientX - r.left) / r.width) - .5) * 8}deg`);
+  };
+  const untilt = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.style.setProperty('--rx', '0deg');
+    e.currentTarget.style.setProperty('--ry', '0deg');
+  };
 
   return (
     <div className={`dp${expanded ? ' open' : ''}`} aria-hidden={!expanded} role="dialog" aria-label="Now playing">
-      <div className="bg" key={`bg-${hi ?? track.thumb}`} style={{ backgroundImage: glow }} />
+      <div className={`bg${playing ? ' live' : ''}`} key={`bg-${hi ?? track.thumb}`} style={{ backgroundImage: glow }} />
       <div className="shade" />
 
       <header className="bar">
@@ -65,15 +74,15 @@ export function DeskPlayer({ track, remote }: { track: Track; remote: Device | n
       </header>
 
       <div className={`stage${panel ? ' wide' : ''}`}>
-        <div className="art" key={`art-${track.thumb}`} style={{ backgroundImage: art }}>
+        <div className={`art${playing ? '' : ' rest'}`} key={`art-${track.thumb}`} style={{ backgroundImage: art }} onPointerMove={tilt} onPointerLeave={untilt}>
           <HiArt track={track} px={3000} on={expanded} />
         </div>
 
         <div className="col">
           {panel && <aside className="pnl fade-in">{panel === 'lyrics' ? <Lyrics track={track} at={remote ? rpos : undefined} seek={remote ? seekTo : undefined} /> : <Queue />}</aside>}
           <div className="info">
-            {from && <div className="from">{from}</div>}
-            <div className="head">
+            {from && <div className="from in" key={`from-${track.id}`}>{from}</div>}
+            <div className="head in" key={`head-${track.id}`}>
               <div className="grow">
                 <h1 className="title clamp1">{track.title}</h1>
                 <div className="sub clamp1">
@@ -92,7 +101,7 @@ export function DeskPlayer({ track, remote }: { track: Track; remote: Device | n
                 </div>
               </div>
               <button className={`orb${liked ? ' on' : ''}`} aria-label={liked ? 'Remove from liked songs' : 'Like'} aria-pressed={liked} onClick={() => useLibrary.getState().toggleLike(track)}>
-                <Icon name={liked ? 'heartFill' : 'heart'} size={15} />
+                <span key={String(liked)} className="pop"><Icon name={liked ? 'heartFill' : 'heart'} size={15} /></span>
               </button>
               <button className="orb" aria-label="More" onClick={(e) => useMenu.getState().open(track, e)}>
                 <Icon name="more" size={15} />
@@ -108,7 +117,7 @@ export function DeskPlayer({ track, remote }: { track: Track; remote: Device | n
                 <Icon name="rew" size={36} />
               </button>
               <button className="pp" aria-label={playing ? 'Pause' : 'Play'} onClick={() => (remote ? cmd({ type: 'toggle' }) : P.toggle())}>
-                {buffering ? <span className="spinner" /> : <Icon name={playing ? 'pause' : 'play'} size={34} />}
+                {buffering ? <span className="spinner" /> : <span key={playing ? 'pause' : 'play'} className="swap"><Icon name={playing ? 'pause' : 'play'} size={34} /></span>}
               </button>
               <button className="sk" aria-label="Next" onClick={() => (remote ? cmd({ type: 'next' }) : P.next())}>
                 <Icon name="ffw" size={36} />
@@ -208,6 +217,41 @@ export function DeskPlayer({ track, remote }: { track: Track; remote: Device | n
         .dock :global(.tog) { width: 44px; height: 40px; display: grid; place-items: center; color: rgba(245, 245, 246, .6); transition: color .15s, transform .1s ease-out; }
         .dock :global(.tog:hover), .dock :global(.tog.on) { color: #fff; }
         .dock :global(.tog:active) { transform: scale(.96); }
+        .bg.live { animation: show .7s ease both, breathe 9s ease-in-out .7s infinite; }
+        @keyframes breathe { 50% { transform: scale(1.08) rotate(1.5deg); } }
+        .art { --rx: 0deg; --ry: 0deg; transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .35s var(--ease-out), width .3s var(--ease-out), height .3s var(--ease-out), box-shadow .35s; will-change: transform; }
+        .art:hover { box-shadow: 0 40px 100px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .14); transition: transform .08s linear, box-shadow .35s; }
+        .art.rest { transform: perspective(900px) scale(.9); box-shadow: 0 12px 30px rgba(0, 0, 0, .4), 0 0 0 1px rgba(255, 255, 255, .08); }
+        .in { animation: rise .5s var(--ease-out) both; }
+        .from.in { animation-delay: .05s; }
+        .head.in { animation-delay: .12s; }
+        @keyframes rise { from { opacity: 0; transform: translateY(10px); filter: blur(4px); } }
+        .swap { display: grid; place-items: center; animation: swap .3s cubic-bezier(.34, 1.56, .64, 1) both; }
+        @keyframes swap { from { opacity: 0; transform: scale(.6) rotate(-25deg); } }
+        .pop { display: grid; place-items: center; animation: pop .4s cubic-bezier(.34, 1.56, .64, 1) both; }
+        @keyframes pop { 0% { transform: scale(.5); } 60% { transform: scale(1.35); } 100% { transform: scale(1); } }
+        .ctl button { transition: transform .2s cubic-bezier(.34, 1.56, .64, 1), opacity .15s; }
+        .ctl button:hover { transform: scale(1.1); }
+        .ctl button:active { transform: scale(.88); transition-duration: .08s; }
+        .sk :global(svg) { transition: transform .2s var(--ease-out); }
+        .sk:first-child:active :global(svg) { transform: translateX(-4px); }
+        .sk:last-child:active :global(svg) { transform: translateX(4px); }
+        .dp :global(.orb) { transition: transform .2s cubic-bezier(.34, 1.56, .64, 1), background .15s; }
+        .dp :global(.orb:hover) { transform: scale(1.12); }
+        .dp :global(.orb:active) { transform: scale(.9); }
+        .scrub :global(.track) { transition: height .2s cubic-bezier(.34, 1.56, .64, 1), background .15s; }
+        .scrub :global(.track:hover) { height: 8px; background: rgba(255, 255, 255, .32); }
+        .scrub :global(.time) { font-variant-numeric: tabular-nums; }
+        .scrub:hover :global(.time) { color: rgba(255, 255, 255, .85); }
+        .grip span { transition: width .25s cubic-bezier(.34, 1.56, .64, 1), background .15s, transform .15s; }
+        .grip:hover span { width: 52px; }
+        .dock :global(.tog) { transition: color .15s, transform .2s cubic-bezier(.34, 1.56, .64, 1); }
+        .dock :global(.tog:hover) { transform: translateY(-2px) scale(1.1); }
+        .dock :global(.tog:active) { transform: scale(.88); }
+        .dock :global(.tog.on) { filter: drop-shadow(0 0 6px rgba(255, 255, 255, .55)); }
+        .info :global(.vol input::-webkit-slider-thumb) { transition: transform .15s cubic-bezier(.34, 1.56, .64, 1); }
+        .info :global(.vol input:active::-webkit-slider-thumb) { transform: scale(1.3); }
+        @media (prefers-reduced-motion: reduce) { .bg.live, .in, .swap, .pop { animation: none; } .art { transform: none !important; } }
         @media (prefers-reduced-transparency: reduce) { .pnl, .capsule { background: #1b1b1c; -webkit-backdrop-filter: none; backdrop-filter: none; } }
       `}</style>
     </div>
