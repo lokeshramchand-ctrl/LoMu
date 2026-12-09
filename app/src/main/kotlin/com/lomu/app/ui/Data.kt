@@ -46,6 +46,7 @@ fun PlayerConnection.playRadio(song: SongItem) = playRadio(song.toMediaMetadata(
 fun PlayerConnection.playRadio(m: MediaMetadata) {
     val r = remoteTarget()
     if (r != null) r.first.radioOn(r.second, m)
+    else if (mediaMetadata.value?.id == m.id) startRadioSeamlessly()
     else playQueue(YouTubeQueue(WatchEndpoint(videoId = m.id), m))
 }
 

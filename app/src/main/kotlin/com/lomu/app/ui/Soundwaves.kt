@@ -182,7 +182,12 @@ private fun FeatureCard(m: MediaMetadata) {
     val liked = row?.song?.liked == true
     val shape = RoundedCornerShape(28.dp)
     val onCard = Color.White
-    Box(Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth().background(lo.feature, shape).pressable(shape) { player?.playRadio(m) }) {
+    val noMeta = remember { kotlinx.coroutines.flow.MutableStateFlow<MediaMetadata?>(null) }
+    val noPlaying = remember { kotlinx.coroutines.flow.MutableStateFlow(false) }
+    val current by (player?.mediaMetadata ?: noMeta).collectAsState()
+    val isPlaying by (player?.isPlaying ?: noPlaying).collectAsState()
+    val here = current?.id == m.id
+    Box(Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth().background(lo.feature, shape).pressable(shape) { if (here) player?.togglePlayPause() else player?.playRadio(m) }) {
         Row(Modifier.padding(14.dp)) {
             Cover(m.thumbnailUrl, 112.dp, radius = 18.dp)
             Spacer(Modifier.width(16.dp))
@@ -206,7 +211,7 @@ private fun FeatureCard(m: MediaMetadata) {
                         }
                     }, Alignment.CenterStart) { IcV((if (liked) Ph.HeartFill else Ph.Heart).vector, 22.dp, onCard) }
                     Spacer(Modifier.weight(1f))
-                    Box(Modifier.size(44.dp).a11y("Play").background(Color.White, CircleShape), Alignment.Center) { IcV(Ph.Play.vector, 20.dp, Color(0xFF0A0A0A)) }
+                    Box(Modifier.size(44.dp).a11y(if (here && isPlaying) "Pause" else "Play").background(Color.White, CircleShape), Alignment.Center) { IcV((if (here && isPlaying) Ph.Pause else Ph.Play).vector, 20.dp, Color(0xFF0A0A0A)) }
                 }
             }
         }
