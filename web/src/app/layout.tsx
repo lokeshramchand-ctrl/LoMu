@@ -4,12 +4,13 @@ import { Providers } from '@/components/Providers';
 import { StyleRegistry } from '@/components/StyleRegistry';
 import './globals.css';
 
-const sohne = localFont({
+const spotifyMix = localFont({
   src: [
-    { path: '../assets/fonts/Sohne-Leicht.woff2', weight: '100 300', style: 'normal' },
-    { path: '../assets/fonts/Sohne-Buch.woff2', weight: '400', style: 'normal' },
-    { path: '../assets/fonts/Sohne-Kraftig.woff2', weight: '500', style: 'normal' },
-    { path: '../assets/fonts/Sohne-Halbfett.woff2', weight: '600 900', style: 'normal' },
+    { path: '../assets/fonts/SpotifyMix-Light.ttf', weight: '100 300', style: 'normal' },
+    { path: '../assets/fonts/SpotifyMix-Regular.ttf', weight: '400', style: 'normal' },
+    { path: '../assets/fonts/SpotifyMix-Medium.ttf', weight: '500', style: 'normal' },
+    { path: '../assets/fonts/SpotifyMix-Bold.ttf', weight: '600 700', style: 'normal' },
+    { path: '../assets/fonts/SpotifyMix-Extrabold.ttf', weight: '800 900', style: 'normal' },
   ],
   variable: '--font-sf-text',
   display: 'swap',
@@ -36,7 +37,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sohne.variable}`} data-theme="dark" suppressHydrationWarning>
+    <html lang="en" className={`${spotifyMix.variable}`} data-theme="dark" suppressHydrationWarning>
       <body>
         <StyleRegistry>
           <Providers>{children}</Providers>
