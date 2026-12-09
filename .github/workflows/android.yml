@@ -60,4 +60,4 @@ jobs:
         run: |
           tag="android-v${{ github.run_number }}"
           cp app/build/outputs/apk/debug/app-debug.apk LoMu.apk
-          gh release create "$tag" LoMu.apk --title "LoMu Android $tag" --notes "Commit ${GITHUB_SHA::8}" --target "$GITHUB_SHA"
+          gh release create "$tag" LoMu.apk --title "LoMu Android $tag" --notes "Commit ${GITHUB_SHA::8}" --target "$GITHUB_SHA" --latest=false
