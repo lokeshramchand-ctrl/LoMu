@@ -551,8 +551,9 @@ class SyncClient @Inject constructor(
             val at = e.event.timestamp.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
             val dur = e.song.song.duration * 1000L
             val completed = if (dur > 0) e.event.playTime >= dur * 0.85 else e.event.playTime >= 100_000
+            // The server keeps the first copy of a play, so plays this phone downloaded and sends back keep their own device.
             val v = JSONObject().put("track", songToTrack(e.song)).put("at", at).put("playedMs", e.event.playTime)
-                .put("completed", completed).put("skipped", !completed && e.event.playTime < 30_000)
+                .put("completed", completed).put("skipped", !completed && e.event.playTime < 30_000).put("dev", "android")
             docs.put(doc("play", "$at:${e.song.song.id}", v, at, false))
         }
         val blockedNow = JSONObject(prefs.getString("blocked", null) ?: "{}")

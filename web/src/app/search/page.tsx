@@ -124,7 +124,7 @@ function SearchInner() {
         <Tile span={12} flush title="In your library" label="In your library">
           <div className="list">
             {mine.map((t, i) => (
-              <TrackRow key={t.id} track={t} index={i} list={mine} />
+              <TrackRow key={t.id} track={t} index={i} list={mine} source={`search:${q}`} />
             ))}
           </div>
         </Tile>
@@ -169,7 +169,7 @@ function SearchInner() {
                 >
                   <div className="list">
                     {data.songs.slice(0, 5).map((t, i) => (
-                      <TrackRow key={t.id} track={t} index={i} list={data.songs} />
+                      <TrackRow key={t.id} track={t} index={i} list={data.songs} source={`search:${q}`} />
                     ))}
                   </div>
                 </Tile>
@@ -196,7 +196,7 @@ function SearchInner() {
             >
               <div className="list">
                 {data.songs.map((t, i) => (
-                  <TrackRow key={t.id} track={t} index={i} list={data.songs} />
+                  <TrackRow key={t.id} track={t} index={i} list={data.songs} source={`search:${q}`} />
                 ))}
               </div>
             </Tile>

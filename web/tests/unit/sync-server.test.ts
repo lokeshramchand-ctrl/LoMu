@@ -43,6 +43,16 @@ describe('sync log', () => {
     expect(sync.push(1, [{ kind: 'saved', key: 's1', value: { a: 2 }, updated: 400 }]).applied).toBe(1);
   });
 
+  it('keeps the first copy of a play when a client re-sends it under the same key and time', () => {
+    const heard = { track: { kind: 'song', id: 't', title: 't', artists: [], via: 'discovery' }, at: 500, playedMs: 200_000, completed: true, skipped: false, src: 'mix', dev: 'web' };
+    expect(sync.push(1, [{ kind: 'play', key: '500:t', value: heard, updated: 500 }]).applied).toBe(1);
+    const resent = { ...heard, track: { ...heard.track, via: undefined }, src: undefined, dev: 'android' };
+    expect(sync.push(1, [{ kind: 'play', key: '500:t', value: resent, updated: 500 }]).applied).toBe(0);
+    expect(sync.all(1, 'play').find((d) => d.key === '500:t')!.value).toMatchObject({ src: 'mix', dev: 'web', track: { via: 'discovery' } });
+    expect(sync.push(1, [{ kind: 'play', key: '500:t', value: null, updated: 900, deleted: true }]).applied).toBe(1);
+    expect(sync.all(1, 'play').find((d) => d.key === '500:t')).toBeUndefined();
+  });
+
   it('tombstones propagate and hide from live queries', () => {
     sync.push(1, [{ kind: 'like', key: 'a', value: null, updated: 300, deleted: true }]);
     const docs = sync.pull(1, 0).docs;

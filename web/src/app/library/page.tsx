@@ -164,7 +164,7 @@ export default function Library() {
             {likedAll.length > 0 && likedTracks.length === 0 && <EmptyState title="No matches" hint={`Nothing in your liked songs matches "${filter}".`} />}
             <div className="list">
               {likedTracks.map((t, i) => (
-                <TrackRow key={t.id} track={t} index={i} list={likedTracks} />
+                <TrackRow key={t.id} track={t} index={i} list={likedTracks} source="liked" />
               ))}
             </div>
           </Tile>
@@ -243,7 +243,7 @@ export default function Library() {
           {historyTracks.length === 0 && <EmptyState title={q ? 'No matches' : 'Nothing played yet'} hint={q ? `Nothing in your history matches "${filter}".` : 'Songs you play will appear here.'} />}
           <div className="list">
             {historyTracks.map((t, i) => (
-              <TrackRow key={`${t.id}-${i}`} track={t} index={i} list={historyTracks} />
+              <TrackRow key={`${t.id}-${i}`} track={t} index={i} list={historyTracks} source="history" />
             ))}
           </div>
         </Tile>

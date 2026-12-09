@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createPool, mapLimit } from '@/server/radio-pool';
-import { coldShelves, COLD_PLAYS, affinity } from '@/server/recs-core';
+import { affinity } from '@/server/recs-core';
+import { coldShelves, COLD_PLAYS } from '@/server/recs-moments';
 import type { ExploreData, Track } from '@/lib/types';
 
 const T = (id: string, artist = 'A'): Track => ({ kind: 'song', id, title: id, artists: [{ name: artist }] });

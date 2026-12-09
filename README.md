@@ -17,7 +17,7 @@ LoMu is made of three parts that talk to the same server:
 - **Your own accounts.** The first account is the owner. The owner can add guests (4 accounts by default), and each account keeps its own library and history.
 - **Sync across devices.** Likes, history and playlists live in a document log on the server with last-write-wins merging. Clients stay current over server-sent events.
 - **LoMu Connect.** See your other signed-in devices and control what they play, from any device.
-- **Recommendations.** Daily mixes, time-of-day mixes, Discover Weekly, "because you played", and a yearly Wrapped. They are built on the server from your play, skip and like signals, using YouTube radio results as candidates.
+- **Recommendations.** Daily mixes, time-of-day mixes, Discover Weekly, "because you played", and a yearly Wrapped. The server builds them for each account from its own plays, skips and likes, using YouTube radio results as candidates. Each play counts by where it came from (search, your library, playlists, LoMu's mixes, the radio) and by how that account behaves there, and each account's mix balance and the songs it keeps ignoring are learned too. `GET /api/recs/profile` shows how the server models the signed-in account. The [recommendations review](#recommendations-review) rates it against published systems.
 - **Bring your history.** Import a YouTube Music library, a Google Takeout archive or a Spotify export.
 - **Offline-friendly.** The desktop app caches catalogue answers and the songs you really listen to, and queues edits until the home server is back.
 
@@ -134,13 +134,14 @@ The `web-audit` workflow also builds the app on a throwaway data directory and r
 Each entry gives the decision, why it was made and what it costs.
 
 1. **One server process, one SQLite file (modular monolith).** The server is a single deployable partitioned by domain (`hub`, `sync`, `connect`, `recs`, `catalog`, `stream`). LoMu serves a handful of accounts, so one set of operational characteristics fits and a distributed system would only add failure modes. Cost: no independent scaling. The domain split keeps a later move to services possible.
-2. **Every client works offline and syncs to a hub.** The web client, the Android app and the Windows app each keep a local library and exchange documents with the server by sequence number. Cost: conflicts are resolved by last-writer-wins on a per-document timestamp.
+2. **Every client works offline and syncs to a hub.** The web client, the Android app and the Windows app each keep a local library and exchange documents with the server by sequence number. Cost: conflicts are resolved by last-writer-wins on a per-document timestamp. Plays are the exception at equal timestamps: the first copy stays, so a device re-sending a play it downloaded cannot erase where the play came from.
 3. **Layered web client with one-way dependencies.** `components` use `player` and `data`, which use `lib`. Nothing client-side imports `server`, and the server imports no client code. `tests/unit/architecture.test.ts` enforces this, forbids import cycles and checks that dependencies point toward more stable layers, so the rule does not depend on review.
 4. **Server auth is split by responsibility.** `server/users.ts` holds accounts, `server/auth.ts` holds tokens, cookies and request gating, and `server/health.ts` holds the health probe. API routes never open the database directly.
 5. **The auth store has no dependency on sync.** `player/auth.ts` holds the session state and `lib/http.ts` the fetch wrapper. `AuthGate` starts and stops sync when the session becomes ready or ends. This removed the only import cycle in the client.
 6. **The Android playback service is being split.** `MusicService` is the largest class in the repository. Pure logic is moved out first (`PlaybackErrors.kt`, covered by unit tests), because the stateful parts have no test coverage yet.
 7. **Recommendations call YouTube through a budgeted pool.** Building mixes fetches at most 4 radios at once and at most 16 uncached ones per request. Seeds over the budget are fetched slowly in the background, and a mix built from partial data is not cached for the day. Accounts with fewer than 25 finished plays also get starter shelves (trending, new releases, charts), and accounts with no history get only those.
 8. **The Windows app wraps the web build.** It adds only native shell concerns (tray, updates, local mode) with `contextIsolation` and `sandbox` on. Cost: it needs the web build to ship with it.
+9. **Recommendations weigh each play by where it came from, per account.** Players record a source (search, library, album, artist, playlist, explore, mix, radio) and a device with every play, and imports record their origin. The server groups sources by who chose the song, calibrates each group's weight to the account's own skip and finish rates, learns each account's mix balance with Thompson sampling and discounts songs it keeps ignoring. Plays without a source count as they always did. Cost: the weights are reasoned defaults until they are tuned on real exports, and the Android app records the device but not yet the source.
 
 ## Architecture characteristics
 
@@ -186,7 +187,9 @@ Scored as impact times likelihood, each from 1 to 3 (1-2 low, 3-4 medium, 6-9 hi
 
 ## Evaluating recommendations
 
-`npm run eval:recs` in `web/` replays your own listening history. For each of the last 12 fortnights it trains on everything before the cut-off and asks how well the taste model ranks the songs you then actually finished. It reports recall, precision, nDCG and artist recall at 10, 20 and 50, next to two baselines (most played, most recent). Use `-- --tune` to grid-search the scoring weights on the older windows and confirm on the newer ones.
+`npm run eval:recs` in `web/` replays your own listening history. For each of the last 12 fortnights it trains on everything before the cut-off and asks how well the taste model ranks the songs you then actually finished. It reports recall, precision, nDCG, artist recall and diversity (distinct artists among the top songs) at 10, 20 and 50, next to four baselines: the same model with every play counted the same (`flat`), an ACT-R memory model (power-law decay over how often and how recently you played a song, the model Reiter-Haas et al. used to predict music relistening), most played and most recent. Use `-- --tune` to grid-search the scoring weights on the older windows and confirm on the newer ones, and `-- --tune-sources` to do the same for the weights of each play source.
+
+A Spotify export that includes the Extended Streaming History (`Streaming_History_Audio_*.json`) is used in preference to the basic one, because it says how each song started and whether it ran to its end. The report then also shows, per source group, the finish and skip rates and the weights the account gets from them.
 
 ```
 npm run eval:recs -- --source spotify
@@ -195,7 +198,31 @@ npm run eval:recs -- --source both --tune
 
 Options: `--source spotify|ytm|both`, `--spotify <dir>`, `--ytm <watch-history.html>`, `--window <days>`, `--windows <count>`. By default it reads the `Spotify/` and `YouTube and YouTube Music/` export folders at the repository root, which are git-ignored.
 
-What it measures is how well the model ranks songs you already know. It does not judge candidates fetched from YouTube or how good the discovery shelves are, because those cannot be replayed offline. On the maintainer's history the model beats both baselines, and tuning the weights gained under one percent on held-out windows, so the defaults stay.
+What it measures is how well the model ranks songs you already know. It does not judge candidates fetched from YouTube or how good the discovery shelves are, because those cannot be replayed offline. On the maintainer's history the model beat the most-played and most-recent baselines, and tuning the weights gained under one percent on held-out windows, so the defaults stay. The source weights and the new baselines have not been run on that history yet.
+
+## Recommendations review
+
+December 2026, against what Spotify, YouTube, Meta and Kuaishou publish. 10 means a dimension matches that practice and 5 is a sound heuristic with known gaps. Like the risk register, the scores are judgement, and the source weights still need confirming with `--tune-sources` on real history.
+
+| Dimension | Weight | Before | With source-aware recommendations |
+|---|---|---|---|
+| Feedback signals | 15% | 6 | 8 |
+| Per-account personalisation | 10% | 6 | 8 |
+| Candidate generation | 15% | 5 | 5 |
+| Ranking | 15% | 5 | 6 |
+| Exploration and feedback loops | 10% | 5 | 7.5 |
+| Context and session | 10% | 5 | 7 |
+| Diversity and calibration | 5% | 6 | 7.5 |
+| Cold start | 5% | 5 | 5.5 |
+| Evaluation and observability | 10% | 6 | 8 |
+| Explanations and control | 5% | 7 | 7.5 |
+| **Weighted** | | **5.5** | **6.9** |
+
+Adopted, and from where: weighing chosen and recommended listening apart (Anderson et al., WWW 2020, on organic and programmed listening at Spotify; Chaney, Stewart and Engelhardt, RecSys 2018, on feedback loops), a 30-second success signal and a bandit for the balance of each mix (Spotify's BaRT, McInerney et al., RecSys 2018; Thompson sampling, Chapelle and Li, NeurIPS 2011), session context (Hansen et al., RecSys 2020), impression discounting (Lee et al., KDD 2014), calibrated lists (Steck, RecSys 2018) and an ACT-R baseline (Reiter-Haas et al., RecSys 2021).
+
+Not adopted: learned candidate generation and multitask ranking (Covington, Adams and Sargin, RecSys 2016; Zhao et al., RecSys 2019, at YouTube) and generative recommenders (Meta's HSTU, Zhai et al., ICML 2024, 1.5 trillion parameters and +12.4% in online tests; Kuaishou's OneRec, 2025) learn from billions of interactions. One LoMu server holds a household's history, and its accounts are different people, so pooling their data should be opt-in.
+
+Next, by value for the effort: run `--tune-sources` on real exports, record the source on Android, log skips under 5 seconds, reward discoveries still played a week later (Impatient Bandits, McDonald et al., KDD 2023), a small learned re-ranker per account, embeddings from co-listening, and a semi-personalised start for new accounts (Briand et al., KDD 2021, at Deezer).
 
 ## Repository layout
 

@@ -81,7 +81,7 @@ export default function ArtistPage({ params }: { params: Promise<{ id: string }>
         >
           <div className="list">
             {(allSongs ? data.topSongs : data.topSongs.slice(0, 5)).map((t, i) => (
-              <TrackRow key={t.id} track={t} index={i} list={data.topSongs} showIndex />
+              <TrackRow key={t.id} track={t} index={i} list={data.topSongs} showIndex source={`artist:${id}`} />
             ))}
           </div>
         </Tile>

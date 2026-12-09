@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BASELINES, evaluate, summarize, tune } from '@/server/recs-eval';
+import { actrScorer, BASELINES, evaluate, sourceReport, summarize, tune, tuneSignals } from '@/server/recs-eval';
 import type { PlayDoc } from '@/server/recs-core';
 
 const DAY = 86_400_000;
@@ -46,5 +46,32 @@ describe('recommendation evaluation', () => {
     expect(t.tuneWindows).toBeGreaterThan(0);
     expect(t.validateWindows).toBeGreaterThan(0);
     expect(t.bestTuneNdcg).toBeGreaterThanOrEqual(t.defaultTuneNdcg);
+  });
+
+  it('scores plays without a source the same with and without source weights, and keeps diversity in range', () => {
+    const plays = history(120, ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8'], 2);
+    const s = summarize(evaluate(plays, [], BASELINES, { windows: 4, minTrain: 50, minTest: 3 }));
+    expect(Object.keys(s.scorers)).toEqual(['current', 'flat', 'actr', 'popularity', 'recency']);
+    expect(s.scorers.current.ndcg).toEqual(s.scorers.flat.ndcg);
+    for (const m of Object.values(s.scorers))
+      for (const d of m.diversity) {
+        expect(d).toBeGreaterThanOrEqual(0);
+        expect(d).toBeLessThanOrEqual(1);
+      }
+  });
+
+  it('ACT-R ranks by frequency and recency together and ignores skips', () => {
+    const now = T0 + 100 * DAY;
+    const plays = [play('often', 10), play('often', 20), play('often', 30), play('recent', 99.9), play('old', 50), play('skipped', 99.95, false)];
+    expect(actrScorer()(plays, [], now).tracks).toEqual(['recent', 'often', 'old']);
+  });
+
+  it('tunes the source weights on older windows and reports how each source reads', () => {
+    const plays = history(200, ['f1', 'f2', 'f3', 'f4', 'f5', 'f6'], 1).map((p, i) => ({ ...p, src: i % 3 ? 'search' : 'radio' }));
+    const t = tuneSignals(plays, [], { windows: 4, minTrain: 50, minTest: 3 });
+    expect(t.tuneWindows).toBeGreaterThan(0);
+    expect(t.validateWindows).toBeGreaterThan(0);
+    expect(t.bestTuneNdcg).toBeGreaterThanOrEqual(t.defaultTuneNdcg);
+    expect(sourceReport(plays).map((r) => r.group)).toEqual(['organic', 'programmed']);
   });
 });

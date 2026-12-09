@@ -164,6 +164,7 @@ export function TrackRow({
   showIndex,
   showArt = true,
   playlistId,
+  source = 'list',
 }: {
   track: Track;
   index: number;
@@ -171,6 +172,7 @@ export function TrackRow({
   showIndex?: boolean;
   showArt?: boolean;
   playlistId?: string;
+  source?: string;
 }) {
   const active = usePlayer((s) => currentTrack(s)?.id === track.id);
   const playing = usePlayer((s) => s.playing);
@@ -183,8 +185,8 @@ export function TrackRow({
       role="button"
       tabIndex={0}
       {...warmProps(track.id)}
-      onClick={() => usePlayer.getState().play(list, index, { source: 'list' })}
-      onKeyDown={(e) => e.key === 'Enter' && usePlayer.getState().play(list, index)}
+      onClick={() => usePlayer.getState().play(list, index, { source })}
+      onKeyDown={(e) => e.key === 'Enter' && usePlayer.getState().play(list, index, { source })}
       onContextMenu={(e) => {
         e.preventDefault();
         openMenu(e);

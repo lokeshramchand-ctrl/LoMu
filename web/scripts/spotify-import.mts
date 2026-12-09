@@ -34,7 +34,8 @@ for (const p of plays) {
   if (seen.has(key)) continue;
   seen.add(key);
   const dur = (hit.duration ?? 0) * 1000;
-  const completed = dur > 0 ? p.ms >= dur * 0.85 : p.ms >= 100_000;
+  // The Extended Streaming History says when a song ran to its end; the basic export only has the time played.
+  const completed = !!p.done || (dur > 0 ? p.ms >= dur * 0.85 : p.ms >= 100_000);
   const skipped = !completed && p.ms < 30_000;
   docs.push({
     kind: 'play',
@@ -49,6 +50,7 @@ for (const p of plays) {
         thumb: `https://i.ytimg.com/vi/${hit.id}/mqdefault.jpg`,
       },
       at: p.start, playedMs: p.ms, completed, skipped,
+      origin: 'spotify', ...(p.src ? { src: p.src } : {}), ...(p.dev ? { dev: p.dev } : {}),
     },
   });
 }

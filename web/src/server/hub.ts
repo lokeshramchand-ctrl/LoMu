@@ -3,6 +3,7 @@ import { getSetting, setSetting } from './db';
 import { checkAddresses, isNetworkError, parseAddresses, reach } from './lanfetch';
 import { applyRemote, currentSeq, onChange, pull, type Row } from './sync';
 import type { Shelf } from '@/lib/types';
+import type { RecsProfile } from './recs-profile';
 
 const LOCAL = 1;
 
@@ -127,6 +128,20 @@ export async function hubRecs(tz?: number): Promise<Shelf[] | null> {
     if (!r.ok) return null;
     const shelves = (await r.json()) as Shelf[];
     return Array.isArray(shelves) && shelves.length ? shelves : null;
+  } catch {
+    return null;
+  }
+}
+
+// How the home server models this account. It builds the account's mixes and remembers what it was shown, so its
+// view is the one that matches the mixes; the local copy answers only when it cannot be reached.
+export async function hubProfile(): Promise<RecsProfile | null> {
+  if (!hubConfigured() || rt.state === 'error' || rt.state === 'offline') return null;
+  try {
+    const r = await hubFetch('/api/recs/profile', {}, true, 30_000);
+    if (!r.ok) return null;
+    const profile = (await r.json()) as RecsProfile;
+    return profile && typeof profile === 'object' && !Array.isArray(profile) ? profile : null;
   } catch {
     return null;
   }

@@ -3,8 +3,10 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { toast } from '@/lib/toast';
 import type { AlbumCard, ArtistCard, PlaylistCard, Track } from '@/lib/types';
+import type { PlayDevice, PlayOrigin, PlaySource } from '@/lib/playsource';
 
-export type Play = { track: Track; at: number; playedMs: number; completed: boolean; skipped: boolean };
+// src and dev say how the listener reached the song and on what; origin marks plays imported from another service.
+export type Play = { track: Track; at: number; playedMs: number; completed: boolean; skipped: boolean; src?: PlaySource; dev?: PlayDevice; origin?: PlayOrigin };
 export type UserPlaylist = { id: string; name: string; tracks: Track[]; createdAt: number; updatedAt: number };
 
 type LibraryState = {
