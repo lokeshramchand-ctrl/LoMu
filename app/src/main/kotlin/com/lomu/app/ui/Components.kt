@@ -155,10 +155,11 @@ fun Cover(url: String?, size: Dp, round: Boolean = false, modifier: Modifier = M
     val shape = if (round) CircleShape else RoundedCornerShape(radius)
     AsyncImage(
         model = url,
-        placeholder = placeholderUrl?.let { coil3.compose.rememberAsyncImagePainter(it) },
+        placeholder = placeholderUrl?.let { coil3.compose.rememberAsyncImagePainter(it) } ?: androidx.compose.ui.graphics.painter.ColorPainter(lo.surface2),
+        error = androidx.compose.ui.graphics.painter.ColorPainter(lo.surface2),
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        modifier = modifier.size(size).clip(shape).background(lo.surface2).border(0.5.dp, lo.line.copy(alpha = 0.8f), shape),
+        modifier = modifier.size(size).clip(shape),
     )
 }
 
