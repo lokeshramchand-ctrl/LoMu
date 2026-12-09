@@ -50,6 +50,24 @@ export function createUser(username: string, password: string, role: 'admin' | '
   return { id: Number(r.lastInsertRowid), username: name, role };
 }
 
+export function oidcUser(sub: string, wanted: string): User {
+  const d = db();
+  const row = d.prepare('SELECT id, username, role, disabled FROM users WHERE oidc_sub = ?').get(sub) as UserRow | undefined;
+  if (row) {
+    if (row.disabled) throw new Error('this account is disabled');
+    return toUser(row);
+  }
+  if (!hasOwner()) throw new Error('create the first account on this server before using single sign-on');
+  if (userCount() >= maxUsers()) throw new Error(`this server is limited to ${maxUsers()} accounts`);
+  const base = wanted.replace(/[^A-Za-z0-9._-]/g, '').slice(0, 28);
+  const root = base.length >= 2 ? base : 'user';
+  let name = root;
+  for (let n = 2; d.prepare('SELECT 1 FROM users WHERE username = ?').get(name); n++) name = `${root}${n}`;
+  const { salt, hash } = hashPassword(crypto.randomBytes(32).toString('hex'));
+  const r = d.prepare("INSERT INTO users (username, salt, hash, role, created, oidc_sub) VALUES (?, ?, ?, 'user', ?, ?)").run(name, salt, hash, Date.now(), sub);
+  return { id: Number(r.lastInsertRowid), username: name, role: 'user' };
+}
+
 export function listUsers(): (User & { disabled: boolean; created: number; devices: number })[] {
   const rows = db().prepare('SELECT id, username, role, disabled, created FROM users ORDER BY id').all() as UserRow[];
   return rows.map((r) => ({

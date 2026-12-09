@@ -92,9 +92,11 @@ export function refreshOwner(refresh: string): number | null {
 
 const COOKIE = { httpOnly: true, sameSite: 'lax' as const, path: '/' };
 
+export const secureCookies = async () => process.env.LOMU_SECURE_COOKIES === '1' || (await headers()).get('x-forwarded-proto')?.split(',')[0].trim() === 'https';
+
 export async function setAuthCookies(t: Tokens) {
   const c = await cookies();
-  const secure = process.env.LOMU_SECURE_COOKIES === '1' || (await headers()).get('x-forwarded-proto')?.split(',')[0].trim() === 'https';
+  const secure = await secureCookies();
   c.set('lomu_at', t.access, { ...COOKIE, secure, maxAge: ACCESS_TTL });
   c.set('lomu_rt', t.refresh, { ...COOKIE, secure, maxAge: REFRESH_TTL });
 }

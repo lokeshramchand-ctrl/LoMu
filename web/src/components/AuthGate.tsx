@@ -5,7 +5,7 @@ import { useAuth } from '@/player/auth';
 import { startSync, stopSync } from '@/player/sync';
 
 export function AuthGate({ children }: { children: React.ReactNode }) {
-  const { status, error, needsCode, refresh, submit } = useAuth();
+  const { status, error, needsCode, keycloak, refresh, submit } = useAuth();
   const [code, setCode] = useState('');
   const [u, setU] = useState('');
   const [p, setP] = useState('');
@@ -14,6 +14,13 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    const sso = new URLSearchParams(location.search).get('sso');
+    if (!sso) return;
+    useAuth.setState({ error: sso === 'failed' ? 'Single sign-on did not work. Try again.' : sso });
+    history.replaceState(null, '', location.pathname);
+  }, []);
 
   useEffect(() => {
     if (status === 'ready') startSync();
@@ -74,6 +81,12 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         )}
         {error && <div className="err" role="alert">{error}</div>}
         <button disabled={busy || !u || !p}>{busy ? (mode === 'setup' ? 'Creating account…' : 'Signing in…') : mode === 'setup' ? 'Create account' : 'Sign in'}</button>
+        {mode === 'login' && keycloak && (
+          <>
+            <div className="or"><span>or</span></div>
+            <a className="sso" href="/api/auth/keycloak/start">Sign in with {keycloak}</a>
+          </>
+        )}
         <p className="legal-line">By continuing you agree to the <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy</Link> pages.</p>
       </form>
       <style jsx>{`
@@ -93,6 +106,12 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
         button:active { transform: scale(.97); }
         button:disabled { opacity: .4; cursor: not-allowed; }
+        .or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .75rem; margin-top: 6px; }
+        .or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--border-2); }
+        .sso { height: 36px; display: grid; place-items: center; border-radius: var(--r); border: 1px solid var(--border-2); color: var(--ink); font-weight: 600; text-decoration: none; transition: background .15s, transform .1s ease-out; }
+        .sso:hover { background: var(--surface-2); }
+        .sso:active { transform: scale(.97); }
+        .sso:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
         .err { color: var(--red-t); font-size: 13px; background: var(--red-soft); padding: 8px 10px; border-radius: var(--r-sm); }
       `}</style>
     </div>
