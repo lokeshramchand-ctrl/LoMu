@@ -194,6 +194,7 @@ class SyncClient @Inject constructor(
         prefs.edit().putString("access", o.getString("access")).putString("refresh", o.getString("refresh")).apply()
     }
 
+    @Synchronized
     private fun refresh(): Boolean {
         val rt = prefs.getString("refresh", null) ?: return false
         val (code, o) = post("/api/auth/refresh", JSONObject().put("refresh", rt), auth = false)
@@ -591,13 +592,21 @@ class SyncClient @Inject constructor(
         if (queueDue) docs.put(doc("queue", "current", JSONObject(queueJson!!), queueAt, false))
         if (docs.length() == 0) return
 
-        val (code, o) = call { post("/api/sync", JSONObject().put("docs", docs), auth = true) }
-        if (code != 200) error("push failed ($code)")
+        var last = JSONObject()
+        var applied = 0L
+        for (from in 0 until docs.length() step 1000) {
+            val chunk = JSONArray()
+            for (i in from until minOf(from + 1000, docs.length())) chunk.put(docs.get(i))
+            val (code, o) = call { post("/api/sync", JSONObject().put("docs", chunk), auth = true) }
+            if (code != 200) error("push failed ($code)")
+            last = o
+            applied += o.optLong("applied")
+        }
         prefs.edit().putString("plSnap", plSigs.toString()).putString("savedSnap", savedSigs.toString())
             .apply { if (queueDue) putLong("queuePushedAt", queueAt) }.apply()
         val seq = prefs.getLong("seq", 0)
         val edit = prefs.edit().putStringSet("liked", likedIds).putStringSet("blockSnap", blockKeys).putLong("lastEvent", events.lastOrNull()?.event?.id ?: lastEvent)
-        if (o.optLong("seq") - seq == o.optLong("applied")) edit.putLong("seq", o.getLong("seq"))
+        if (last.optLong("seq") - seq == applied) edit.putLong("seq", last.getLong("seq"))
         edit.apply()
     }
 

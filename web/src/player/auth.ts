@@ -1,6 +1,6 @@
 'use client';
 import { create } from 'zustand';
-import { onSignedOut } from '@/lib/http';
+import { onSignedOut, refreshSession } from '@/lib/http';
 
 type AuthState = {
   status: 'loading' | 'setup' | 'login' | 'ready';
@@ -49,8 +49,7 @@ export const useAuth = create<AuthState>((set, get) => ({
         set({ status: 'ready', user: s.user });
         return;
       }
-      const rr = await fetch('/api/auth/refresh', { method: 'POST' });
-      if (rr.ok) return get().refresh();
+      if (await refreshSession()) return get().refresh();
       set({ status: 'login', user: null });
     } catch {
       set({ status: 'ready', user: get().user });

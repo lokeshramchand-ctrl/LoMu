@@ -43,6 +43,7 @@ export async function resolveAudio(id: string, codec: Codec, opts: { skip?: stri
       try {
         const r = await tryClient(id, codec, client, opts.itag);
         flagged.delete(client);
+        for (const [k, v] of cache) if (v.expiresAt < Date.now()) cache.delete(k);
         cache.set(key, r);
         return r;
       } catch (e: any) {

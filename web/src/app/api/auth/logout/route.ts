@@ -1,5 +1,6 @@
 import { readJson } from '@/server/body';
 import { cookies } from 'next/headers';
+import { revokeDevices } from '@/server/connect';
 import { clearAuthCookies, currentUser, refreshOwner, revokeUser } from '@/server/auth';
 
 export async function POST(req: Request) {
@@ -14,7 +15,10 @@ export async function POST(req: Request) {
     refresh ??= (await cookies()).get('lomu_rt')?.value;
     uid = refresh ? refreshOwner(refresh) : null;
   }
-  if (uid !== null) revokeUser(uid);
+  if (uid !== null) {
+    revokeUser(uid);
+    revokeDevices(uid);
+  }
   await clearAuthCookies();
   return Response.json({ ok: true });
 }

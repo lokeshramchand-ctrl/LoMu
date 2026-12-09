@@ -1,6 +1,7 @@
 import { readJson } from '@/server/body';
 import { bodyTokens, checkPassword, issueTokens, requireUser, setAuthCookies, setPassword } from '@/server/auth';
 import { audit } from '@/server/audit';
+import { revokeDevices } from '@/server/connect';
 import { object, secret } from '@/server/input';
 import { limiter } from '@/server/ratelimit';
 
@@ -24,6 +25,7 @@ export async function POST(req: Request) {
       return Response.json({ error: 'current password is wrong' }, { status: 401 });
     }
     setPassword(me.id, next);
+    revokeDevices(me.id);
     audit('password_changed', { uid: me.id });
     const t = issueTokens(me, req.headers.get('x-lomu-device') ?? 'web');
     await setAuthCookies(t);

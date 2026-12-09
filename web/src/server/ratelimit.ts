@@ -1,4 +1,5 @@
 import 'server-only';
+import { isLanHost } from '@/lib/lan';
 import { audit } from './audit';
 
 type Entry = { n: number; until: number; logged?: boolean };
@@ -56,6 +57,7 @@ export const scaled = (max: number) => Math.round(max * (Number(process.env.LOMU
 
 let warned = false;
 export function clientIp(req: Request): string {
+  if (process.env.LOMU_REQUIRE_HTTPS === '1' && isLanHost(req.headers.get('host'))) return 'lan';
   const hops = Math.max(1, Number(process.env.LOMU_PROXY_HOPS) || 1);
   const parts = (req.headers.get('x-forwarded-for') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
   // Behind a real proxy a short or missing chain means LOMU_PROXY_HOPS is wrong and every client would share one rate-limit bucket.

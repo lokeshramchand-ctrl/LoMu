@@ -26,6 +26,6 @@ export const GET = async (req: Request, ctx: { params: Promise<{ id: string }> }
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     console.error('[stream]', id, message);
-    return new Response(message, { status: 502 });
+    return new Response('stream unavailable', { status: 502 });
   }
 };

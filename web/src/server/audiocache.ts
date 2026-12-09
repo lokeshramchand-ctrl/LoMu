@@ -65,6 +65,7 @@ export function maybeFill(id: string, codec: Codec) {
 
 const queue: { id: string; codec: Codec }[] = [];
 let workers = 0;
+let batchStart = 0;
 
 export function download(ids: string[], codec: Codec): number {
   if (!audioCacheEnabled()) return 0;
@@ -76,6 +77,7 @@ export function download(ids: string[], codec: Codec): number {
     queue.push({ id, codec });
     n++;
   }
+  if (!workers) batchStart = Date.now();
   while (workers < 2 && workers < queue.length) {
     workers++;
     void drain();
@@ -113,10 +115,13 @@ async function fill(id: string, codec: Codec) {
     throw new Error('incomplete download');
   }
   fs.renameSync(part, file(id, codec));
-  evict();
+  if (evict()) {
+    for (const j of queue.splice(0)) filling.delete(`${j.id}.${j.codec}`);
+    console.error('[audio-cache] full, the rest of this batch was not downloaded');
+  }
 }
 
-function evict() {
+function evict(): boolean {
   try {
     const entries = fs.readdirSync(dir()).map((n) => {
       const p = path.join(dir(), n);
@@ -128,9 +133,11 @@ function evict() {
     let total = files.reduce((s, f) => s + f.size, 0);
     for (const f of files) {
       if (total <= limitBytes()) break;
+      if (workers > 0 && f.at >= batchStart) return true;
       fs.rmSync(f.p, { force: true });
       total -= f.size;
     }
   } catch {
   }
+  return false;
 }
