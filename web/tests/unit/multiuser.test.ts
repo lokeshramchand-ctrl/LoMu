@@ -73,6 +73,15 @@ describe('accounts', () => {
     expect(await auth.checkPassword('guest_two', 'brand new password')).not.toBeNull();
   });
 
+  it('signing out one device leaves the account signed in on the others', () => {
+    const u = { id: 3, username: 'guest_two', role: 'user' as const };
+    const web = auth.issueTokens(u, 'web');
+    const phone = auth.issueTokens(u, 'android');
+    auth.endSession(web.refresh);
+    expect(auth.rotate(web.refresh)).toBeNull();
+    expect(auth.rotate(phone.refresh)?.user.id).toBe(3);
+  });
+
   it('keeps at most 25 sessions per account', () => {
     const u = { id: 4, username: 'guest-three', role: 'user' as const };
     for (let i = 0; i < 40; i++) auth.issueTokens(u);

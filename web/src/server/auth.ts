@@ -85,9 +85,8 @@ export function rotate(refresh: string, device = 'web'): (Tokens & { user: User 
   return user ? { ...issueTokens(user, device), user } : null;
 }
 
-export function refreshOwner(refresh: string): number | null {
-  const r = db().prepare('SELECT uid FROM refresh WHERE hash = ?').get(sha(refresh)) as { uid: number } | undefined;
-  return r?.uid ?? null;
+export function endSession(refresh: string) {
+  db().prepare('DELETE FROM refresh WHERE hash = ?').run(sha(refresh));
 }
 
 const COOKIE = { httpOnly: true, sameSite: 'lax' as const, path: '/' };
