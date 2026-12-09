@@ -378,13 +378,16 @@ const t0 = Date.now();
 users.guest2 = (await login('guest2')).json;
 const accts = ['owner', 'guest1', 'guest2'].map((n) => ({ n, tok: users[n].access }));
 if ((await call('GET', '/api/sync', { token: users.guest2.access })).status !== 200) accts.pop();
+// Each account may push 30 times a minute (app/api/sync/route.ts) and the checks above already used some of that,
+// so every account sends its 2000 plays as 20 concurrent pushes of 100.
+const perAccount = 20;
 const pushes = [];
-for (let i = 0; i < 300; i++) {
+for (let i = 0; i < perAccount * accts.length; i++) {
   const a = accts[i % accts.length];
-  pushes.push(call('POST', '/api/sync', { token: a.tok, body: { docs: Array.from({ length: 20 }, (_, k) => ({ kind: 'play', key: `s${i}-${k}`, value: { t: i, k, by: a.n }, updated: 10_000 + i * 100 + k })) } }));
+  pushes.push(call('POST', '/api/sync', { token: a.tok, body: { docs: Array.from({ length: 100 }, (_, k) => ({ kind: 'play', key: `s${i}-${k}`, value: { t: i, k, by: a.n }, updated: 10_000 + i * 100 + k })) } }));
 }
 const res = await Promise.all(pushes);
-ok(res.every((x) => x.status === 200), '300 concurrent pushes all succeed', String(res.find((x) => x.status !== 200)?.status));
+ok(res.every((x) => x.status === 200), `${pushes.length} concurrent pushes all succeed`, String(res.find((x) => x.status !== 200)?.status));
 for (const a of accts) {
   const mine = [];
   let since = 0;
@@ -396,12 +399,12 @@ for (const a of accts) {
   }
   const plays = mine.filter((d) => d.kind === 'play');
   const own = plays.every((d) => d.value.by === a.n);
-  const expected = 100 * 20 + 1;
+  const expected = perAccount * 100 + 1;
   ok(own && plays.length === expected, `${a.n}: ${plays.length}/${expected} plays, none from another account`, `own=${own}`);
   const seqs = new Set(mine.map((d) => d.seq));
   ok(seqs.size === mine.length, `${a.n}: seq numbers are unique`);
 }
-console.log(`  300 pushes x 20 docs in ${Date.now() - t0} ms`);
+console.log(`  ${pushes.length} pushes x 100 docs in ${Date.now() - t0} ms`);
 
 const t1 = Date.now();
 const streams = [];
