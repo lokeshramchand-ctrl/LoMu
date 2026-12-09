@@ -320,7 +320,7 @@ private fun NowPlayingBars(tint: Color, modifier: Modifier = Modifier) = Ic(Ph.W
 @Composable
 fun MediaRow(
     title: String, line: String, thumb: String?, trailing: String? = null, index: Int? = null, active: Boolean = false,
-    separator: Boolean = true, pad: Dp = 20.dp, menu: MenuTarget? = null, flat: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit,
+    separator: Boolean = true, pad: Dp = 20.dp, menu: MenuTarget? = null, flat: Boolean = false, modifier: Modifier = Modifier, onDelete: (() -> Unit)? = null, onClick: () -> Unit,
 ) {
     val lo = LocalLo.current
     val openMenu = LocalTrackMenu.current
@@ -344,6 +344,7 @@ fun MediaRow(
                 if (line.isNotBlank()) Text(line, style = LoType.small, color = lo.grey, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (trailing != null) Text(trailing, style = LoType.small.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.sp), color = lo.ink, modifier = Modifier.padding(start = 10.dp))
+            if (onDelete != null) Box(Modifier.padding(start = 4.dp).size(40.dp).a11y("Delete download").pressable(CircleShape, onClick = onDelete), Alignment.Center) { Ic(Ph.Trash, 20.dp, lo.red) }
         }
         if (separator && !flat) Hairline(inset)
     }

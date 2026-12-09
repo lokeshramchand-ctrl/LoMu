@@ -767,7 +767,11 @@ fun DownloadsScreen() {
     val map by util.downloads.collectAsState()
     val flow = remember(player) { player?.database?.downloadedSongs(SongSortType.CREATE_DATE, true) ?: flowOf(emptyList()) }
     val rows by flow.collectAsState(emptyList())
-    val songs = remember(rows, map) { rows.filter { map[it.song.id]?.state == androidx.media3.exoplayer.offline.Download.STATE_COMPLETED } }
+    val byId = remember(rows) { rows.associateBy { it.song.id } }
+    val completed = remember(map) { map.values.filter { it.state == androidx.media3.exoplayer.offline.Download.STATE_COMPLETED } }
+    // Only songs LoMu downloaded; play list uses those with local metadata.
+    val songs = remember(rows, completed) { rows.filter { r -> completed.any { it.request.id == r.song.id } } }
+    val orphans = remember(completed, byId) { completed.filter { it.request.id !in byId } }
     val pending = remember(map) { map.values.filter { it.state != androidx.media3.exoplayer.offline.Download.STATE_COMPLETED && it.state != androidx.media3.exoplayer.offline.Download.STATE_REMOVING }.sortedBy { it.request.id } }
     val summary = rememberDownloadSummary()
     val items = songs.map { it.toMediaItem() }
@@ -780,7 +784,7 @@ fun DownloadsScreen() {
         actions = DetailActions(
             { player?.playMediaItems("Downloads", items) }, { player?.playMediaItems("Downloads", items.shuffled()) },
             Triple(Ph.Trash.vector, if (confirm) "Tap again to delete all downloads" else "Delete all downloads", {
-                if (songs.isEmpty() && pending.isEmpty()) return@Triple
+                if (completed.isEmpty() && pending.isEmpty()) return@Triple
                 if (!confirm) { confirm = true; android.widget.Toast.makeText(ctx, "Tap again to delete every download", android.widget.Toast.LENGTH_SHORT).show() }
                 else {
                     confirm = false
@@ -807,13 +811,17 @@ fun DownloadsScreen() {
                 }
             }
         }
-        if (songs.isEmpty() && pending.isEmpty()) item { EmptyState(Ph.Download, "No Downloads", "Turn on Keep mixes offline in Settings, or like a song with auto-download on.") }
+        items(orphans, key = { "o" + it.request.id }) { d ->
+            MediaRow(title(d), formatBytes(d.bytesDownloaded), null, flat = true, onDelete = { com.lomu.app.playback.removeDownloads(ctx, listOf(d.request.id)) }) {}
+        }
+        if (songs.isEmpty() && pending.isEmpty() && orphans.isEmpty()) item { EmptyState(Ph.Download, "No Downloads", "Turn on Keep mixes offline in Settings, or like a song with auto-download on.") }
         itemsIndexed(songs, key = { _, s -> s.song.id }) { i, s ->
             val size = map[s.song.id]?.bytesDownloaded ?: 0L
             MediaRow(
                 s.song.title, (s.artists.joinToString { it.name } + if (size > 0) " · ${formatBytes(size)}" else ""), s.song.thumbnailUrl,
                 trailing = formatTime(s.song.duration * 1000L), active = now == s.song.id, flat = true,
                 menu = MenuTarget(s.toMediaMetadata(), "Delete download") { com.lomu.app.playback.removeDownloads(ctx, listOf(s.song.id)) },
+                onDelete = { com.lomu.app.playback.removeDownloads(ctx, listOf(s.song.id)) },
             ) { player?.playMediaItems("Downloads", items, i) }
         }
     }
