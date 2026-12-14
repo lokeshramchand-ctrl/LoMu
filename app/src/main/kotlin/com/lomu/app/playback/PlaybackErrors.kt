@@ -75,3 +75,47 @@ internal fun isDecoderReclaimError(error: PlaybackException): Boolean {
     val msg = error.cause?.message ?: return false
     return msg.contains("reclaim", ignoreCase = true)
 }
+
+/** What went wrong with playback, in the order the recovery checks it. */
+internal enum class PlaybackErrorKind {
+    DecoderReclaim,
+    AudioRenderer,
+    RangeNotSatisfiable,
+    PageReload,
+    ExpiredUrl,
+    Parsing,
+    Network,
+    GenericIo,
+    Unrecoverable,
+}
+
+internal fun classifyPlaybackError(error: PlaybackException, networkConnected: Boolean): PlaybackErrorKind = when {
+    isDecoderReclaimError(error) -> PlaybackErrorKind.DecoderReclaim
+    isAudioRendererError(error) -> PlaybackErrorKind.AudioRenderer
+    isRangeNotSatisfiableError(error) -> PlaybackErrorKind.RangeNotSatisfiable
+    isPageReloadError(error) -> PlaybackErrorKind.PageReload
+    isExpiredUrlError(error) -> PlaybackErrorKind.ExpiredUrl
+    isParsingError(error) -> PlaybackErrorKind.Parsing
+    !networkConnected || isNetworkRelatedError(error) -> PlaybackErrorKind.Network
+    error.errorCode == PlaybackException.ERROR_CODE_IO_UNSPECIFIED ||
+        error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> PlaybackErrorKind.GenericIo
+    else -> PlaybackErrorKind.Unrecoverable
+}
+
+/** How long to wait before retry number [attempt] + 1 after a network error: 3 s, doubling, at most 30 s. */
+internal fun networkRetryDelayMs(attempt: Int): Long = minOf(3_000L shl attempt.coerceIn(0, 10), 30_000L)
+
+/** Counts recovery attempts per song, so a song that keeps failing is given up on. */
+internal class SongRetryCounter(private val maxPerSong: Int = 3) {
+    private val counts = HashMap<String, Int>()
+
+    fun count(mediaId: String): Int = counts[mediaId] ?: 0
+
+    fun hasExceeded(mediaId: String): Boolean = count(mediaId) >= maxPerSong
+
+    fun increment(mediaId: String): Int = (count(mediaId) + 1).also { counts[mediaId] = it }
+
+    fun reset(mediaId: String) {
+        counts.remove(mediaId)
+    }
+}

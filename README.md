@@ -138,7 +138,7 @@ Each entry gives the decision, why it was made and what it costs.
 3. **Layered web client with one-way dependencies.** `components` use `player` and `data`, which use `lib`. Nothing client-side imports `server`, and the server imports no client code. `tests/unit/architecture.test.ts` enforces this, forbids import cycles and checks that dependencies point toward more stable layers, so the rule does not depend on review.
 4. **Server auth is split by responsibility.** `server/users.ts` holds accounts, `server/auth.ts` holds tokens, cookies and request gating, and `server/health.ts` holds the health probe. API routes never open the database directly.
 5. **The auth store has no dependency on sync.** `player/auth.ts` holds the session state and `lib/http.ts` the fetch wrapper. `AuthGate` starts and stops sync when the session becomes ready or ends. This removed the only import cycle in the client.
-6. **The Android playback service is being split.** `MusicService` is the largest class in the repository. Pure logic is moved out first (`PlaybackErrors.kt`, covered by unit tests), because the stateful parts have no test coverage yet.
+6. **The Android playback service is being split.** `MusicService` owns the player and the media session and delegates the rest: `StreamResolver` turns song ids into cached or streamed audio, `LoudnessNormalizer` applies per-track gain, `AudioFocusController` reacts to calls and other players, and `PlaybackStateStore` saves the queue. The rules behind error recovery, shuffle order and crossfade timing are pure functions in `PlaybackErrors.kt`, `QueueOrder.kt` and `Crossfade.kt`, covered by unit tests. Cost: the crossfade player swap and the error retries still live in the service and are only tested through their rules.
 7. **Recommendations call YouTube through a budgeted pool.** Building mixes fetches at most 4 radios at once and at most 16 uncached ones per request. Seeds over the budget are fetched slowly in the background, and a mix built from partial data is not cached for the day. Accounts with fewer than 25 finished plays also get starter shelves (trending, new releases, charts), and accounts with no history get only those.
 8. **The Windows app wraps the web build.** It adds only native shell concerns (tray, updates, local mode) with `contextIsolation` and `sandbox` on. Cost: it needs the web build to ship with it.
 
@@ -166,7 +166,10 @@ Run by `npm test` in `web/` and in CI:
 | API routes reach the database only through `server/` modules | `architecture.test.ts` |
 | No source file over 450 lines | `architecture.test.ts` |
 | Client JS stays under the gzip budget | `scripts/budget.mjs` |
-| Playback error classification on Android | `PlaybackErrorsTest` |
+| Playback error classification and retry rules on Android | `PlaybackErrorsTest`, `PlaybackRecoveryTest` |
+| Shuffle order, play-next and prefetch rules on Android | `QueueOrderTest` |
+| Crossfade timing, loudness gain and stream routing on Android | `AudioMathTest` |
+| Audio focus and the saved queue on Android | `AudioFocusControllerTest`, `PlaybackStateStoreTest` |
 
 Not yet automated: time to first sound, and a restore drill from a backup file.
 
@@ -177,7 +180,7 @@ Scored as impact times likelihood, each from 1 to 3 (1-2 low, 3-4 medium, 6-9 hi
 | Risk | Impact | Likelihood | Score | Mitigation |
 |---|---|---|---|---|
 | YouTube Music's unofficial interfaces change or are blocked | 3 | 3 | 9 | Responses are cached, tokens and ciphers are isolated in their own modules, errors are classified and retried |
-| `MusicService` is one 3,200-line class with little test coverage | 2 | 3 | 6 + | Pure logic is being extracted and covered first |
+| `MusicService` is still a 1,800-line class whose stateful parts have no tests | 2 | 3 | 6 + | Streams, loudness, audio focus and queue saving are split out; their rules are unit tested |
 | Hub unreachable (network, DNS, tunnel) | 2 | 2 | 4 | Clients keep working offline, LAN fallback to the server address |
 | Android code has far fewer tests than the web app | 2 | 2 | 4 + | New extractions come with tests |
 | Server database lost | 3 | 1 | 3 | Nightly backup, and clients hold a full copy that re-syncs |
