@@ -51,6 +51,25 @@ object AppUpdater {
         }
     }
 
+    suspend fun updateNow(context: Context): String = withContext(Dispatchers.IO) {
+        if (BuildConfig.BUILD_NUMBER == 0) return@withContext "This is a local build, so it can't update itself."
+        try {
+            val (_, build, url) = latest() ?: return@withContext "Couldn't find a LoMu release. Check your connection."
+            if (build <= BuildConfig.BUILD_NUMBER) return@withContext "LoMu is up to date (build ${BuildConfig.BUILD_NUMBER})."
+            if (!context.packageManager.canRequestPackageInstalls()) {
+                withContext(Dispatchers.Main) {
+                    context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+                return@withContext "Allow LoMu to install updates, then press Update again."
+            }
+            install(context, download(context, url))
+            "Installing build $build. LoMu will restart."
+        } catch (e: Exception) {
+            Timber.w(e, "manual update failed")
+            "Update failed: ${com.lomu.app.sync.friendlyError(e)}"
+        }
+    }
+
     private fun latest(): Triple<String, Int, String>? {
         http.newCall(Request.Builder().url(RELEASES).header("Accept", "application/vnd.github+json").build()).execute().use { r ->
             if (!r.isSuccessful) return null
@@ -102,6 +121,10 @@ class UpdateReceiver : BroadcastReceiver() {
             @Suppress("DEPRECATION")
             val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
             confirm?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)?.let { runCatching { context.startActivity(it) } }
-        } else Timber.i("update install status $status ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
+        } else {
+            val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
+            Timber.i("update install status $status $message")
+            if (status != PackageInstaller.STATUS_SUCCESS) Toast.makeText(context, "Update failed: ${message ?: "install error $status"}", Toast.LENGTH_LONG).show()
+        }
     }
 }

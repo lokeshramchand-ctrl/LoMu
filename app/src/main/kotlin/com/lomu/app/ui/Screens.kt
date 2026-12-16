@@ -587,6 +587,8 @@ fun SettingsScreen() {
     var pass by remember { mutableStateOf("") }
     var probe by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
     var probing by remember { mutableStateOf(false) }
+    var updating by remember { mutableStateOf(false) }
+    var updateMsg by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(url, st.user) {
         if (st.user != null || url.isBlank()) { probe = null; return@LaunchedEffect }
         delay(600)
@@ -696,6 +698,17 @@ fun SettingsScreen() {
                     SingletonImageLoader.get(ctx).diskCache?.clear()
                     cacheBytes = withContext(Dispatchers.IO) { downloadUtil(ctx).streamingCacheBytes() }
                     android.widget.Toast.makeText(ctx, "Cache cleared", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        Group("App", footer = updateMsg ?: "Build ${com.lomu.app.BuildConfig.BUILD_NUMBER}. Use this if the automatic update did not arrive.") {
+            val ctx = LocalContext.current
+            ActionCell(if (updating) "Checking for update…" else "Update LoMu", lo.signal, enabled = !updating) {
+                updating = true
+                updateMsg = null
+                scope.launch {
+                    updateMsg = com.lomu.app.update.AppUpdater.updateNow(ctx.applicationContext)
+                    updating = false
                 }
             }
         }
