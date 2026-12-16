@@ -13,17 +13,17 @@ export type ExposureTuning = { halfAt: number; forgetDays: number; keep: number;
 // halfAt: ignored days that halve a song's score. visible: how far into a shelf counts as shown.
 export const EXPOSURE: ExposureTuning = { halfAt: 3, forgetDays: 21, keep: 4000, visible: 15 };
 
-export const dayNumber = (at: number) => Math.floor((at - new Date(at).getTimezoneOffset() * 60_000) / DAY);
+export const dayNumber = (at: number, tz?: number) => Math.floor((at - (tz ?? new Date(at).getTimezoneOffset()) * 60_000) / DAY);
 
-export function exposureDiscount(mem: Exposure, id: string, today: number, lastPlayed?: number, tune: ExposureTuning = EXPOSURE): number {
+export function exposureDiscount(mem: Exposure, id: string, today: number, lastPlayed?: number, tune: ExposureTuning = EXPOSURE, tz?: number): number {
   const e = mem[id];
   if (!e || today - e[2] > tune.forgetDays) return 1;
-  if (lastPlayed !== undefined && dayNumber(lastPlayed) >= e[1]) return 1;
+  if (lastPlayed !== undefined && dayNumber(lastPlayed, tz) >= e[1]) return 1;
   return 1 / (1 + e[0] / tune.halfAt);
 }
 
 // Records today's showing of each song. Returns the same object when nothing changed, so callers can skip the write.
-export function noteShown(mem: Exposure, ids: Iterable<string>, today: number, playedAt: (id: string) => number | undefined, tune: ExposureTuning = EXPOSURE): Exposure {
+export function noteShown(mem: Exposure, ids: Iterable<string>, today: number, playedAt: (id: string) => number | undefined, tune: ExposureTuning = EXPOSURE, tz?: number): Exposure {
   const out: Exposure = {};
   let changed = false;
   for (const [id, e] of Object.entries(mem)) {
@@ -33,7 +33,7 @@ export function noteShown(mem: Exposure, ids: Iterable<string>, today: number, p
   for (const id of new Set(ids)) {
     const e = out[id];
     const played = playedAt(id);
-    const engaged = !!e && played !== undefined && dayNumber(played) >= e[1];
+    const engaged = !!e && played !== undefined && dayNumber(played, tz) >= e[1];
     if (!e || engaged) {
       if (e && e[0] === 1 && e[1] === today && e[2] === today) continue;
       out[id] = [1, today, today];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { affinity, blockedTrack, explain, discoverWeekly, diversify, rankCandidates, weekKey, type PlayDoc } from '@/server/recs-core';
+import { affinity, blockedTrack, dailyMix, dailyMixes, dayKey, explain, discoverWeekly, diversify, rankCandidates, weekKey, type PlayDoc } from '@/server/recs-core';
 import { hourOf, orderByNow, slotAffinities, slotOf, timeMixes } from '@/server/recs-context';
 import { moodMixes, moodPlan, repeatRewind } from '@/server/recs-moments';
 import type { Track } from '@/lib/types';
@@ -181,6 +181,30 @@ describe('discover weekly', () => {
     expect(weekKey(new Date(2026, 10, 18, 15).getTime())).toBe('2026-11-16');
     expect(weekKey(new Date(2026, 10, 22, 9).getTime())).toBe('2026-11-16');
     expect(weekKey(new Date(2026, 10, 23, 9).getTime())).toBe('2026-11-23');
+  });
+  it('days and weeks turn over at the listener midnight when the time zone is known', () => {
+    const ist = -330;
+    const lateSunday = Date.UTC(2026, 10, 22, 20);
+    expect(dayKey(lateSunday, ist)).toBe('2026-11-23');
+    expect(weekKey(lateSunday, ist)).toBe('2026-11-23');
+    expect(dayKey(lateSunday, 0)).toBe('2026-11-22');
+    expect(weekKey(lateSunday, 0)).toBe('2026-11-16');
+  });
+});
+
+describe('edge accounts', () => {
+  it('an account whose every play was skipped gets no daily mixes instead of an error', () => {
+    const aff = affinity([1, 2, 3].map((i) => play(T('s' + i, 'Skipper'), i, 'skip')), [], now);
+    expect(aff.topTracks).toEqual([]);
+    expect(dailyMixes(aff, new Map(), '2026-11-18')).toEqual([]);
+  });
+  it('never calls an artist the listener has played or skipped a discovery', () => {
+    const history = Array.from({ length: 12 }, (_, i) => play(T('h' + i, 'Liked' + (i % 3)), 1 + i, 'done'));
+    const aff = affinity([...history, play(T('x1', 'Skipper'), 1, 'skip')], [], now);
+    const ranked = [T('n1', 'Skipper'), T('n2', 'Skipper'), T('n3', 'Brand New'), T('n4', 'Other New')];
+    const mix = dailyMix(aff, ranked, '2026-11-18', 20);
+    expect(mix.filter((t) => t.artists[0].name === 'Skipper').every((t) => t.via !== 'discovery')).toBe(true);
+    expect(mix.some((t) => t.artists[0].name === 'Brand New' && t.via === 'discovery')).toBe(true);
   });
 });
 

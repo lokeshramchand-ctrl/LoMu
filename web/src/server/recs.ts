@@ -4,7 +4,7 @@ import { all } from './sync';
 import { explore, radio } from './catalog';
 import { cached, isWarm, readStale, writeStale } from './yt';
 import { createPool, type Session as Fetcher } from './radio-pool';
-import { affinity, dailyMixes, dayKey, discoverWeekly as pickWeekly, diversify, rankCandidates, weekKey, withoutBlocked, type Affinity, type LikeDoc, type MixOptions, type PlayDoc } from './recs-core';
+import { affinity, dailyMixes, dayKey, discoverWeekly as pickWeekly, diversify, isNewArtist, rankCandidates, weekKey, withoutBlocked, type Affinity, type LikeDoc, type MixOptions, type PlayDoc } from './recs-core';
 import { hourOf, orderByNow, rankNextUp, sessionOf, slotAffinities, timeMixes, type SlotId } from './recs-context';
 import { coldShelves, COLD_PLAYS, moodMixes, moodPlan, repeatRewind } from './recs-moments';
 import { armStats, mixShares } from './recs-bandit';
@@ -26,17 +26,19 @@ const expKey = (uid: number) => `recs:u${uid}:exposure`;
 
 // Everything that makes one account's mixes its own: its affinity (with its own per-source weights), the mix balance
 // its bandit drew for today, and the discount for songs it keeps being shown and ignoring.
-type Ctx = { uid: number; aff: Affinity; now: number; opts: MixOptions; shown: Set<string> };
+type Ctx = { uid: number; aff: Affinity; now: number; tz?: number; opts: MixOptions; shown: Set<string> };
 
-function context(uid: number, plays: PlayDoc[], likes: LikeDoc[], now: number): Ctx {
+const breathe = () => new Promise<void>((r) => setImmediate(r));
+
+function context(uid: number, plays: PlayDoc[], likes: LikeDoc[], now: number, tz?: number): Ctx {
   const aff = affinity(plays, likes, now, blockedSet(uid));
-  const today = dayNumber(now);
+  const today = dayNumber(now, tz);
   const exposure = readStale<Exposure>(expKey(uid)) ?? {};
   const opts: MixOptions = {
-    shares: mixShares(armStats(plays, now), `${uid}:${dayKey(now)}`),
-    adjust: (t) => exposureDiscount(exposure, t.id, today, aff.lastPlayed.get(t.id)),
+    shares: mixShares(armStats(plays, now), `${uid}:${dayKey(now, tz)}`),
+    adjust: (t) => exposureDiscount(exposure, t.id, today, aff.lastPlayed.get(t.id), undefined, tz),
   };
-  return { uid, aff, now, opts, shown: new Set() };
+  return { uid, aff, now, tz, opts, shown: new Set() };
 }
 
 const show = (c: Ctx, shelves: { items: { id: string }[] }[]) => {
@@ -46,14 +48,14 @@ const show = (c: Ctx, shelves: { items: { id: string }[] }[]) => {
 function remember(c: Ctx) {
   if (!c.shown.size) return;
   const before = readStale<Exposure>(expKey(c.uid)) ?? {};
-  const after = noteShown(before, c.shown, dayNumber(c.now), (id) => c.aff.lastPlayed.get(id));
+  const after = noteShown(before, c.shown, dayNumber(c.now, c.tz), (id) => c.aff.lastPlayed.get(id), undefined, c.tz);
   if (after !== before) writeStale(expKey(c.uid), after);
 }
 
 const sig = (aff: Affinity) => `${Math.floor(aff.playCount / 1000)}:${blockSig(aff.blocked)}`;
 
 async function dailyPlaylists(s: Fetcher, c: Ctx): Promise<Shelf[]> {
-  const day = dayKey(c.now);
+  const day = dayKey(c.now, c.tz);
   const key = `recs:u${c.uid}:mixes:${V}:${day}:${sig(c.aff)}`;
   const kept = readStale<Shelf[]>(key);
   if (kept && kept.length >= 5) return kept;
@@ -62,15 +64,17 @@ async function dailyPlaylists(s: Fetcher, c: Ctx): Promise<Shelf[]> {
   if (!ok && seeds.length) return readStale<Shelf[]>(`recs:u${c.uid}:mixes:${V}:last`) ?? [];
   const shelves: Shelf[] = dailyMixes(c.aff, map, day, 5, 40, c.opts).map((m) => ({ title: m.title, subtitle: m.subtitle, items: m.items }));
   if (shelves.length) {
-    show(c, shelves);
-    if (shelves.length >= 5 && !skipped) writeStale(key, shelves);
+    if (shelves.length >= 5 && !skipped) {
+      show(c, shelves);
+      writeStale(key, shelves);
+    }
     writeStale(`recs:u${c.uid}:mixes:${V}:last`, shelves);
   }
   return shelves;
 }
 
 async function timeOfDay(s: Fetcher, c: Ctx, plays: PlayDoc[], tz?: number): Promise<Shelf[]> {
-  const day = dayKey(c.now);
+  const day = dayKey(c.now, c.tz);
   const key = `recs:u${c.uid}:tod:${V}:${day}:${tz ?? 'srv'}:${sig(c.aff)}`;
   let built = readStale<(Shelf & { slot: SlotId })[]>(key);
   if (!built) {
@@ -79,14 +83,16 @@ async function timeOfDay(s: Fetcher, c: Ctx, plays: PlayDoc[], tz?: number): Pro
     const { map, ok, skipped } = await candidatesFor(s, seeds);
     if (!ok && seeds.length) return [];
     built = timeMixes(c.aff, slots, map, day, 30, c.opts).map((m) => ({ title: m.title, subtitle: m.subtitle, items: m.items, slot: m.slot }));
-    show(c, built);
-    if (built.length && !skipped) writeStale(key, built);
+    if (built.length && !skipped) {
+      show(c, built);
+      writeStale(key, built);
+    }
   }
   return orderByNow<Shelf>(built, tz === undefined ? new Date(c.now).getHours() : hourOf(c.now, tz));
 }
 
 async function discoverWeekly(s: Fetcher, c: Ctx): Promise<Shelf | null> {
-  const week = weekKey(c.now);
+  const week = weekKey(c.now, c.tz);
   const key = `recs:u${c.uid}:dw:${V}:${week}:${sig(c.aff)}`;
   const kept = readStale<Shelf>(key);
   if (kept) return kept;
@@ -95,8 +101,10 @@ async function discoverWeekly(s: Fetcher, c: Ctx): Promise<Shelf | null> {
   const items = pickWeekly(c.aff, map, week, 30, c.opts);
   if (!items.length) return null;
   const shelf: Shelf = { title: 'Discover Weekly', subtitle: 'Artists new to you · changes every Monday', items };
-  show(c, [shelf]);
-  if (!skipped) writeStale(key, shelf);
+  if (!skipped) {
+    show(c, [shelf]);
+    writeStale(key, shelf);
+  }
   return shelf;
 }
 
@@ -120,9 +128,9 @@ const blockSig = (b: Set<string>) => {
 };
 
 async function momentsAndRewind(s: Fetcher, c: Ctx): Promise<Shelf[]> {
-  const day = dayKey(c.now);
+  const day = dayKey(c.now, c.tz);
   const out: Shelf[] = [];
-  const rewind = repeatRewind(c.aff, weekKey(c.now));
+  const rewind = repeatRewind(c.aff, weekKey(c.now, c.tz));
   if (rewind.length) out.push({ title: 'Repeat Rewind', subtitle: 'Songs you loved, a while ago', items: rewind });
   const plan = moodPlan(c.aff);
   if (plan.length) {
@@ -132,8 +140,10 @@ async function momentsAndRewind(s: Fetcher, c: Ctx): Promise<Shelf[]> {
       const { map, ok, skipped } = await candidatesFor(s, [...new Map(plan.flatMap((m) => m.seeds).map((t) => [t.id, t])).values()]);
       if (ok) {
         moods = moodMixes(c.aff, plan, map, day, 30, c.opts).map((m) => ({ title: m.title, subtitle: m.subtitle, items: m.items }));
-        show(c, moods);
-        if (moods.length && !skipped) writeStale(key, moods);
+        if (moods.length && !skipped) {
+          show(c, moods);
+          writeStale(key, moods);
+        }
       }
     }
     out.push(...(moods ?? []));
@@ -143,10 +153,12 @@ async function momentsAndRewind(s: Fetcher, c: Ctx): Promise<Shelf[]> {
 
 const memo = new Map<number, { at: number; aff: Affinity }>();
 
-export function userAffinity(uid: number): Affinity {
+export async function userAffinity(uid: number): Promise<Affinity> {
   const hit = memo.get(uid);
   if (hit && Date.now() - hit.at < 60_000) return hit.aff;
-  const aff = affinity(loadPlays(uid), loadLikes(uid), Date.now(), blockedSet(uid));
+  const plays = loadPlays(uid);
+  await breathe();
+  const aff = affinity(plays, loadLikes(uid), Date.now(), blockedSet(uid));
   memo.set(uid, { at: Date.now(), aff });
   return aff;
 }
@@ -155,8 +167,10 @@ export function buildMixes(uid: number, tz?: number): Promise<Shelf[]> {
   return cached(`recs:u${uid}:mixes:${tz ?? 'srv'}`, 3 * 60_000, async () => {
     const plays = loadPlays(uid);
     const likes = loadLikes(uid);
-    const c = context(uid, plays, likes, Date.now());
+    await breathe();
+    const c = context(uid, plays, likes, Date.now(), tz);
     const { aff } = c;
+    await breathe();
     const starter = await starterShelves(aff);
     if (!plays.length && !likes.length) return starter;
 
@@ -170,6 +184,7 @@ export function buildMixes(uid: number, tz?: number): Promise<Shelf[]> {
     shelves.push(...(await dailyPlaylists(session, c)));
     const dw = await discoverWeekly(session, c);
     if (dw) shelves.push(dw);
+    await breathe();
     shelves.push(...(await timeOfDay(session, c, plays, tz)));
     shelves.push(...(await momentsAndRewind(session, c)));
 
@@ -183,7 +198,7 @@ export function buildMixes(uid: number, tz?: number): Promise<Shelf[]> {
       if (list.length >= 5) shelves.push({ title: `Because you played ${seed.title}`, items: list.map((t) => ({ ...t, via: 'radio' as const })) });
     }
 
-    const fresh = ranked.filter((t) => t.artists.every((a) => !aff.knownArtists.has(a.name.toLowerCase())));
+    const fresh = ranked.filter((t) => isNewArtist(aff, t));
     const discover = diversify(fresh, 1).slice(0, 20).map((t) => ({ ...t, via: 'discovery' as const }));
     if (discover.length >= 5) {
       const shelf = { title: 'Discover', subtitle: 'Artists you have not played yet', items: discover };
@@ -197,7 +212,7 @@ export function buildMixes(uid: number, tz?: number): Promise<Shelf[]> {
 }
 
 export async function nextUp(uid: number, seedId: string, recent: string[] = []): Promise<Track[]> {
-  const aff = userAffinity(uid);
+  const aff = { ...(await userAffinity(uid)), blocked: blockedSet(uid) };
   const session = sessionOf(all(uid, 'play', 60).map((r) => r.value as PlayDoc), Date.now());
   return rankNextUp(await radio(seedId), seedId, new Set(recent), aff, session);
 }

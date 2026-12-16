@@ -27,6 +27,8 @@ const DAY = 86_400_000;
 const decay = (ageMs: number, halfLifeDays: number) => Math.pow(0.5, Math.max(0, ageMs) / DAY / halfLifeDays);
 const name = (t: Track) => t.artists[0]?.name.toLowerCase() ?? '';
 
+export const isNewArtist = (aff: { artistScore: Map<string, number> }, t: Track) => t.artists.length > 0 && t.artists.every((a) => !aff.artistScore.has(a.name.toLowerCase()));
+
 export const blockedTrack = (aff: { blocked: Set<string> }, t: Track) => t.artists.some((a) => aff.blocked.has(a.name.toLowerCase()));
 
 export type Tuning = { shortDays: number; midDays: number; longDays: number; midWeight: number; longWeight: number; skipPenalty: number; likeWeight: number; likeDays: number; artistShare: number };
@@ -166,7 +168,8 @@ export function diversify(list: Track[], cap: number): Track[] {
   return out;
 }
 
-export const dayKey = (now: number) => {
+export const dayKey = (now: number, tz?: number) => {
+  if (tz !== undefined) return new Date(now - tz * 60_000).toISOString().slice(0, 10);
   const d = new Date(now);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
@@ -215,6 +218,7 @@ export function dailyMix(aff: Affinity, ranked: Track[], day: string, size = 40,
   const bad = (t: Track) => aff.skipped.has(t.id) || !!ex?.has(t.id) || blockedTrack(aff, t);
   const knownSet = scope.known ?? aff.knownArtists;
   const isKnown = (t: Track) => t.artists.some((a) => knownSet.has(a.name.toLowerCase()));
+  const isNew = (t: Track) => isNewArtist(aff, t);
   const familiar = pickWeighted(reorder((scope.familiar ?? aff.favorites).filter((t) => !bad(t)), scope.adjust), Math.round(size * shares.familiar), rnd);
   const fresh = ranked.filter((t) => !bad(t));
   const used = new Set(familiar.map((t) => t.id));
@@ -228,7 +232,7 @@ export function dailyMix(aff: Affinity, ranked: Track[], day: string, size = 40,
     return out;
   };
   const deep = take(fresh.filter(isKnown), Math.round(size * shares.deep));
-  const disc = take(fresh.filter((t) => !isKnown(t)), Math.round(size * shares.discovery));
+  const disc = take(fresh.filter((t) => !isKnown(t) && isNew(t)), Math.round(size * shares.discovery));
   const spill = take(fresh, size);
 
   // Smooth weighted round-robin: each bucket earns its share of a slot per step and the richest one plays next, so the
@@ -245,7 +249,7 @@ export function dailyMix(aff: Affinity, ranked: Track[], day: string, size = 40,
       const idx = q[k].findIndex((t) => !out.length || lead(t) !== lead(out[out.length - 1]));
       if (idx < 0) continue;
       const t = q[k].splice(idx, 1)[0];
-      const via: RecVia = k === 'spill' ? (isKnown(t) ? 'deep' : 'discovery') : k;
+      const via: RecVia = k === 'spill' ? (isNew(t) ? 'discovery' : 'deep') : k;
       if (k !== 'spill') credit[k] -= 1;
       out.push({ ...t, via });
       break;
@@ -300,6 +304,7 @@ export function mixName(group: Track[], aff: Affinity): string {
 
 export function dailyMixes(aff: Affinity, cands: Map<string, Track[]>, day: string, count = 5, size = 40, opts: MixOptions = {}): ThemedMix[] {
   const seeds = aff.topTracks.slice(0, 20);
+  if (!seeds.length) return [];
   const weight = (g: Track[]) => g.reduce((n, t) => n + (aff.trackScore.get(t.id) ?? 0), 0);
   const withRadio = seeds.filter((t) => (cands.get(t.id)?.length ?? 0) > 0);
   const without = seeds.filter((t) => !withRadio.includes(t));
@@ -336,7 +341,8 @@ export function dailyMixes(aff: Affinity, cands: Map<string, Track[]>, day: stri
   return out.map((m, i) => ({ ...m, title: `Daily Mix ${i + 1}` }));
 }
 
-export const weekKey = (now: number) => {
+export const weekKey = (now: number, tz?: number) => {
+  if (tz !== undefined) return dayKey(now - ((new Date(now - tz * 60_000).getUTCDay() + 6) % 7) * DAY, tz);
   const d = new Date(now);
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
   return dayKey(d.getTime());
@@ -363,7 +369,7 @@ export function discoverWeekly(aff: Affinity, cands: Map<string, Track[]>, week:
   const seeds = aff.topTracks.slice(0, 20);
   const withRadio = seeds.filter((s) => (cands.get(s.id)?.length ?? 0) > 0);
   if (!withRadio.length) return [];
-  const isNew = (t: Track) => t.artists.length > 0 && t.artists.every((a) => !aff.artistScore.has(a.name.toLowerCase())) && !aff.skipped.has(t.id);
+  const isNew = (t: Track) => isNewArtist(aff, t) && !aff.skipped.has(t.id);
   const groups = clusterSeeds(withRadio, cands, Math.min(4, withRadio.length));
   const rnd = seeded('dw:' + week);
   const lists = groups.map((g) => pickWeighted(rankCandidates(g, cands, aff, opts.adjust).filter(isNew), Infinity, rnd));

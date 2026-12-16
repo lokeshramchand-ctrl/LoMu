@@ -100,8 +100,8 @@ export function writeStale(key: string, value: unknown) {
     const d = db();
     d.prepare('INSERT INTO cache (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at').run(key, json, Date.now());
     if (++writes % 200 === 0) {
-      d.prepare('DELETE FROM cache WHERE at < ?').run(Date.now() - 30 * 86400_000);
-      d.prepare('DELETE FROM cache WHERE k NOT IN (SELECT k FROM cache ORDER BY at DESC LIMIT 3000)').run();
+      d.prepare("DELETE FROM cache WHERE at < ? AND k NOT LIKE 'recs:u%:exposure'").run(Date.now() - 30 * 86400_000);
+      d.prepare("DELETE FROM cache WHERE k NOT LIKE 'recs:u%:exposure' AND k NOT IN (SELECT k FROM cache ORDER BY at DESC LIMIT 3000)").run();
     }
   } catch {
   }

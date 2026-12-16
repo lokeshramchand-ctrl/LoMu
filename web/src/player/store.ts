@@ -232,6 +232,8 @@ const engine = (() => {
   let loadedId: string | null = null;
   let triedAac = false;
   let extending = false;
+  let extendCall = 0;
+  let queueGen = 0;
   // Songs autoplay appended after the listener's own queue ran out: the radio picked them, not the listener. Cleared
   // when the listener starts a new queue, so a song autoplay once added counts as chosen when they pick it themselves.
   const autoIds = new Set<string>();
@@ -333,20 +335,26 @@ const engine = (() => {
   }
 
   async function extendWithRadio(seed: Track | undefined, immediate = false) {
-    if (!seed || extending) return;
+    if (!seed || (extending && !immediate)) return;
     extending = true;
+    const call = ++extendCall;
+    const gen = queueGen;
     try {
+      const radio = await api.nextUp(seed.id, S().queue.slice(-30).map((t) => t.id)).catch(() => api.radio(seed.id));
+      if (gen !== queueGen) return;
       const { queue } = S();
-      const radio = await api.nextUp(seed.id, queue.slice(-30).map((t) => t.id)).catch(() => api.radio(seed.id));
+      const { history, blocked = {} } = useLibrary.getState();
       const ids = new Set(queue.map((t) => t.id));
-      const recent = new Set(useLibrary.getState().history.slice(0, 40).map((p) => p.track.id));
-      const fresh = radio.filter((t) => !ids.has(t.id) && !t.video);
+      const recent = new Set(history.slice(0, 40).map((p) => p.track.id));
+      const fresh = radio.filter((t) => !ids.has(t.id) && !t.video && !t.artists.some((a) => blocked[a.name.toLowerCase()]));
       const preferred = [...fresh.filter((t) => !recent.has(t.id)), ...fresh.filter((t) => recent.has(t.id))].slice(0, 25);
       preferred.forEach((t) => autoIds.add(t.id));
       if (preferred.length) usePlayer.setState({ queue: [...S().queue, ...preferred] });
     } catch {
     } finally {
-      setTimeout(() => (extending = false), immediate ? 0 : 15_000);
+      setTimeout(() => {
+        if (extendCall === call) extending = false;
+      }, immediate ? 0 : 15_000);
     }
   }
 
@@ -405,7 +413,10 @@ const engine = (() => {
 
   return {
     load,
-    chose: () => autoIds.clear(),
+    chose: () => {
+      autoIds.clear();
+      queueGen++;
+    },
     toggle,
     seek,
     extendWithRadio,
