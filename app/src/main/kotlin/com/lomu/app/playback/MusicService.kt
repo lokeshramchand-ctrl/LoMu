@@ -374,15 +374,15 @@ class MusicService :
 
     private val songUrlCache = ConcurrentHashMap<String, Pair<String, Long>>()
 
-    private val bypassCacheForQualityChange = mutableSetOf<String>()
+    private val bypassCacheForQualityChange: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     private var currentMediaIdRetryCount = mutableMapOf<String, Int>()
     private val MAX_RETRY_PER_SONG = 3
     private val RETRY_DELAY_MS = 1000L
 
-    private val losslessStreamMediaIds = mutableSetOf<String>()
+    private val losslessStreamMediaIds: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
-    private val forceStandardAudioMediaIds = mutableSetOf<String>()
+    private val forceStandardAudioMediaIds: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     private val losslessStallCount = mutableMapOf<String, Int>()
     private val MAX_LOSSLESS_STALLS_BEFORE_FALLBACK = 2

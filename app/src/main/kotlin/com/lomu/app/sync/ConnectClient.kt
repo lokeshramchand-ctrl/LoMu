@@ -22,6 +22,7 @@ import com.lomu.app.playback.queues.YouTubeQueue
 import com.music.innertube.models.WatchEndpoint
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import org.json.JSONArray
 import org.json.JSONObject
@@ -60,6 +61,9 @@ class ConnectClient @Inject constructor(
     private var job: Job? = null
     private var reporter: Job? = null
     private var pc: PlayerConnection? = null
+    private var listener: Pair<Player, Player.Listener>? = null
+    @Volatile private var liveCall: okhttp3.Call? = null
+    private val states = Channel<JSONObject>(Channel.CONFLATED)
     private val seekTick = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     private val _devices = MutableStateFlow(DevicesState())
@@ -119,6 +123,8 @@ class ConnectClient @Inject constructor(
     init {
         instance = this
         scope.launch { _devices.collect { latch(it) } }
+        scope.launch { sync.state.map { it.user }.distinctUntilChanged().drop(1).collect { stop(); start() } }
+        scope.launch(Dispatchers.IO) { for (body in states) runCatching { sync.postAuthed("/api/connect/state", body) } }
     }
 
     companion object {
@@ -127,15 +133,19 @@ class ConnectClient @Inject constructor(
 
     fun attach(connection: PlayerConnection?) {
         reporter?.cancel()
+        listener?.let { (p, l) -> p.removeListener(l) }
+        listener = null
         watchVolume(connection != null)
         pc = connection
         val c = connection ?: return
-        c.player.addListener(object : Player.Listener {
+        val l = object : Player.Listener {
             override fun onPositionDiscontinuity(o: Player.PositionInfo, n: Player.PositionInfo, reason: Int) {
                 if (reason == Player.DISCONTINUITY_REASON_SEEK) seekTick.tryEmit(Unit)
             }
             override fun onTimelineChanged(t: androidx.media3.common.Timeline, reason: Int) { seekTick.tryEmit(Unit) }
-        })
+        }
+        c.player.addListener(l)
+        listener = c.player to l
         reporter = scope.launch {
             launch {
                 combine(c.mediaMetadata, c.isPlaying, c.shuffleModeEnabled, c.repeatMode) { m, p, s, r -> listOf(m?.id, p, s, r) }
@@ -166,13 +176,14 @@ class ConnectClient @Inject constructor(
 
     fun stop() {
         job?.cancel(); job = null
+        liveCall?.cancel(); liveCall = null
         _target.value = null
         _devices.value = DevicesState()
     }
 
     private suspend fun listen() = withContext(Dispatchers.IO) {
         val q = "id=${enc(selfId)}&name=${enc(selfName)}&kind=android"
-        sync.openStream("/api/connect/events?$q").use { r ->
+        sync.openStream("/api/connect/events?$q") { if (isActive) liveCall = it else it.cancel() }.use { r ->
             if (r.code != 200) error("events ${r.code}")
             _devices.value = _devices.value.copy(online = true)
             withContext(Dispatchers.Main) { report() }
@@ -231,7 +242,7 @@ class ConnectClient @Inject constructor(
             .put("queue", JSONArray().also { a ->
                 for (i in p.currentMediaItemIndex + 1 until minOf(p.mediaItemCount, p.currentMediaItemIndex + 31)) p.getMediaItemAt(i).metadata?.let { a.put(sync.metadataToTrack(it)) }
             })
-        post("/api/connect/state", JSONObject().put("id", selfId).put("state", state))
+        states.trySend(JSONObject().put("id", selfId).put("state", state))
     }
 
     private fun volume(): Double {

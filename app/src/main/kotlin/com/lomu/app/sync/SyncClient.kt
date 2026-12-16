@@ -134,6 +134,7 @@ class SyncClient @Inject constructor(
         runCatching { prefs.getString("remoteQueue", null)?.let { _remoteQueue.value = parseRemoteQueue(JSONObject(it)) } }
     }
 
+    @Synchronized
     private fun deviceId(): String =
         prefs.getString("deviceId", null) ?: java.util.UUID.randomUUID().toString().replace("-", "").take(16).also { prefs.edit().putString("deviceId", it).apply() }
 
@@ -209,12 +210,13 @@ class SyncClient @Inject constructor(
         return r
     }
 
-    fun openStream(path: String): okhttp3.Response {
+    fun openStream(path: String, onCall: (okhttp3.Call) -> Unit): okhttp3.Response {
         val c = http.newBuilder().callTimeout(0, TimeUnit.SECONDS).readTimeout(0, TimeUnit.SECONDS).build()
         fun req() = Request.Builder().url(base() + path).header("x-lomu-device", "android").header("Accept", "text/event-stream")
             .apply { prefs.getString("access", null)?.let { header("Authorization", "Bearer $it") } }.build()
-        var r = c.newCall(req()).execute()
-        if (r.code == 401 && refresh()) { r.close(); r = c.newCall(req()).execute() }
+        fun open() = c.newCall(req()).also(onCall).execute()
+        var r = open()
+        if (r.code == 401 && refresh()) { r.close(); r = open() }
         return r
     }
 
@@ -313,25 +315,31 @@ class SyncClient @Inject constructor(
             if (code != 200) error("server said $code")
             val docs = o.getJSONArray("docs")
             if (docs.length() == 0) return
-            for (i in 0 until docs.length()) apply(docs.getJSONObject(i))
+            val pushedLikes = prefs.getStringSet("liked", null)?.toMutableSet()
+            for (i in 0 until docs.length()) apply(docs.getJSONObject(i), pushedLikes)
             savedIdsCache = null
-            prefs.edit().putLong("seq", o.getLong("seq")).apply()
+            prefs.edit().putLong("seq", o.getLong("seq")).apply { if (pushedLikes != null) putStringSet("liked", pushedLikes) }.apply()
             if (docs.length() < 2000) return
         }
     }
 
-    private suspend fun apply(d: JSONObject) {
+    private suspend fun apply(d: JSONObject, pushedLikes: MutableSet<String>?) {
         when (d.getString("kind")) {
             "like" -> {
                 val deleted = d.optBoolean("deleted")
                 val id = d.getString("key")
                 val v = d.optJSONObject("value")
+                var applied = false
                 database.withTransaction {
-                    if (!deleted && v != null && song(id).first() == null) trackToMetadata(v.getJSONObject("track"))?.let { insert(it) }
+                    val cur = song(id).first()?.song
+                    if (cur != null && pendingLocal(cur.liked, pushedLikes, id)) return@withTransaction
+                    if (!deleted && v != null && cur == null) trackToMetadata(v.getJSONObject("track"))?.let { insert(it) }
                     val s = song(id).first()?.song ?: return@withTransaction
                     if (!deleted && !s.liked) update(s.copy(liked = true, likedDate = LocalDateTime.now(), inLibrary = s.inLibrary ?: LocalDateTime.now()))
                     if (deleted && s.liked) update(s.copy(liked = false, likedDate = null))
+                    applied = true
                 }
+                if (applied) { if (deleted) pushedLikes?.remove(id) else pushedLikes?.add(id) }
             }
             "playlist" -> applyPlaylist(d)
             "saved" -> applySaved(d)
@@ -547,7 +555,7 @@ class SyncClient @Inject constructor(
         }
 
         val lastEvent = prefs.getLong("lastEvent", 0)
-        val events = database.events().first().filter { it.event.id > lastEvent }.sortedBy { it.event.id }.take(2000)
+        val events = database.eventsAfter(lastEvent, 2000)
         events.forEach { e ->
             val at = e.event.timestamp.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
             val dur = e.song.song.duration * 1000L
@@ -618,29 +626,37 @@ class SyncClient @Inject constructor(
         o.keys().asSequence().associateWith { o.getJSONObject(it).optString("name", it) }
     }.getOrDefault(emptyMap())
 
+    @Synchronized
     private fun writeBlocked(o: JSONObject) {
         prefs.edit().putString("blocked", o.toString()).apply()
         blocked.value = o.keys().asSequence().toSet()
     }
 
+    @Synchronized
     fun blockArtist(name: String) {
         val o = JSONObject(prefs.getString("blocked", null) ?: "{}")
         o.put(name.trim().lowercase(), JSONObject().put("name", name.trim()).put("at", System.currentTimeMillis()))
         writeBlocked(o)
     }
 
+    @Synchronized
     fun unblockArtist(key: String) {
         val o = JSONObject(prefs.getString("blocked", null) ?: "{}")
         o.remove(key)
         writeBlocked(o)
     }
 
+    @Synchronized
     private fun applyBlock(d: JSONObject) {
         val o = JSONObject(prefs.getString("blocked", null) ?: "{}")
         val key = d.getString("key")
+        val snap = prefs.getStringSet("blockSnap", null)?.toMutableSet()
+        if (pendingLocal(o.has(key), snap, key)) return
         val v = d.optJSONObject("value")
-        if (d.optBoolean("deleted") || v == null) o.remove(key) else o.put(key, v)
+        val deleted = d.optBoolean("deleted") || v == null
+        if (deleted) o.remove(key) else o.put(key, v)
         writeBlocked(o)
+        if (snap != null) prefs.edit().putStringSet("blockSnap", snap.apply { if (deleted) remove(key) else add(key) }).apply()
     }
 
     private fun blockSig(b: Set<String>): String {
@@ -886,6 +902,7 @@ class SyncClient @Inject constructor(
     }.getOrNull()
 }
 
+fun pendingLocal(local: Boolean, pushed: Set<String>?, key: String) = pushed != null && local != (key in pushed)
 
 fun friendlyError(e: Throwable?): String {
     val raw = e?.message.orEmpty()

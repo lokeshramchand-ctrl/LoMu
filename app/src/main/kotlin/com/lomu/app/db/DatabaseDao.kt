@@ -1516,6 +1516,10 @@ interface DatabaseDao {
     fun events(): Flow<List<EventWithSong>>
 
     @Transaction
+    @Query("SELECT * FROM event WHERE id > :after ORDER BY id LIMIT :limit")
+    suspend fun eventsAfter(after: Long, limit: Int): List<EventWithSong>
+
+    @Transaction
     @Query("SELECT * FROM event ORDER BY rowId ASC LIMIT 1")
     fun firstEvent(): Flow<EventWithSong?>
 
