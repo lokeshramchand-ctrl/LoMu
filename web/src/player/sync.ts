@@ -130,14 +130,39 @@ async function pull() {
 
 const emptySnap = (): Snapshot => ({ likes: new Map(), playlists: new Map(), saved: new Map(), plays: new Set(), blocked: new Map() });
 
-async function pushPending() {
+const advanceSeq = (res: { before?: number; seq: number }) => {
+  if (res.before === getSeq()) localStorage.setItem(SEQ_KEY, String(res.seq));
+};
+
+let pushing: Promise<void> | null = null;
+let pushAgain = false;
+
+function pushPending(): Promise<void> {
+  if (pushing) {
+    pushAgain = true;
+    return pushing;
+  }
+  pushing = (async () => {
+    try {
+      do {
+        pushAgain = false;
+        await pushOnce();
+      } while (pushAgain);
+    } finally {
+      pushing = null;
+      pushAgain = false;
+    }
+  })();
+  return pushing;
+}
+
+async function pushOnce() {
   const { docs, snap: next } = toDocs(snap);
   if (!docs.length) return;
   for (let i = 0; i < docs.length; i += 1000) {
     const r = await api('/api/sync', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ docs: docs.slice(i, i + 1000) }) });
     if (!r.ok) throw new Error(String(r.status));
-    const { seq } = (await r.json()) as { seq: number };
-    if (seq - getSeq() === docs.length) localStorage.setItem(SEQ_KEY, String(seq));
+    advanceSeq((await r.json()) as { before?: number; seq: number });
   }
   snap = next;
   useAuth.setState({ sync: 'live', lastSync: Date.now() });
@@ -161,8 +186,7 @@ export async function startSync() {
   stopQueue = startQueueSync(async (doc) => {
     const r = await api('/api/sync', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ docs: [doc] }) });
     if (!r.ok) throw new Error(String(r.status));
-    const { seq } = (await r.json()) as { seq: number };
-    if (seq - getSeq() === 1) localStorage.setItem(SEQ_KEY, String(seq));
+    advanceSeq((await r.json()) as { before?: number; seq: number });
   });
   const open = () => {
     events = new EventSource('/api/sync/events');

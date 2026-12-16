@@ -18,9 +18,9 @@ const LEGACY = { N: 16384, r: 8, p: 1 };
 const scryptAsync = (password: string, salt: string, opts: crypto.ScryptOptions = SCRYPT) =>
   new Promise<Buffer>((resolve, reject) => crypto.scrypt(password, salt, 64, opts, (e, k) => (e ? reject(e) : resolve(k))));
 
-function hashPassword(password: string) {
+async function hashPassword(password: string) {
   const salt = crypto.randomBytes(16).toString('hex');
-  return { salt, hash: 's1$' + crypto.scryptSync(password, salt, 64, SCRYPT).toString('hex') };
+  return { salt, hash: 's1$' + (await scryptAsync(password, salt)).toString('hex') };
 }
 
 function checkNewCredentials(username: string, password: string, strictName: boolean) {
@@ -33,19 +33,24 @@ function checkNewCredentials(username: string, password: string, strictName: boo
   return name;
 }
 
-export function createOwner(username: string, password: string): User {
+export async function createOwner(username: string, password: string): Promise<User> {
   if (hasOwner()) throw new Error('already set up');
   const name = checkNewCredentials(username, password, true);
-  const { salt, hash } = hashPassword(password);
+  const { salt, hash } = await hashPassword(password);
+  if (hasOwner()) throw new Error('already set up');
   const r = db().prepare("INSERT INTO users (username, salt, hash, role, created) VALUES (?, ?, ?, 'admin', ?)").run(name, salt, hash, Date.now());
   return { id: Number(r.lastInsertRowid), username: name, role: 'admin' };
 }
 
-export function createUser(username: string, password: string, role: 'admin' | 'user' = 'user'): User {
+export async function createUser(username: string, password: string, role: 'admin' | 'user' = 'user'): Promise<User> {
   const name = checkNewCredentials(username, password, true);
-  if (userCount() >= maxUsers()) throw new Error(`this server is limited to ${maxUsers()} accounts`);
-  if (db().prepare('SELECT 1 FROM users WHERE username = ?').get(name)) throw new Error('that username is taken');
-  const { salt, hash } = hashPassword(password);
+  const room = () => {
+    if (userCount() >= maxUsers()) throw new Error(`this server is limited to ${maxUsers()} accounts`);
+    if (db().prepare('SELECT 1 FROM users WHERE username = ?').get(name)) throw new Error('that username is taken');
+  };
+  room();
+  const { salt, hash } = await hashPassword(password);
+  room();
   const r = db().prepare('INSERT INTO users (username, salt, hash, role, created) VALUES (?, ?, ?, ?, ?)').run(name, salt, hash, role, Date.now());
   return { id: Number(r.lastInsertRowid), username: name, role };
 }
@@ -69,9 +74,9 @@ function adminCount() {
   return (db().prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND disabled = 0").get() as { n: number }).n;
 }
 
-export function setPassword(id: number, password: string) {
+export async function setPassword(id: number, password: string) {
   checkNewCredentials('xx', password, false);
-  const { salt, hash } = hashPassword(password);
+  const { salt, hash } = await hashPassword(password);
   db().prepare('UPDATE users SET salt = ?, hash = ? WHERE id = ?').run(salt, hash, id);
   revokeUser(id);
 }
@@ -116,8 +121,8 @@ export async function checkPassword(username: string, password: string): Promise
   const ok = crypto.timingSafeEqual(h, Buffer.from(current ? row.hash.slice(3) : row.hash, 'hex'));
   if (!ok || row.disabled) return null;
   if (!current) {
-    const up = hashPassword(password);
-    db().prepare('UPDATE users SET salt = ?, hash = ? WHERE id = ?').run(up.salt, up.hash, row.id);
+    const up = await hashPassword(password);
+    db().prepare('UPDATE users SET salt = ?, hash = ? WHERE id = ? AND hash = ?').run(up.salt, up.hash, row.id, row.hash);
   }
   return toUser(row);
 }

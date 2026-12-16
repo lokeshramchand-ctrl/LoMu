@@ -30,11 +30,13 @@ type Runtime = {
   refreshing: Promise<boolean> | null;
   route: 'direct' | 'lan' | null;
   address: string | null;
+  gen: number;
 };
 type G = typeof globalThis & { __lomuHub?: Runtime };
 const rt: Runtime = ((globalThis as G).__lomuHub ??= {
-  state: 'off', lastSync: null, error: null, timer: null, running: false, failures: 0, started: false, refreshing: null, route: null, address: null,
+  state: 'off', lastSync: null, error: null, timer: null, running: false, failures: 0, started: false, refreshing: null, route: null, address: null, gen: 0,
 });
+rt.gen ??= 0;
 
 const num = (k: string) => Number(getSetting(k) ?? 0) || 0;
 const POLL = 20_000;
@@ -202,6 +204,7 @@ export async function connectHub(url: string, username: string, password: string
   }
   const j = (await r.json().catch(() => ({}))) as { access?: string; refresh?: string; error?: string };
   if (!r.ok || !j.access || !j.refresh) throw new Error(j.error ?? `The server answered ${r.status}. Is this the LoMu address?`);
+  rt.gen++;
   setSetting('hub_url', u);
   setSetting('hub_user', username.trim());
   setSetting('hub_access', j.access);
@@ -220,6 +223,7 @@ export function syncNow() {
 }
 
 export function disconnectHub() {
+  rt.gen++;
   for (const k of ['hub_url', 'hub_user', 'hub_access', 'hub_refresh', 'hub_seq', 'hub_pushed', 'hub_lan']) setSetting(k, '');
   if (rt.timer) clearTimeout(rt.timer);
   rt.timer = null;
@@ -231,13 +235,17 @@ export async function syncHub(): Promise<void> {
   if (rt.running || !getSetting('hub_url')) return;
   rt.running = true;
   rt.state = 'syncing';
+  const gen = rt.gen;
+  const stale = () => rt.gen !== gen;
   try {
     for (;;) {
       const since = num('hub_seq');
       const r = await hubFetch(`/api/sync?since=${since}`);
+      if (stale()) return;
       if (r.status === 401) throw new HubAuthError();
       if (!r.ok) throw new Error(`hub answered ${r.status}`);
       const { seq, docs } = (await r.json()) as { seq: number; docs: Row[] };
+      if (stale()) return;
       if (!docs.length) break;
       const { before, after } = applyRemote(LOCAL, docs);
       if (before === num('hub_pushed')) setSetting('hub_pushed', String(after));
@@ -253,11 +261,13 @@ export async function syncHub(): Promise<void> {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ docs: docs.map((d) => ({ kind: d.kind, key: d.key, value: d.value, updated: d.updated, deleted: d.deleted })) }),
       });
+      if (stale()) return;
       if (r.status === 401) throw new HubAuthError();
       if (!r.ok) throw new Error(`hub answered ${r.status}`);
-      const res = (await r.json()) as { seq: number; applied: number };
+      const res = (await r.json()) as { before?: number; seq: number; applied: number };
+      if (stale()) return;
       setSetting('hub_pushed', String(docs[docs.length - 1].seq));
-      if (res.seq - num('hub_seq') === res.applied) setSetting('hub_seq', String(res.seq));
+      if (res.before === num('hub_seq')) setSetting('hub_seq', String(res.seq));
       if (docs.length < 1000) break;
     }
     rt.state = 'online';
@@ -265,6 +275,7 @@ export async function syncHub(): Promise<void> {
     rt.error = null;
     rt.failures = 0;
   } catch (e) {
+    if (stale()) return;
     rt.failures++;
     if (e instanceof HubAuthError) {
       rt.state = 'error';
@@ -278,7 +289,7 @@ export async function syncHub(): Promise<void> {
     }
   } finally {
     rt.running = false;
-    if (getSetting('hub_url')) kick(rt.state === 'online' ? POLL : Math.min(MAX_BACKOFF, POLL * 2 ** Math.min(rt.failures, 5)));
+    if (getSetting('hub_url')) kick(stale() ? 0 : rt.state === 'online' ? POLL : Math.min(MAX_BACKOFF, POLL * 2 ** Math.min(rt.failures, 5)));
   }
 }
 

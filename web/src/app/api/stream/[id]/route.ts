@@ -1,11 +1,11 @@
 import { proxyAudio, warmAudio, type Codec } from '@/server/stream';
 import { idParam } from '@/server/http';
-import { gate } from '@/server/auth';
+import { requireUser } from '@/server/auth';
 import { cachedFile, maybeFill, serveFile } from '@/server/audiocache';
 export const dynamic = 'force-dynamic';
 export const GET = async (req: Request, ctx: { params: Promise<{ id: string }> }) => {
-  const denied = await gate();
-  if (denied) return denied;
+  const user = await requireUser();
+  if (user instanceof Response) return user;
   let id: string;
   try {
     id = await idParam(ctx);
@@ -20,8 +20,9 @@ export const GET = async (req: Request, ctx: { params: Promise<{ id: string }> }
       return new Response(null, { status: 204 });
     }
     const file = cachedFile(id, codec);
-    if (file) return serveFile(file, codec, req.headers.get('range'));
-    maybeFill(id, codec);
+    const disk = file && serveFile(file, codec, req.headers.get('range'));
+    if (disk) return disk;
+    maybeFill(id, codec, String(user.id));
     return await proxyAudio(id, codec, req.headers.get('range'), req.signal);
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);

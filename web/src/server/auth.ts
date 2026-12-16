@@ -64,6 +64,7 @@ export type Tokens = { access: string; refresh: string; expiresIn: number };
 export const bodyTokens = (req: Request, t: Tokens): Partial<Tokens> => (req.headers.get('x-lomu-device') ? t : {});
 
 const MAX_SESSIONS = 25;
+const REUSE_GRACE_MS = 10_000;
 
 export function issueTokens(user: User, device = 'web'): Tokens {
   const now = Math.floor(Date.now() / 1000);
@@ -78,9 +79,10 @@ export function issueTokens(user: User, device = 'web'): Tokens {
 
 export function rotate(refresh: string, device = 'web'): (Tokens & { user: User }) | null {
   const d = db();
-  const row = d.prepare('SELECT expires, uid FROM refresh WHERE hash = ?').get(sha(refresh)) as { expires: number; uid: number } | undefined;
+  const row = d.prepare('SELECT expires, uid, device FROM refresh WHERE hash = ?').get(sha(refresh)) as { expires: number; uid: number; device: string | null } | undefined;
   if (!row || row.expires < Date.now()) return null;
-  d.prepare('DELETE FROM refresh WHERE hash = ?').run(sha(refresh));
+  if (row.expires <= Date.now() + REUSE_GRACE_MS && row.device !== device.slice(0, 40)) return null;
+  d.prepare('UPDATE refresh SET expires = MIN(expires, ?) WHERE hash = ?').run(Date.now() + REUSE_GRACE_MS, sha(refresh));
   const user = getUser(row.uid);
   return user ? { ...issueTokens(user, device), user } : null;
 }
@@ -121,21 +123,21 @@ export function setupCode(): string | null {
 
 export const isLocalMode = () => !!process.env.LOMU_LOCAL_TOKEN;
 
-function localOwner(h: Headers): User | null {
+async function localOwner(h: Headers): Promise<User | null> {
   const want = process.env.LOMU_LOCAL_TOKEN;
   const got = h.get('x-lomu-local');
   if (!want || !got) return null;
   const a = Buffer.from(got);
   const b = Buffer.from(want);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
-  if (!hasOwner()) createOwner('local', crypto.randomBytes(24).toString('hex'));
+  if (!hasOwner()) await createOwner('local', crypto.randomBytes(24).toString('hex')).catch(() => {});
   const r = db().prepare('SELECT id, username, role FROM users ORDER BY id LIMIT 1').get() as { id: number; username: string; role: string };
   return toUser(r);
 }
 
 export async function currentUser(): Promise<User | null> {
   const h = await headers();
-  const local = localOwner(h);
+  const local = await localOwner(h);
   if (local) return local;
   const bearer = h.get('authorization')?.match(/^Bearer (.+)$/i)?.[1];
   const c = await cookies();

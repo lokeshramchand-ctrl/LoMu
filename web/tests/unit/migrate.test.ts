@@ -42,7 +42,7 @@ describe('migration from the single-owner schema', () => {
     expect(sync.pull(1, 0).docs.map((d) => d.seq)).toEqual([1, 2]);
     expect(sync.currentSeq(2)).toBe(0);
     expect(auth.listUsers()[0].devices).toBe(1);
-    expect(auth.createUser('guest', 'a decent password').id).toBe(2);
+    expect((await auth.createUser('guest', 'a decent password')).id).toBe(2);
     (await import('@/server/db')).closeDb();
     expect(auth.listUsers()).toHaveLength(2);
   });

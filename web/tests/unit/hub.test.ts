@@ -36,13 +36,14 @@ beforeAll(async () => {
     if (url.pathname === '/api/sync' && req.method === 'POST') {
       const { docs } = JSON.parse(await readBody(req)) as { docs: Doc[] };
       let applied = 0;
+      const before = hubSeq;
       for (const d of docs) {
         const cur = hubDocs.get(d.kind + ':' + d.key);
         if (cur && cur.updated > d.updated) continue;
         hubDocs.set(d.kind + ':' + d.key, { ...d, seq: ++hubSeq });
         applied++;
       }
-      return send(200, { seq: hubSeq, applied });
+      return send(200, { before, seq: hubSeq, applied });
     }
     send(404, {});
   });

@@ -7,6 +7,7 @@ export type Row = { kind: string; key: string; value: unknown | null; updated: n
 
 const KINDS = new Set(['like', 'playlist', 'saved', 'play', 'search', 'queue', 'block']);
 const CONTROL = /[\u0000-\u001f\u007f]/;
+const MAX_SKEW_MS = 5 * 60_000;
 const MAX_DOCS = () => Number(process.env.LOMU_MAX_DOCS) || 300_000;
 
 type G = typeof globalThis & { __lomuBus?: EventEmitter };
@@ -35,8 +36,8 @@ export function pull(uid: number, since: number, limit = 2000): { seq: number; d
 
 function write(uid: number, docs: Doc[], remote: boolean): { before: number; seq: number; applied: number } {
   const d = db();
-  const before = currentSeq(uid);
-  let seq = before;
+  let before = 0;
+  let seq = 0;
   let applied = 0;
   const get = d.prepare('SELECT updated, value, deleted FROM docs WHERE uid = ? AND kind = ? AND key = ?');
   const put = d.prepare(
@@ -44,14 +45,15 @@ function write(uid: number, docs: Doc[], remote: boolean): { before: number; seq
      ON CONFLICT(uid, kind, key) DO UPDATE SET value = excluded.value, updated = excluded.updated, deleted = excluded.deleted, seq = excluded.seq`,
   );
   let room = Infinity;
-  d.exec('BEGIN');
+  d.exec('BEGIN IMMEDIATE');
   try {
+    before = seq = currentSeq(uid);
     room = MAX_DOCS() - (d.prepare('SELECT COUNT(*) AS n FROM docs WHERE uid = ?').get(uid) as { n: number }).n;
     for (const doc of docs.slice(0, 5000)) {
       if (typeof doc !== 'object' || doc === null || !KINDS.has(doc.kind) || typeof doc.key !== 'string' || !doc.key || doc.key.length > 200 || CONTROL.test(doc.key)) continue;
       // Every value is a JSON object (search history may also be a plain string); an array or other primitive is never valid.
       if (doc.value != null && (Array.isArray(doc.value) || (typeof doc.value !== 'object' && !(doc.kind === 'search' && typeof doc.value === 'string')))) continue;
-      const updated = remote ? Number(doc.updated) || 0 : Number(doc.updated) || Date.now();
+      const updated = Math.min(remote ? Number(doc.updated) || 0 : Number(doc.updated) || Date.now(), Date.now() + MAX_SKEW_MS);
       const cur = get.get(uid, doc.kind, doc.key) as { updated: number; value: string | null; deleted: number } | undefined;
       if (cur && (remote ? cur.updated >= updated : cur.updated > updated)) continue;
       const json = doc.deleted || doc.value == null ? null : JSON.stringify(doc.value);
@@ -77,9 +79,8 @@ function write(uid: number, docs: Doc[], remote: boolean): { before: number; seq
   return { before, seq, applied };
 }
 
-export function push(uid: number, docs: Doc[]): { seq: number; applied: number } {
-  const { seq, applied } = write(uid, docs, false);
-  return { seq, applied };
+export function push(uid: number, docs: Doc[]): { before: number; seq: number; applied: number } {
+  return write(uid, docs, false);
 }
 
 export function applyRemote(uid: number, rows: Doc[]): { before: number; after: number; applied: number } {

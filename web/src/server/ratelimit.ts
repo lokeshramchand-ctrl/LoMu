@@ -14,6 +14,19 @@ export function limiter(max: number, windowMs: number, cap = 5000) {
     }
     return e;
   };
+  const makeRoom = () => {
+    const now = Date.now();
+    let weakest: string | undefined;
+    let least = Infinity;
+    for (const [k, e] of m) {
+      if (e.until <= now) m.delete(k);
+      else if (e.n < least) {
+        least = e.n;
+        weakest = k;
+      }
+    }
+    if (m.size >= cap && weakest !== undefined) m.delete(weakest);
+  };
   return {
     blocked(k: string): number {
       const e = live(k);
@@ -23,7 +36,7 @@ export function limiter(max: number, windowMs: number, cap = 5000) {
       const e = live(k);
       if (e) e.n++;
       else {
-        if (m.size >= cap) m.delete(m.keys().next().value as string);
+        if (m.size >= cap) makeRoom();
         m.set(k, { n: 1, until: Date.now() + windowMs });
       }
     },

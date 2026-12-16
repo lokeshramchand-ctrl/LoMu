@@ -10,9 +10,10 @@ export const audioCacheEnabled = () => !!dir();
 const limitBytes = () => (Number(process.env.LOMU_AUDIO_CACHE_MB) || 2048) * 1024 * 1024;
 const MIME: Record<Codec, string> = { opus: 'audio/webm', aac: 'audio/mp4' };
 
-type G = typeof globalThis & { __lomuFilling?: Set<string>; __lomuLastStream?: string };
+type G = typeof globalThis & { __lomuFilling?: Set<string>; __lomuLastStreams?: Map<string, string> };
 const g = globalThis as G;
 const filling: Set<string> = (g.__lomuFilling ??= new Set());
+const lastStream: Map<string, string> = (g.__lomuLastStreams ??= new Map());
 
 const file = (id: string, codec: Codec) => path.join(dir(), `${id}.${codec}`);
 
@@ -29,13 +30,22 @@ export function cachedFile(id: string, codec: Codec): string | null {
   }
 }
 
-export function serveFile(f: string, codec: Codec, rangeHeader: string | null): Response {
-  const len = fs.statSync(f).size;
+export function serveFile(f: string, codec: Codec, rangeHeader: string | null): Response | null {
+  let fd: number;
+  try {
+    fd = fs.openSync(f, 'r');
+  } catch {
+    return null;
+  }
+  const len = fs.fstatSync(fd).size;
   const range = parseRange(rangeHeader, len);
-  if (rangeHeader && !range) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${len}` } });
+  if (rangeHeader && !range) {
+    fs.closeSync(fd);
+    return new Response(null, { status: 416, headers: { 'content-range': `bytes */${len}` } });
+  }
   const start = range?.start ?? 0;
   const end = range?.end ?? len - 1;
-  const body = Readable.toWeb(fs.createReadStream(f, { start, end })) as ReadableStream<Uint8Array>;
+  const body = Readable.toWeb(fs.createReadStream('', { fd, start, end })) as ReadableStream<Uint8Array>;
   const headers = new Headers({
     'content-type': MIME[codec],
     'content-length': String(end - start + 1),
@@ -48,14 +58,14 @@ export function serveFile(f: string, codec: Codec, rangeHeader: string | null): 
   return new Response(body, { status: range ? 206 : 200, headers });
 }
 
-export function maybeFill(id: string, codec: Codec) {
+export function maybeFill(id: string, codec: Codec, listener: string) {
   if (!/^[\w-]{11}$/.test(id)) return;
   if (!audioCacheEnabled()) return;
-  g.__lomuLastStream = id;
+  lastStream.set(listener, id);
   const key = `${id}.${codec}`;
   if (filling.has(key) || cachedFile(id, codec)) return;
   setTimeout(() => {
-    if (g.__lomuLastStream !== id || filling.has(key) || cachedFile(id, codec)) return;
+    if (lastStream.get(listener) !== id || filling.has(key) || cachedFile(id, codec)) return;
     filling.add(key);
     fill(id, codec)
       .catch((e) => console.error('[audio-cache]', id, e instanceof Error ? e.message : e))

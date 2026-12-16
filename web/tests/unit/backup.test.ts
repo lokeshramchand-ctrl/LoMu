@@ -18,7 +18,7 @@ describe('nightly backup', () => {
     const backups = path.join(dir, 'backups');
     for (let i = 1; i <= 9; i++) fs.writeFileSync(path.join(backups, `lomu-2020-01-0${i}.db`), 'old');
     fs.rmSync(path.join(backups, `lomu-${new Date().toISOString().slice(0, 10)}.db`), { force: true });
-    backupNow();
+    await backupNow();
     const files = fs.readdirSync(backups).sort();
     expect(files).toHaveLength(7);
     expect(files).not.toContain('lomu-2020-01-01.db');

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -82,10 +82,10 @@ const LO = { id: 1, username: 'lo', role: 'admin' as const };
 describe('auth', () => {
   it('creates one owner and checks the password', async () => {
     expect(auth.hasOwner()).toBe(false);
-    expect(() => auth.createOwner('lo', 'short')).toThrow();
-    auth.createOwner('lo', 'correct horse battery');
+    await expect(auth.createOwner('lo', 'short')).rejects.toThrow();
+    await auth.createOwner('lo', 'correct horse battery');
     expect(auth.hasOwner()).toBe(true);
-    expect(() => auth.createOwner('other', 'another password')).toThrow('already set up');
+    await expect(auth.createOwner('other', 'another password')).rejects.toThrow('already set up');
     expect(await auth.checkPassword('lo', 'correct horse battery')).toBeTruthy();
     expect(await auth.checkPassword('LO', 'correct horse battery')).toBeTruthy();
     expect(await auth.checkPassword('lo', 'wrong password')).toBeNull();
@@ -102,12 +102,20 @@ describe('auth', () => {
     expect(auth.verify('garbage')).toBeNull();
   });
 
-  it('rotates refresh tokens: each works once', () => {
+  it('rotates refresh tokens: a used one works again only from the same device and only for a few seconds', () => {
     const t = auth.issueTokens(LO);
     const next = auth.rotate(t.refresh);
     expect(next).not.toBeNull();
-    expect(auth.rotate(t.refresh)).toBeNull();
-    expect(auth.rotate(next!.refresh)).not.toBeNull();
+    expect(auth.rotate(t.refresh, 'android')).toBeNull();
+    expect(auth.rotate(t.refresh)).not.toBeNull();
+    const now = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(now + 11_000);
+    try {
+      expect(auth.rotate(t.refresh)).toBeNull();
+      expect(auth.rotate(next!.refresh)).not.toBeNull();
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 });
 

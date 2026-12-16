@@ -31,14 +31,16 @@ export async function GET(req: Request) {
         }
         send(': ping\n\n');
       }, Number(process.env.LOMU_PING_MS) || 25_000);
-      req.signal.addEventListener('abort', () => {
+      const stop = () => {
         off();
         clearInterval(ping);
         try {
           c.close();
         } catch {
         }
-      });
+      };
+      req.signal.addEventListener('abort', stop);
+      if (req.signal.aborted) stop();
     },
     cancel() {
       off();

@@ -20,11 +20,11 @@ export async function POST(req: Request) {
       audit('login_throttled', { ip, user: username, wait });
       return Response.json({ error: 'too many attempts, try later' }, { status: 429, headers: { 'retry-after': String(wait) } });
     }
+    byIp.fail(ip);
+    byPair.fail(pair);
+    byName.fail(username);
     const user = hasOwner() ? await checkPassword(username, password) : null;
     if (!user) {
-      byIp.fail(ip);
-      byPair.fail(pair);
-      byName.fail(username);
       audit('login_failed', { ip, user: username, ua: (req.headers.get('user-agent') ?? '').slice(0, 120) });
       return Response.json({ error: 'wrong username or password' }, { status: 401 });
     }

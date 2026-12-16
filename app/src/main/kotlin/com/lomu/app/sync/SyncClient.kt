@@ -592,21 +592,20 @@ class SyncClient @Inject constructor(
         if (queueDue) docs.put(doc("queue", "current", JSONObject(queueJson!!), queueAt, false))
         if (docs.length() == 0) return
 
-        var last = JSONObject()
-        var applied = 0L
+        val start = prefs.getLong("seq", 0)
+        var cursor = start
+        var contiguous = true
         for (from in 0 until docs.length() step 1000) {
             val chunk = JSONArray()
             for (i in from until minOf(from + 1000, docs.length())) chunk.put(docs.get(i))
             val (code, o) = call { post("/api/sync", JSONObject().put("docs", chunk), auth = true) }
             if (code != 200) error("push failed ($code)")
-            last = o
-            applied += o.optLong("applied")
+            if (contiguous && o.optLong("before", -1) == cursor) cursor = o.getLong("seq") else contiguous = false
         }
         prefs.edit().putString("plSnap", plSigs.toString()).putString("savedSnap", savedSigs.toString())
             .apply { if (queueDue) putLong("queuePushedAt", queueAt) }.apply()
-        val seq = prefs.getLong("seq", 0)
         val edit = prefs.edit().putStringSet("liked", likedIds).putStringSet("blockSnap", blockKeys).putLong("lastEvent", events.lastOrNull()?.event?.id ?: lastEvent)
-        if (last.optLong("seq") - seq == applied) edit.putLong("seq", last.getLong("seq"))
+        if (cursor != start) edit.putLong("seq", cursor)
         edit.apply()
     }
 

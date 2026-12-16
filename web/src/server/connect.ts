@@ -16,7 +16,7 @@ export type RemoteState = {
 
 export type DeviceInfo = { id: string; name: string; kind: 'web' | 'android' } & Partial<RemoteState> & { stateAge: number | null };
 
-type Send = (event: string, data: unknown) => void;
+type Send = (event: string, data: unknown) => unknown;
 type Device = {
   id: string;
   name: string;
@@ -67,7 +67,7 @@ function cleanState(s: Partial<RemoteState> | null | undefined): RemoteState | n
 }
 
 export function snapshot(uid: number) {
-  const devices = room(uid);
+  const devices = rooms.get(uid) ?? new Map<string, Device>();
   const now = Date.now();
   const list: DeviceInfo[] = [...devices.values()].map((d) => ({
     id: d.id,
@@ -84,15 +84,18 @@ export function snapshot(uid: number) {
 }
 
 function broadcast(uid: number) {
+  const r = rooms.get(uid);
+  if (!r) return;
   const snap = snapshot(uid);
-  for (const d of room(uid).values()) for (const send of d.conns) send('devices', snap);
+  for (const d of r.values()) for (const send of d.conns) send('devices', snap);
 }
 
 function sendTo(uid: number, id: string, event: string, data: unknown): boolean {
-  const d = room(uid).get(id);
-  if (!d || !d.conns.size) return false;
-  for (const send of d.conns) send(event, data);
-  return true;
+  const d = rooms.get(uid)?.get(id);
+  if (!d) return false;
+  let ok = false;
+  for (const send of d.conns) if (send(event, data) !== false) ok = true;
+  return ok;
 }
 
 export function connect(uid: number, id: string, name: string, kind: 'web' | 'android', send: Send): () => void {
@@ -108,25 +111,24 @@ export function connect(uid: number, id: string, name: string, kind: 'web' | 'an
   d.kind = kind;
   d.conns.add(send);
   broadcast(uid);
+  const mine = d;
   return () => {
-    const cur = devices.get(id);
-    if (!cur) return;
-    cur.conns.delete(send);
-    if (cur.conns.size) return;
-    cur.drop = setTimeout(() => {
-      if (devices.get(id)?.conns.size === 0) {
-        devices.delete(id);
-        if (!devices.size) rooms.delete(uid);
-        broadcast(uid);
-      }
+    if (!mine.conns.delete(send) || mine.conns.size) return;
+    if (mine.drop) clearTimeout(mine.drop);
+    mine.drop = setTimeout(() => {
+      if (devices.get(id) !== mine || mine.conns.size) return;
+      devices.delete(id);
+      if (rooms.get(uid) !== devices) return;
+      if (!devices.size) rooms.delete(uid);
+      broadcast(uid);
     }, GRACE_MS);
   };
 }
 
 export function report(uid: number, id: string, raw: Partial<RemoteState> | null): boolean {
-  const devices = room(uid);
-  const d = devices.get(id);
-  if (!d) return false;
+  const devices = rooms.get(uid);
+  const d = devices?.get(id);
+  if (!devices || !d) return false;
   const was = d.state?.playing ?? false;
   d.state = cleanState(raw);
   d.stateAt = Date.now();

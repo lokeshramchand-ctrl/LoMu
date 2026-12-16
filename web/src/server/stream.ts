@@ -22,8 +22,9 @@ const cache: Map<string, Resolved> = ((globalThis as any).__lomuStreams ??= new 
 const inflight: Map<string, Promise<Resolved>> = ((globalThis as any).__lomuStreamsInflight ??= new Map());
 const flagged: Map<string, number> = ((globalThis as any).__lomuFlagged ??= new Map());
 
-export function invalidate(id: string, codec: Codec) {
-  cache.delete(`${id}:${codec}`);
+export function invalidate(id: string, codec: Codec, url?: string) {
+  const key = `${id}:${codec}`;
+  if (!url || cache.get(key)?.url === url) cache.delete(key);
 }
 
 export async function resolveAudio(id: string, codec: Codec, opts: { skip?: string[]; itag?: number } = {}): Promise<Resolved> {
@@ -59,7 +60,7 @@ export async function resolveAudio(id: string, codec: Codec, opts: { skip?: stri
   try {
     return await job;
   } finally {
-    inflight.delete(key);
+    if (inflight.get(key) === job) inflight.delete(key);
   }
 }
 
@@ -165,7 +166,7 @@ export async function proxyAudio(id: string, codec: Codec, rangeHeader: string |
       }
       await res.body?.cancel().catch(() => {});
       tried.push(r.client);
-      invalidate(id, codec);
+      invalidate(id, codec, r.url);
       r = await resolveAudio(id, codec, { skip: tried, itag: r.itag });
     }
     throw new Error('upstream kept failing');

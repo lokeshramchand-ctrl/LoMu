@@ -22,7 +22,7 @@ export async function POST(req: Request) {
   if (slow) return slow;
   try {
     const body = object(await readJson(req), 'body');
-    const u = createUser(text(body.username, 'username', 64), secret(body.password, 'password', 1000));
+    const u = await createUser(text(body.username, 'username', 64), secret(body.password, 'password', 1000));
     audit('admin_user_created', { by: me.id, uid: u.id });
     return Response.json({ user: u });
   } catch (e) {
@@ -37,7 +37,7 @@ export async function PATCH(req: Request) {
     const b = object(await readJson(req), 'body');
     const id = int(b.id, 'id', 1, 1_000_000_000);
     if (b.password !== undefined) {
-      setPassword(id, secret(b.password, 'password', 1000));
+      await setPassword(id, secret(b.password, 'password', 1000));
       audit('admin_password_reset', { by: me.id, uid: id });
       revokeDevices(id);
     }

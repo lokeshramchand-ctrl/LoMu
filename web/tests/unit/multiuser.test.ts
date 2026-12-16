@@ -23,26 +23,26 @@ afterAll(async () => {
 const PW = 'a decent password';
 
 describe('accounts', () => {
-  it('first account is admin; the server allows the owner plus three guests', () => {
-    const owner = auth.createOwner('owner', PW);
+  it('first account is admin; the server allows the owner plus three guests', async () => {
+    const owner = await auth.createOwner('owner', PW);
     expect(owner).toMatchObject({ id: 1, role: 'admin' });
-    const a = auth.createUser('guest.one', PW);
-    const b = auth.createUser('guest_two', PW);
-    const c = auth.createUser('guest-three', PW);
+    const a = await auth.createUser('guest.one', PW);
+    const b = await auth.createUser('guest_two', PW);
+    const c = await auth.createUser('guest-three', PW);
     expect([a.id, b.id, c.id]).toEqual([2, 3, 4]);
     expect(a.role).toBe('user');
-    expect(() => auth.createUser('fifth', PW)).toThrow(/limited to 4/);
+    await expect(auth.createUser('fifth', PW)).rejects.toThrow(/limited to 4/);
     expect(auth.userCount()).toBe(4);
   });
 
-  it('validates names and passwords, and refuses duplicates in any letter case', () => {
+  it('validates names and passwords, and refuses duplicates in any letter case', async () => {
     process.env.LOMU_MAX_USERS = '10';
-    expect(() => auth.createUser('x', PW)).toThrow('too short');
-    expect(() => auth.createUser('has space', PW)).toThrow('letters, digits');
-    expect(() => auth.createUser('a'.repeat(33), PW)).toThrow('too long');
-    expect(() => auth.createUser('newbie', 'short')).toThrow('at least 8');
-    expect(() => auth.createUser('newbie', 'p'.repeat(201))).toThrow('too long');
-    expect(() => auth.createUser('GUEST.ONE', PW)).toThrow('taken');
+    await expect(auth.createUser('x', PW)).rejects.toThrow('too short');
+    await expect(auth.createUser('has space', PW)).rejects.toThrow('letters, digits');
+    await expect(auth.createUser('a'.repeat(33), PW)).rejects.toThrow('too long');
+    await expect(auth.createUser('newbie', 'short')).rejects.toThrow('at least 8');
+    await expect(auth.createUser('newbie', 'p'.repeat(201))).rejects.toThrow('too long');
+    await expect(auth.createUser('GUEST.ONE', PW)).rejects.toThrow('taken');
     delete process.env.LOMU_MAX_USERS;
   });
 
@@ -67,7 +67,7 @@ describe('accounts', () => {
 
   it('a password change signs the account out everywhere', async () => {
     const t = auth.issueTokens({ id: 3, username: 'guest_two', role: 'user' });
-    auth.setPassword(3, 'brand new password');
+    await auth.setPassword(3, 'brand new password');
     expect(auth.rotate(t.refresh)).toBeNull();
     expect(await auth.checkPassword('guest_two', PW)).toBeNull();
     expect(await auth.checkPassword('guest_two', 'brand new password')).not.toBeNull();
@@ -145,7 +145,7 @@ describe('data isolation', () => {
     expect(sync.pull(4, 0).docs).toEqual([]);
     expect(sync.all(1, 'like')).toHaveLength(1);
     expect(await auth.checkPassword('guest-three', PW)).toBeNull();
-    expect(auth.createUser('guest-four', PW).id).toBe(5);
+    expect((await auth.createUser('guest-four', PW)).id).toBe(5);
   });
 });
 

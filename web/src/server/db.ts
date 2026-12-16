@@ -2,7 +2,7 @@ import 'server-only';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import { backup, DatabaseSync } from 'node:sqlite';
 
 const dir = process.env.LOMU_DATA_DIR || path.join(os.homedir(), '.lomu');
 
@@ -48,15 +48,33 @@ function migrate(d: DatabaseSync) {
 const backupDir = path.join(dir, 'backups');
 const KEEP = 7;
 
-export function backupNow(d: DatabaseSync = db()): void {
+let backingUp: Promise<void> | null = null;
+
+export function backupNow(d: DatabaseSync = db()): Promise<void> {
+  try {
+    fs.mkdirSync(backupDir, { recursive: true });
+  } catch {
+  }
+  const p: Promise<void> = (backingUp ?? Promise.resolve()).then(() => runBackup(d));
+  backingUp = p;
+  void p.finally(() => {
+    if (backingUp === p) backingUp = null;
+  });
+  return p;
+}
+
+async function runBackup(d: DatabaseSync): Promise<void> {
   const file = path.join(backupDir, `lomu-${new Date().toISOString().slice(0, 10)}.db`);
   try {
     fs.mkdirSync(backupDir, { recursive: true });
     if (!fs.existsSync(file)) {
+      const part = file + '.part';
       try {
-        d.prepare('VACUUM INTO ?').run(file);
+        fs.rmSync(part, { force: true });
+        await backup(d, part, { rate: 200 });
+        fs.renameSync(part, file);
       } catch (e) {
-        fs.rmSync(file, { force: true });
+        fs.rmSync(part, { force: true });
         throw e;
       }
     }
@@ -99,8 +117,8 @@ export function db(): DatabaseSync {
   `);
   migrate(d);
   g.__lomuDb = d;
-  backupNow(d);
-  setInterval(() => g.__lomuDb && backupNow(g.__lomuDb), 6 * 3600_000).unref();
+  void backupNow(d);
+  setInterval(() => g.__lomuDb && void backupNow(g.__lomuDb), 6 * 3600_000).unref();
   return d;
 }
 
