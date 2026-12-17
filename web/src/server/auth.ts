@@ -37,7 +37,7 @@ function sign(payload: Record<string, unknown>): string {
   return `${head}.${body}.${sig}`;
 }
 
-export function verify(token: string | undefined | null): { sub: string; uid?: number; iat: number } | null {
+export function verify(token: string | undefined | null, allowExpired = false): { sub: string; uid?: number; iat: number } | null {
   if (!token) return null;
   const parts = token.split('.');
   if (parts.length !== 3) return null;
@@ -51,7 +51,7 @@ export function verify(token: string | undefined | null): { sub: string; uid?: n
   if (got.length !== expect.length || !crypto.timingSafeEqual(got, expect)) return null;
   try {
     const p = JSON.parse(Buffer.from(parts[1], 'base64url').toString());
-    if (typeof p.exp !== 'number' || p.exp < Date.now() / 1000) return null;
+    if (typeof p.exp !== 'number' || (!allowExpired && p.exp < Date.now() / 1000)) return null;
     return { sub: String(p.sub), uid: typeof p.uid === 'number' ? p.uid : undefined, iat: typeof p.iat === 'number' ? p.iat : 0 };
   } catch {
     return null;
@@ -158,6 +158,8 @@ const perUser = limiter(scaled(1500), 60_000);
 export async function requireUser(): Promise<User | Response> {
   const u = await currentUser();
   if (u) return guard(perUser, String(u.id), 'api') ?? u;
+  const at = (await cookies()).get('lomu_at')?.value;
+  if (at && verify(at, true) && !verify(at)) return Response.json({ error: 'unauthorized' }, { status: 401 });
   const ip = clientIp(new Request('http://x', { headers: await headers() }));
   const lock = misses.blocked(ip);
   if (lock) return Response.json({ error: 'too many requests' }, { status: 429, headers: { 'retry-after': String(lock) } });

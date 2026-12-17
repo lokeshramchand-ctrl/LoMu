@@ -8,6 +8,7 @@ import { PageHeader, Toggle } from '@/components/ui';
 import { ThemeSelect } from '@/components/Nav';
 import { Bento, Tile } from '@/components/Bento';
 import { toast } from '@/lib/toast';
+import { api, refreshSession } from '@/lib/http';
 import { useAuth } from '@/player/auth';
 
 export default function SettingsPage() {
@@ -177,7 +178,7 @@ function HubGroup() {
 
   useEffect(() => {
     let live = true;
-    const load = () => fetch('/api/hub', { cache: 'no-store' }).then((r) => r.json()).then((h) => live && setHub(h)).catch(() => {});
+    const load = () => api('/api/hub', { cache: 'no-store' }).then((r) => r.json()).then((h) => live && setHub(h)).catch(() => {});
     load();
     const t = setInterval(load, 4000);
     return () => { live = false; clearInterval(t); };
@@ -187,7 +188,7 @@ function HubGroup() {
     setBusy(true);
     setErr(null);
     try {
-      const r = await fetch('/api/hub', { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+      const r = await api('/api/hub', { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
       const j = await r.json();
       if (!r.ok) setErr(j.error ?? 'Something went wrong. Please try again.');
       else { setHub(j); setP(''); if (done) toast(done); }
@@ -332,6 +333,7 @@ function PasswordRow() {
     setBusy(true);
     setErr(null);
     try {
+      await refreshSession();
       const r = await fetch('/api/auth/password', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ current: cur, next }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) return setErr(j.error ?? 'Could not change the password');
@@ -377,14 +379,14 @@ function AccountsGroup() {
   const [err, setErr] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<number | null>(null);
 
-  const load = () => fetch('/api/users', { cache: 'no-store' }).then((r) => r.json()).then((j) => { if (j.users) { setUsers(j.users); setMax(j.max); } }).catch(() => {});
+  const load = () => api('/api/users', { cache: 'no-store' }).then((r) => r.json()).then((j) => { if (j.users) { setUsers(j.users); setMax(j.max); } }).catch(() => {});
   useEffect(() => { load(); }, []);
 
   const call = async (method: string, body?: unknown, query = '', done?: string) => {
     setBusy(true);
     setErr(null);
     try {
-      const r = await fetch('/api/users' + query, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+      const r = await api('/api/users' + query, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) return setErr(j.error ?? 'Something went wrong. Please try again.');
       await load();

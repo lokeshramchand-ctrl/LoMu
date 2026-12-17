@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { usePlayer, currentTrack, remoteRoute } from './store';
 import type { Track } from '@/lib/types';
 import { toast } from '@/lib/toast';
+import { api, refreshSession } from '@/lib/http';
 
 export type Device = {
   id: string;
@@ -64,7 +65,7 @@ function deviceName(): string {
 }
 
 const post = (path: string, body: unknown) =>
-  fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  api(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
 export async function sendCommand(to: string, cmd: Record<string, unknown>): Promise<boolean> {
   try {
@@ -208,6 +209,7 @@ let unsub: (() => void) | null = null;
 let beat: ReturnType<typeof setInterval> | null = null;
 let debounce: ReturnType<typeof setTimeout> | null = null;
 let retry: ReturnType<typeof setTimeout> | null = null;
+let fails = 0;
 let running = false;
 let lastKey = '';
 let wasPlaying = false;
@@ -260,6 +262,7 @@ export function startConnect() {
     const q = new URLSearchParams({ id: self, name: deviceName(), kind: 'web' });
     events = new EventSource(`/api/connect/events?${q}`);
     events.onopen = () => {
+      fails = 0;
       useConnect.setState({ online: true });
       lastKey = '';
       report();
@@ -280,7 +283,10 @@ export function startConnect() {
     events.onerror = () => {
       events?.close();
       useConnect.setState({ online: false });
-      if (running) retry = setTimeout(open, 4000);
+      const wait = Math.min(4000 * 2 ** fails++, 60_000);
+      void refreshSession().then(() => {
+        if (running) retry = setTimeout(open, wait);
+      });
     };
   };
   open();

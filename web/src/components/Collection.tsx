@@ -8,6 +8,7 @@ import { Icon } from './Icon';
 import { Bento } from './Bento';
 import { TrackRow } from './Cards';
 import { toast } from '@/lib/toast';
+import { api } from '@/lib/http';
 
 export function runTime(seconds: number) {
   const s = Math.max(0, Math.round(seconds));
@@ -24,7 +25,7 @@ function SaveOffline({ tracks }: { tracks: Track[] }) {
   useEffect(() => {
     if (!key) return;
     let live = true;
-    const load = () => fetch(`/api/offline?ids=${key}`).then((r) => r.json()).then((d) => live && setState(d)).catch(() => {});
+    const load = () => api(`/api/offline?ids=${key}`).then((r) => r.json()).then((d) => live && setState(d)).catch(() => {});
     load();
     const t = setInterval(load, 5000);
     return () => {
@@ -39,7 +40,7 @@ function SaveOffline({ tracks }: { tracks: Track[] }) {
       className="btn sm"
       disabled={done}
       onClick={() =>
-        fetch('/api/offline', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids }) })
+        api('/api/offline', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids }) })
           .then((r) => r.json())
           .then((d) => toast(d.queued ? `Saving ${d.queued} songs for offline` : 'Already saved or saving'))
           .catch(() => toast('Could not start the download'))

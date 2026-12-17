@@ -1,7 +1,7 @@
 'use client';
 import { create } from 'zustand';
 import { useLibrary, HISTORY_CAP, type Play, type UserPlaylist } from './library';
-import { api } from '@/lib/http';
+import { api, refreshSession } from '@/lib/http';
 import { useAuth } from './auth';
 import { noteQueueRows, startQueueSync } from './queue-sync';
 import type { AlbumCard, ArtistCard, PlaylistCard, Track } from '@/lib/types';
@@ -92,6 +92,7 @@ let snap: Snapshot | null = null;
 let unsub: (() => void) | null = null;
 let stopQueue: (() => void) | null = null;
 let events: EventSource | null = null;
+let fails = 0;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let pulling: Promise<void> | null = null;
 const SEQ_KEY = 'lomu-sync-seq';
@@ -190,12 +191,16 @@ export async function startSync() {
   });
   const open = () => {
     events = new EventSource('/api/sync/events');
+    events.onopen = () => {
+      fails = 0;
+    };
     events.addEventListener('seq', (e) => {
       if (Number((e as MessageEvent).data) > getSeq()) pull();
     });
     events.onerror = () => {
       events?.close();
-      setTimeout(() => started && open(), 5000);
+      const wait = Math.min(5000 * 2 ** fails++, 60_000);
+      void refreshSession().then(() => setTimeout(() => started && open(), wait));
     };
   };
   open();

@@ -10,6 +10,7 @@ import { Icon } from './Icon';
 import { Tile } from './Bento';
 import { useMenu } from './Menu';
 import { warmProps } from '@/lib/warm';
+import { api } from '@/lib/http';
 
 export function playTrackFrom(item: Track, siblings?: Track[], source = 'shelf') {
   const list = siblings?.length ? siblings : [item];
@@ -97,7 +98,7 @@ function CardStyle() {
 function playItem(item: Item) {
   if (item.kind === 'song') return playTrackFrom(item);
   const path = item.kind === 'album' ? `/api/album/${item.id}` : item.kind === 'artist' ? `/api/artist/${item.id}` : `/api/playlist/${item.id}`;
-  fetch(path)
+  api(path)
     .then((r) => r.json())
     .then((d: { tracks?: Track[]; topSongs?: Track[] }) => {
       const list = d.tracks?.length ? d.tracks : d.topSongs ?? [];

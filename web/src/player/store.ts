@@ -4,10 +4,10 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import type { Track } from '@/lib/types';
 import { api } from '@/lib/api';
 import { refreshSession } from '@/lib/http';
-import { artistNames } from '@/lib/format';
 import { useLibrary } from './library';
 import { warm } from '@/lib/warm';
 import { playSource, type PlaySource } from '@/lib/playsource';
+import { mediaMetadata, mediaPosition } from './mediasession';
 
 export type Repeat = 'off' | 'all' | 'one';
 type Panel = 'lyrics' | 'queue' | null;
@@ -233,6 +233,8 @@ const engine = (() => {
   let loadedId: string | null = null;
   let triedAac = false;
   let triedRefresh = false;
+  let failStreak = 0;
+  let lastFail = 0;
   let extending = false;
   let extendCall = 0;
   let queueGen = 0;
@@ -256,13 +258,16 @@ const engine = (() => {
     a.addEventListener('play', () => set({ playing: true }));
     a.addEventListener('pause', () => set({ playing: false }));
     a.addEventListener('waiting', () => set({ buffering: true }));
-    a.addEventListener('playing', () => set({ buffering: false, error: null }));
+    a.addEventListener('playing', () => {
+      failStreak = 0;
+      set({ buffering: false, error: null });
+    });
     a.addEventListener('canplay', () => set({ buffering: false }));
     a.addEventListener('durationchange', () => set({ duration: Number.isFinite(a.duration) ? a.duration : 0 }));
     a.addEventListener('timeupdate', () => {
       set({ position: a.currentTime });
       tick();
-      mediaPosition();
+      mediaPosition(a);
       const { queue, index, autoplay } = S();
       if (autoplay && index >= queue.length - 2 && a.currentTime > 10) extendWithRadio(queue[index]);
     });
@@ -289,6 +294,13 @@ const engine = (() => {
         triedAac = true;
         a.src = streamUrl(t.id, 'aac');
         a.play().catch(() => {});
+        return;
+      }
+      if (Date.now() - lastFail > 30_000) failStreak = 0;
+      lastFail = Date.now();
+      failStreak++;
+      if (failStreak >= 3) {
+        set({ error: 'Playback keeps failing. Check your connection and try again.', buffering: false, playing: false });
         return;
       }
       set({ error: `Could not play "${t.title}"`, buffering: false });
@@ -383,24 +395,6 @@ const engine = (() => {
     }
     if (a.paused) a.play().catch(() => {});
     else a.pause();
-  }
-
-  function mediaMetadata(t: Track) {
-    if (!('mediaSession' in navigator)) return;
-    navigator.mediaSession.metadata = new MediaMetadata({
-      title: t.title,
-      artist: artistNames(t.artists),
-      album: t.album?.name ?? '',
-      artwork: t.thumb ? [{ src: t.thumb, sizes: '544x544', type: 'image/jpeg' }] : [],
-    });
-  }
-
-  function mediaPosition() {
-    if (!audio || !('mediaSession' in navigator) || !Number.isFinite(audio.duration)) return;
-    try {
-      navigator.mediaSession.setPositionState({ duration: audio.duration, position: Math.min(audio.currentTime, audio.duration), playbackRate: 1 });
-    } catch {
-    }
   }
 
   function setupMediaSession() {

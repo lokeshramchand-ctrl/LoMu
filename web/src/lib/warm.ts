@@ -1,4 +1,5 @@
 'use client';
+import { api } from './http';
 
 const done = new Map<string, number>();
 const TTL = 20 * 60_000;
@@ -9,7 +10,7 @@ export function warm(id: string | undefined) {
   if (at && Date.now() - at < TTL) return;
   done.set(id, Date.now());
   if (done.size > 300) done.delete(done.keys().next().value as string);
-  fetch(`/api/stream/${encodeURIComponent(id)}?warm=1`).catch(() => done.delete(id));
+  api(`/api/stream/${encodeURIComponent(id)}?warm=1`).then((r) => r.ok || done.delete(id)).catch(() => done.delete(id));
 }
 
 export function warmProps(id: string | undefined) {
