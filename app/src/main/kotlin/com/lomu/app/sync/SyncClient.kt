@@ -265,7 +265,7 @@ class SyncClient @Inject constructor(
             val previous = prefs.getString("dataOwner", null)
             if (previous != null && !previous.equals(user.trim(), ignoreCase = true)) {
                 database.delegate.clearAllTables()
-                prefs.edit().remove("recsCache2").remove("liked").remove("lastEvent").remove("plSnap").remove("savedSnap").remove("queueJson").remove("queueAt")
+                prefs.edit().apply { clearMixCaches(this) }.remove("liked").remove("lastEvent").remove("plSnap").remove("savedSnap").remove("queueJson").remove("queueAt")
                     .remove("queuePushedAt").remove("queueSeenAt").remove("queueSig").remove("remoteQueue").apply()
                 _remoteQueue.value = null
             }
@@ -278,8 +278,12 @@ class SyncClient @Inject constructor(
         }
     }
 
+    private fun clearMixCaches(e: android.content.SharedPreferences.Editor) {
+        prefs.all.keys.filter { k -> listOf("daily", "dw", "tod", "mom", "recsCache").any { k.startsWith(it) } }.forEach { e.remove(it) }
+    }
+
     fun signOut() {
-        prefs.edit().remove("recsCache2").remove("access").remove("refresh").remove("user").remove("seq").remove("liked").remove("lastEvent").remove("plSnap").remove("savedSnap").remove("queueJson").remove("queueAt").remove("queuePushedAt").remove("queueSeenAt").remove("queueSig").remove("remoteQueue").apply()
+        prefs.edit().apply { clearMixCaches(this) }.remove("access").remove("refresh").remove("user").remove("seq").remove("liked").remove("lastEvent").remove("plSnap").remove("savedSnap").remove("queueJson").remove("queueAt").remove("queuePushedAt").remove("queueSeenAt").remove("queueSig").remove("remoteQueue").apply()
         _remoteQueue.value = null
         _state.value = _state.value.copy(user = null, status = "Not signed in", error = null)
     }
