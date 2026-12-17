@@ -45,6 +45,7 @@ class SyncClient @Inject constructor(
     @ApplicationContext context: Context,
     private val database: MusicDatabase,
 ) {
+    private val appContext = context
     private val prefs = context.getSharedPreferences("lomu_sync", Context.MODE_PRIVATE)
     val lanAwareDns: Dns = object : Dns {
         override fun lookup(hostname: String): List<InetAddress> {
@@ -263,19 +264,41 @@ class SyncClient @Inject constructor(
                 return@withContext
             }
             val previous = prefs.getString("dataOwner", null)
-            if (previous != null && !previous.equals(user.trim(), ignoreCase = true)) {
-                database.delegate.clearAllTables()
+            val switched = previous != null && !previous.equals(user.trim(), ignoreCase = true)
+            if (switched) {
+                prefs.edit().putLong(seqKey(previous!!), prefs.getLong("seq", 0)).apply()
+                swapDatabase(previous, user.trim())
                 prefs.edit().apply { clearMixCaches(this) }.remove("liked").remove("lastEvent").remove("plSnap").remove("savedSnap").remove("queueJson").remove("queueAt")
                     .remove("queuePushedAt").remove("queueSeenAt").remove("queueSig").remove("remoteQueue").apply()
                 _remoteQueue.value = null
             }
             saveTokens(o)
-            prefs.edit().putString("user", user).putString("dataOwner", user.trim()).apply { if (previous == null || !previous.equals(user.trim(), ignoreCase = true)) putLong("seq", 0) }.apply()
+            prefs.edit().putString("user", user).putString("dataOwner", user.trim()).apply { if (previous == null || switched) putLong("seq", if (switched) prefs.getLong(seqKey(user.trim()), 0) else 0) }.apply()
             learnLan()
             _state.value = _state.value.copy(busy = false, user = user, status = "Signed in")
+            if (switched) restartApp()
         } catch (e: Exception) {
             _state.value = _state.value.copy(busy = false, error = friendlyError(e))
         }
+    }
+
+    private fun tag(u: String) = u.lowercase().replace(Regex("[^a-z0-9]"), "_")
+    private fun seqKey(u: String) = "seq.${tag(u)}"
+
+    // Each account keeps its own database file, so switching accounts never deletes anyone's local history.
+    private fun swapDatabase(from: String, to: String) {
+        database.delegate.close()
+        val main = appContext.getDatabasePath(com.lomu.app.db.InternalDatabase.DB_NAME).path
+        val parts = listOf("", "-wal", "-shm")
+        for (x in parts) java.io.File(main + x).let { f -> java.io.File("$main.acct.${tag(from)}$x").also { it.delete() }.let { dst -> if (f.exists() && !f.renameTo(dst)) error("could not store the database of $from") } }
+        for (x in parts) java.io.File("$main.acct.${tag(to)}$x").let { f -> if (f.exists()) f.renameTo(java.io.File(main + x)) }
+    }
+
+    private fun restartApp() {
+        val i = appContext.packageManager.getLaunchIntentForPackage(appContext.packageName)?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK) ?: return
+        appContext.startActivity(i)
+        Thread.sleep(300)
+        Runtime.getRuntime().exit(0)
     }
 
     private fun clearMixCaches(e: android.content.SharedPreferences.Editor) {
