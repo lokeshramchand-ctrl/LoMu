@@ -270,7 +270,7 @@ class SyncClient @Inject constructor(
                 _remoteQueue.value = null
             }
             saveTokens(o)
-            prefs.edit().putString("user", user).putString("dataOwner", user.trim()).putLong("seq", 0).apply()
+            prefs.edit().putString("user", user).putString("dataOwner", user.trim()).apply { if (previous == null || !previous.equals(user.trim(), ignoreCase = true)) putLong("seq", 0) }.apply()
             learnLan()
             _state.value = _state.value.copy(busy = false, user = user, status = "Signed in")
         } catch (e: Exception) {
@@ -283,7 +283,7 @@ class SyncClient @Inject constructor(
     }
 
     fun signOut() {
-        prefs.edit().apply { clearMixCaches(this) }.remove("access").remove("refresh").remove("user").remove("seq").remove("liked").remove("lastEvent").remove("plSnap").remove("savedSnap").remove("queueJson").remove("queueAt").remove("queuePushedAt").remove("queueSeenAt").remove("queueSig").remove("remoteQueue").apply()
+        prefs.edit().apply { clearMixCaches(this) }.remove("access").remove("refresh").remove("user").remove("liked").remove("lastEvent").remove("plSnap").remove("savedSnap").remove("queueJson").remove("queueAt").remove("queuePushedAt").remove("queueSeenAt").remove("queueSig").remove("remoteQueue").apply()
         _remoteQueue.value = null
         _state.value = _state.value.copy(user = null, status = "Not signed in", error = null)
     }
