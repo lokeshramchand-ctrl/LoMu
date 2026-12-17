@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { Track } from '@/lib/types';
 import { api } from '@/lib/api';
+import { refreshSession } from '@/lib/http';
 import { artistNames } from '@/lib/format';
 import { useLibrary } from './library';
 import { warm } from '@/lib/warm';
@@ -231,6 +232,7 @@ const engine = (() => {
   let session: Session | null = null;
   let loadedId: string | null = null;
   let triedAac = false;
+  let triedRefresh = false;
   let extending = false;
   let extendCall = 0;
   let queueGen = 0;
@@ -271,6 +273,18 @@ const engine = (() => {
     a.addEventListener('error', () => {
       const t = currentTrack(S());
       if (!t) return;
+      if (!triedRefresh) {
+        triedRefresh = true;
+        const at = a.currentTime;
+        void refreshSession().then((ok) => {
+          if (currentTrack(S())?.id !== t.id) return;
+          if (!ok) return a.dispatchEvent(new Event('error'));
+          a.src = streamUrl(t.id, triedAac ? 'aac' : codec);
+          if (at) a.currentTime = at;
+          a.play().catch(() => {});
+        });
+        return;
+      }
       if (!triedAac && codec === 'opus') {
         triedAac = true;
         a.src = streamUrl(t.id, 'aac');
@@ -319,6 +333,7 @@ const engine = (() => {
     const a = el();
     finish(false);
     triedAac = false;
+    triedRefresh = false;
     loadedId = t.id;
     session = { track: t, startedAt: Date.now(), listenedMs: 0, lastTick: performance.now(), logged: false, src: sourceFor(t) };
     set({ position: at, duration: t.duration ?? 0, buffering: autoplay, error: null });
