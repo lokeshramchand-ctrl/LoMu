@@ -265,7 +265,7 @@ class SyncClient @Inject constructor(
             val previous = prefs.getString("dataOwner", null)
             if (previous != null && !previous.equals(user.trim(), ignoreCase = true)) {
                 database.delegate.clearAllTables()
-                prefs.edit().remove("liked").remove("lastEvent").remove("plSnap").remove("savedSnap").remove("queueJson").remove("queueAt")
+                prefs.edit().remove("recsCache2").remove("liked").remove("lastEvent").remove("plSnap").remove("savedSnap").remove("queueJson").remove("queueAt")
                     .remove("queuePushedAt").remove("queueSeenAt").remove("queueSig").remove("remoteQueue").apply()
                 _remoteQueue.value = null
             }
@@ -279,7 +279,7 @@ class SyncClient @Inject constructor(
     }
 
     fun signOut() {
-        prefs.edit().remove("access").remove("refresh").remove("user").remove("seq").remove("liked").remove("lastEvent").remove("plSnap").remove("savedSnap").remove("queueJson").remove("queueAt").remove("queuePushedAt").remove("queueSeenAt").remove("queueSig").remove("remoteQueue").apply()
+        prefs.edit().remove("recsCache2").remove("access").remove("refresh").remove("user").remove("seq").remove("liked").remove("lastEvent").remove("plSnap").remove("savedSnap").remove("queueJson").remove("queueAt").remove("queuePushedAt").remove("queueSeenAt").remove("queueSig").remove("remoteQueue").apply()
         _remoteQueue.value = null
         _state.value = _state.value.copy(user = null, status = "Not signed in", error = null)
     }
