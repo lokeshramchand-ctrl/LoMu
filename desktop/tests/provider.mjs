@@ -4,8 +4,8 @@ import { createRequire } from 'node:module';
 const { ReleaseProvider } = createRequire(import.meta.url)('../release-provider.js');
 
 const release = (assets) => JSON.stringify({ tag_name: 'v1.0.150', published_at: '2026-12-17T10:00:00Z', assets });
-const exe = { name: 'LoMu-Setup-1.0.150.exe', size: 123, digest: 'sha256:abc123', browser_download_url: 'https://github.com/o/r/releases/download/v1.0.150/LoMu-Setup-1.0.150.exe' };
-const dmg = { name: 'LoMu-1.0.150-universal.dmg', size: 456, digest: 'sha256:def456', browser_download_url: 'https://github.com/o/r/releases/download/v1.0.150/LoMu-1.0.150-universal.dmg' };
+const exe = { name: 'LoMu-Setup.exe', size: 123, digest: 'sha256:abc123', browser_download_url: 'https://github.com/o/r/releases/download/v1.0.150/LoMu-Setup.exe' };
+const dmg = { name: 'LoMu.dmg', size: 456, digest: 'sha256:def456', browser_download_url: 'https://github.com/o/r/releases/download/v1.0.150/LoMu.dmg' };
 const apk = { name: 'LoMu.apk', size: 789, digest: 'sha256:fff', browser_download_url: 'https://github.com/o/r/releases/download/v1.0.150/LoMu.apk' };
 
 const provider = (assets) => {

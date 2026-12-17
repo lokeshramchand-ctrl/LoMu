@@ -69,9 +69,9 @@ jobs:
         run: |
           VERSION="${{ steps.build.outputs.version }}"
           gh release create "v$VERSION" \
-            "desktop/dist/LoMu-Setup-$VERSION.exe" \
+            "desktop/dist/LoMu-Setup.exe" \
             --target "${{ github.sha }}" \
-            --title "LoMu $VERSION" \
+            --title "LoMu" \
             --notes "Built from ${{ github.sha }} on ${{ github.ref_name }}." \
             --latest
 
@@ -125,7 +125,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release upload "v${{ needs.release.outputs.version }}" \
-            desktop/dist/LoMu-*.dmg \
+            desktop/dist/*.dmg \
             --clobber
 
   tidy:

@@ -2,6 +2,7 @@
 # Keeps every GitHub release down to what people download: the Windows .exe, the Mac .dmg and
 # the Android .apk. The desktop app reads the release itself, so no update yaml is kept.
 #  - deletes *.blockmap, the Mac *-mac.zip and every latest*.yml from every release
+#  - deletes every release (and its tag) except the latest desktop one and the newest android-vN, which the phone updater reads
 #  - attaches the newest Android APK (from the newest android-vN release) to the latest desktop release
 # Safe to run again: it only changes what is out of place. Needs GH_TOKEN with contents: write.
 set -euo pipefail
@@ -24,15 +25,26 @@ jq -r '.tag_name as $t | .assets[] | select(.name | test("\\.blockmap$|-mac\\.zi
     gh api -X DELETE "repos/$repo/releases/assets/$id"
   done
 
-# 2. Put the newest APK on the latest desktop release.
+# 2. Find the newest APK and keep only the latest desktop release and the newest Android release.
 latest=$(gh api "repos/$repo/releases/latest" --jq .tag_name)
 apk=$(jq -c 'select(.tag_name | test("^android-v[0-9]+$")) | {n: (.tag_name | ltrimstr("android-v") | tonumber), tag: .tag_name, a: (.assets[] | select(.name == "LoMu.apk"))}' "$releases" |
   jq -sc 'sort_by(.n) | last // empty')
+src_tag=""
+[ -n "$apk" ] && src_tag=$(jq -r .tag <<<"$apk")
+
+if [[ "$latest" =~ ^v[0-9] ]]; then
+  jq -r --arg a "$latest" --arg b "$src_tag" '.tag_name | select(. != $a and . != $b)' "$releases" |
+    while read -r tag; do
+      echo "delete release $tag"
+      gh release delete "$tag" --repo "$repo" --yes --cleanup-tag
+    done
+fi
+
+# 3. Put the newest APK on the latest desktop release.
 if [ -z "$apk" ]; then
   echo "no Android release with LoMu.apk yet"
   exit 0
 fi
-src_tag=$(jq -r .tag <<<"$apk")
 src_id=$(jq -r .a.id <<<"$apk")
 src_size=$(jq -r .a.size <<<"$apk")
 src_digest=$(jq -r '.a.digest // ""' <<<"$apk")

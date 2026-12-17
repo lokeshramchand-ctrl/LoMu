@@ -70,7 +70,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "artifactName": "LoMu-Setup-${version}.${ext}",
+      "artifactName": "LoMu-Setup.${ext}",
       "differentialPackage": false
     },
     "publish": {
@@ -78,6 +78,9 @@
       "owner": "lokeshramchand-ctrl",
       "repo": "LoMu",
       "releaseType": "release"
+    },
+    "dmg": {
+      "artifactName": "LoMu.${ext}"
     }
   },
   "dependencies": {
