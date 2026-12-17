@@ -2,12 +2,13 @@
 import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useRecs } from '@/data/queries';
+import { useLibrary } from '@/player/library';
 import { Collection, PageError, PageSkeleton } from '@/components/Collection';
 import type { Track } from '@/lib/types';
 
 function Mix() {
   const name = useSearchParams().get('name') ?? '';
-  const { data, isLoading, error, refetch } = useRecs();
+  const { data, isLoading, error, refetch } = useRecs(useLibrary((s) => s.blocked));
   if (isLoading) return <PageSkeleton />;
   if (error) return <PageError error={error} retry={() => refetch()} />;
   const shelf = data?.find((s) => s.title === name);

@@ -22,7 +22,7 @@ export default function Home() {
   const liked = useLibrary((s) => s.liked);
   const [custom, setCustom] = useState(false);
 
-  const recs = useRecs();
+  const recs = useRecs(useLibrary((s) => s.blocked));
   const explore = useExplore();
   const feed = useHome();
 
