@@ -20,7 +20,9 @@ import java.util.concurrent.TimeUnit
 
 object AppUpdater {
     private const val RELEASES = "https://api.github.com/repos/lokeshramchand-ctrl/LoMu/releases?per_page=20"
-    private const val EVERY_MS = 30 * 60_000L
+    // A 304 answer to an ETag request does not count against GitHub's rate limit, so checking every minute is cheap.
+    private const val EVERY_MS = 60_000L
+    private const val RETRY_MS = 10 * 60_000L
     private val http = OkHttpClient.Builder().callTimeout(5, TimeUnit.MINUTES).build()
 
     suspend fun check(context: Context, playing: () -> Boolean) = withContext(Dispatchers.IO) {
@@ -30,7 +32,7 @@ object AppUpdater {
         if (now - prefs.getLong("checked", 0) < EVERY_MS) return@withContext
         prefs.edit().putLong("checked", now).apply()
         try {
-            val (tag, build, url) = latest() ?: return@withContext
+            val (tag, build, url) = latest(prefs) ?: return@withContext
             if (build <= BuildConfig.BUILD_NUMBER) return@withContext
             if (!context.packageManager.canRequestPackageInstalls()) {
                 if (prefs.getString("asked", null) != tag) {
@@ -42,7 +44,7 @@ object AppUpdater {
                 }
                 return@withContext
             }
-            if (prefs.getString("tried", null) == tag && now - prefs.getLong("triedAt", 0) < 60 * 60_000L) return@withContext
+            if (prefs.getString("tried", null) == tag && now - prefs.getLong("triedAt", 0) < RETRY_MS) return@withContext
             prefs.edit().putString("tried", tag).putLong("triedAt", now).apply()
             Timber.i("update: $tag found (this build ${BuildConfig.BUILD_NUMBER}), downloading")
             install(context, download(context, url))
@@ -54,7 +56,7 @@ object AppUpdater {
     suspend fun updateNow(context: Context): String = withContext(Dispatchers.IO) {
         if (BuildConfig.BUILD_NUMBER == 0) return@withContext "This is a local build, so it can't update itself."
         try {
-            val (_, build, url) = latest() ?: return@withContext "Couldn't find a LoMu release. Check your connection."
+            val (_, build, url) = latest(context.getSharedPreferences("lomu_update", Context.MODE_PRIVATE), force = true) ?: return@withContext "Couldn't find a LoMu release. Check your connection."
             if (build <= BuildConfig.BUILD_NUMBER) return@withContext "LoMu is up to date (build ${BuildConfig.BUILD_NUMBER})."
             if (!context.packageManager.canRequestPackageInstalls()) {
                 withContext(Dispatchers.Main) {
@@ -70,22 +72,30 @@ object AppUpdater {
         }
     }
 
-    private fun latest(): Triple<String, Int, String>? {
-        http.newCall(Request.Builder().url(RELEASES).header("Accept", "application/vnd.github+json").build()).execute().use { r ->
+    /** Newest android-vN release as (tag, build, apk url), or null. Remembers the answer and its ETag so an unchanged list costs one 304. */
+    private fun latest(prefs: android.content.SharedPreferences, force: Boolean = false): Triple<String, Int, String>? {
+        val req = Request.Builder().url(RELEASES).header("Accept", "application/vnd.github+json")
+        val cached = prefs.getString("latest", null)?.split(" ")?.takeIf { it.size == 3 }?.let { Triple(it[0], it[1].toInt(), it[2]) }
+        val etag = prefs.getString("etag", null)
+        if (!force && cached != null && etag != null) req.header("If-None-Match", etag)
+        http.newCall(req.build()).execute().use { r ->
+            if (r.code == 304) return cached
             if (!r.isSuccessful) return null
             val a = JSONArray(r.body!!.string())
-            for (i in 0 until a.length()) {
+            var found: Triple<String, Int, String>? = null
+            search@ for (i in 0 until a.length()) {
                 val rel = a.getJSONObject(i)
                 val tag = rel.optString("tag_name")
                 val n = Regex("^android-v(\\d+)$").find(tag)?.groupValues?.get(1)?.toIntOrNull() ?: continue
                 val assets = rel.getJSONArray("assets")
                 for (j in 0 until assets.length()) {
                     val x = assets.getJSONObject(j)
-                    if (x.optString("name") == "LoMu.apk") return Triple(tag, n, x.getString("browser_download_url"))
+                    if (x.optString("name") == "LoMu.apk") { found = Triple(tag, n, x.getString("browser_download_url")); break@search }
                 }
             }
+            prefs.edit().putString("etag", r.header("ETag")).putString("latest", found?.let { "${it.first} ${it.second} ${it.third}" }).apply()
+            return found
         }
-        return null
     }
 
     private fun download(context: Context, url: String): File {
