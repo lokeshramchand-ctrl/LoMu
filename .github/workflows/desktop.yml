@@ -66,7 +66,6 @@ jobs:
           VERSION="${{ steps.build.outputs.version }}"
           gh release create "v$VERSION" \
             "desktop/dist/LoMu-Setup-$VERSION.exe" \
-            "desktop/dist/LoMu-Setup-$VERSION.exe.blockmap" \
             "desktop/dist/latest.yml" \
             --target "${{ github.sha }}" \
             --title "LoMu $VERSION" \
@@ -123,7 +122,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release upload "v${{ needs.release.outputs.version }}" \
-            desktop/dist/LoMu-*.dmg desktop/dist/LoMu-*.dmg.blockmap \
-            desktop/dist/LoMu-*-mac.zip desktop/dist/LoMu-*-mac.zip.blockmap \
+            desktop/dist/LoMu-*.dmg \
             desktop/dist/latest-mac.yml \
             --clobber
+
+  tidy:
+    needs: [release, mac]
+    if: always() && needs.release.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Attach the newest APK and drop leftover files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/tidy-releases.sh

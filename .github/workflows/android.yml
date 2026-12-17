@@ -61,3 +61,9 @@ jobs:
           tag="android-v${{ github.run_number }}"
           cp app/build/outputs/apk/debug/app-debug.apk LoMu.apk
           gh release create "$tag" LoMu.apk --title "LoMu Android $tag" --notes "Commit ${GITHUB_SHA::8}" --target "$GITHUB_SHA" --latest=false
+
+      - name: Attach the APK to the latest desktop release
+        if: steps.key.outputs.have == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/tidy-releases.sh

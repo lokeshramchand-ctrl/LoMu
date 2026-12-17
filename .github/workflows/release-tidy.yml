@@ -1,0 +1,27 @@
+name: Tidy releases
+
+# Keeps each release to the .exe, .dmg and .apk (plus the updater's latest*.yml).
+# Runs on demand and whenever the script changes; the desktop and Android workflows also run it after publishing.
+on:
+  push:
+    branches: [music, main]
+    paths: ['scripts/tidy-releases.sh', '.github/workflows/release-tidy.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: release-tidy
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  tidy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Attach the newest APK and drop leftover files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/tidy-releases.sh
