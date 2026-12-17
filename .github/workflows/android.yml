@@ -50,6 +50,8 @@ jobs:
           echo "ANDROID_USER_HOME=$ANDROID_USER_HOME"
 
       - name: Unit tests and APK
+        env:
+          LOMU_LAN_ADDRESS: ${{ vars.LOMU_LAN_ADDRESS }}
         run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon
         if: steps.key.outputs.have == 'true'
 

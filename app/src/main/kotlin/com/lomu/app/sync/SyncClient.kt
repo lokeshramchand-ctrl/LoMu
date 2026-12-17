@@ -46,7 +46,10 @@ class SyncClient @Inject constructor(
     private val database: MusicDatabase,
 ) {
     private val appContext = context
-    private val prefs = context.getSharedPreferences("lomu_sync", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences("lomu_sync", Context.MODE_PRIVATE).also { p ->
+        val d = com.lomu.app.BuildConfig.DEFAULT_LAN
+        if (d.isNotBlank() && p.getString("lan", null) == null) p.edit().putString("lan", d).apply()
+    }
     val lanAwareDns: Dns = object : Dns {
         override fun lookup(hostname: String): List<InetAddress> {
             val system = runCatching { Dns.SYSTEM.lookup(hostname) }.getOrDefault(emptyList())
