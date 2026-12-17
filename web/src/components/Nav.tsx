@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon, type IconName } from './Icon';
 import { useSettings, type Theme } from '@/player/settings';
 import { useAuth } from '@/player/auth';
+import { UpdatePill } from './UpdateWatcher';
 
 type Tab = { href: string; icon: IconName; active: IconName; label: string; flag?: 'explore' };
 const TABS: Tab[] = [
@@ -147,6 +148,7 @@ export function Topbar() {
         </Link>
       </nav>
       <div className="side end">
+        <UpdatePill />
         <DevicesButton down className="icon-btn orb" />
         <Link href="/settings" className="avatar" aria-label="Account and settings" title={`${who ?? 'Settings'}${sync === 'live' ? ' · synced' : sync === 'error' ? ' · offline' : ''}`}>
           <span>{(who ?? 'L')[0]?.toUpperCase()}</span>

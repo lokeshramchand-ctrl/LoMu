@@ -7,6 +7,7 @@ const http = require('node:http');
 const nodeNet = require('node:net');
 const path = require('node:path');
 const { autoUpdater } = require('electron-updater');
+const { ReleaseProvider } = require('./release-provider');
 
 app.setName('LoMu');
 
@@ -238,6 +239,8 @@ function offerRestart(version) {
 
 function setupUpdates() {
   if (!app.isPackaged) return;
+  autoUpdater.setFeedURL({ provider: 'custom', updateProvider: ReleaseProvider });
+  autoUpdater.disableDifferentialDownload = true;
   autoUpdater.autoDownload = !mac;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.logger = { info: updLog, warn: updLog, error: updLog, debug: () => {} };
@@ -246,11 +249,11 @@ function setupUpdates() {
   autoUpdater.on('update-available', (i) => {
     upd = { ...upd, state: 'downloading', version: i.version, percent: 0 };
     updLog(`update ${i.version} found`);
-    if (mac && updateReady !== i.version) {
+    if (mac) {
       updateReady = i.version;
       upd = { ...upd, state: 'ready', percent: 100 };
+      if (manualCheck) offerRestart(i.version);
       manualCheck = false;
-      offerRestart(i.version);
     }
   });
   autoUpdater.on('update-not-available', () => {
@@ -261,8 +264,8 @@ function setupUpdates() {
   autoUpdater.on('update-downloaded', (i) => {
     updateReady = i.version;
     upd = { ...upd, state: 'ready', version: i.version, percent: 100 };
+    if (manualCheck) offerRestart(i.version);
     manualCheck = false;
-    offerRestart(i.version);
   });
   autoUpdater.on('error', (e) => {
     updLog(`error: ${e && e.message ? e.message : e}`);

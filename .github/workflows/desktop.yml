@@ -44,6 +44,10 @@ jobs:
         run: npm ci
         working-directory: desktop
 
+      - name: Unit-test the updater
+        run: node tests/provider.mjs
+        working-directory: desktop
+
       - name: Build the installer
         id: build
         shell: bash

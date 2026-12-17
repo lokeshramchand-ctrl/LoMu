@@ -1,6 +1,6 @@
 name: Tidy releases
 
-# Keeps each release to the .exe, .dmg and .apk (plus the updater's latest*.yml).
+# Keeps each release to the .exe, .dmg and .apk.
 # Runs on demand and whenever the script changes; the desktop and Android workflows also run it after publishing.
 on:
   push:

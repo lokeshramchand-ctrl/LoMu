@@ -11,6 +11,7 @@ import { ContinueBanner } from './ContinueBanner';
 import { AuthGate } from './AuthGate';
 import { ConnectHost } from './Devices';
 import { DataToggle } from './DataToggle';
+import { UpdateWatcher } from './UpdateWatcher';
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [qc] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } }));
@@ -38,6 +39,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <ToastHost />
         <ContinueBanner />
         <DataToggle />
+        <UpdateWatcher />
       </AuthGate>
     </QueryClientProvider>
   );

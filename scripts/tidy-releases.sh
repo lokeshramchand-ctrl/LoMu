@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Keeps every GitHub release down to what people download: the Windows .exe, the Mac .dmg and
-# the Android .apk, plus latest.yml / latest-mac.yml, which the desktop auto-updater reads.
-#  - deletes *.blockmap and the Mac *-mac.zip from every release
+# the Android .apk. The desktop app reads the release itself, so no update yaml is kept, except
+# on the latest release while apps installed before that change still look there for it.
+#  - deletes *.blockmap, the Mac *-mac.zip and every latest*.yml except the latest release's
 #  - attaches the newest Android APK (from the newest android-vN release) to the latest desktop release
 # Safe to run again: it only changes what is out of place. Needs GH_TOKEN with contents: write.
 set -euo pipefail
@@ -18,14 +19,14 @@ while :; do
 done
 
 # 1. Drop the extras everywhere.
-jq -r '.tag_name as $t | .assets[] | select(.name | test("\\.blockmap$|-mac\\.zip$")) | "\(.id)\t\($t)\t\(.name)"' "$releases" |
+latest=$(gh api "repos/$repo/releases/latest" --jq .tag_name)
+jq -r --arg latest "$latest" '.tag_name as $t | .assets[] | select((.name | test("\\.blockmap$|-mac\\.zip$")) or ((.name | test("^latest.*\\.yml$")) and $t != $latest)) | "\(.id)\t\($t)\t\(.name)"' "$releases" |
   while IFS=$'\t' read -r id tag name; do
     echo "delete $tag/$name"
     gh api -X DELETE "repos/$repo/releases/assets/$id"
   done
 
 # 2. Put the newest APK on the latest desktop release.
-latest=$(gh api "repos/$repo/releases/latest" --jq .tag_name)
 apk=$(jq -c 'select(.tag_name | test("^android-v[0-9]+$")) | {n: (.tag_name | ltrimstr("android-v") | tonumber), tag: .tag_name, a: (.assets[] | select(.name == "LoMu.apk"))}' "$releases" |
   jq -sc 'sort_by(.n) | last // empty')
 if [ -z "$apk" ]; then

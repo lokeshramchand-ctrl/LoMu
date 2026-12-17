@@ -25,6 +25,7 @@
     "files": [
       "main.js",
       "preload.js",
+      "release-provider.js",
       "package.json",
       "build/icon.png"
     ],
@@ -60,12 +61,6 @@
           "arch": [
             "universal"
           ]
-        },
-        {
-          "target": "zip",
-          "arch": [
-            "universal"
-          ]
         }
       ]
     },
@@ -75,7 +70,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "artifactName": "LoMu-Setup-${version}.${ext}"
+      "artifactName": "LoMu-Setup-${version}.${ext}",
+      "differentialPackage": false
     },
     "publish": {
       "provider": "github",
