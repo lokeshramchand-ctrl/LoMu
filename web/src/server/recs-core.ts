@@ -1,5 +1,6 @@
 import type { Shelf, Track, RecVia } from '@/lib/types';
 import { signalModel, type SignalModel } from './recs-signals.ts';
+import { fits, RELAXED, spread, SPREAD_MIN, STRICT, type SpreadRule } from './recs-spread.ts';
 
 // src, dev and origin are optional: plays recorded before they existed have none, and score as before.
 export type PlayDoc = { track: Track; at: number; playedMs: number; completed: boolean; skipped: boolean; src?: string; dev?: string; origin?: string };
@@ -168,43 +169,6 @@ export function diversify(list: Track[], cap: number): Track[] {
   return out;
 }
 
-export const SPREAD = { perWindow: 2, window: 20 };
-
-export function fits(out: Track[], t: Track, perWindow = SPREAD.perWindow, window = SPREAD.window): boolean {
-  const a = name(t);
-  if (!a || !out.length) return true;
-  if (name(out[out.length - 1]) === a) return false;
-  let n = 0;
-  for (let i = Math.max(0, out.length - window + 1); i < out.length; i++) if (name(out[i]) === a) n++;
-  return n < perWindow;
-}
-
-export function spread<T extends Track>(list: T[], perWindow = SPREAD.perWindow, window = SPREAD.window): T[] {
-  const left = [...list];
-  const out: T[] = [];
-  for (;;) {
-    const i = left.findIndex((t) => fits(out, t, perWindow, window));
-    if (i < 0) return out;
-    out.push(left.splice(i, 1)[0]);
-  }
-}
-
-export function rerank(shelves: Shelf[], aff: { skipped: Set<string>; blocked: Set<string> }, liked: Set<string>, snoozed: Set<string>): Shelf[] {
-  const out: Shelf[] = [];
-  for (const s of shelves) {
-    const items = s.items.filter((i) => i.kind !== 'song' || !(aff.skipped.has(i.id) || snoozed.has(i.id) || blockedTrack(aff, i)));
-    const songs = items.filter((i): i is Track => i.kind === 'song');
-    if (songs.length !== items.length || songs.every((t) => t.via === 'repeat')) {
-      if (items.length) out.push({ ...s, items });
-      continue;
-    }
-    const ranked = songs.map((t, i) => ({ t, k: (1 - (0.5 * i) / songs.length) * (liked.has(t.id) ? 1.5 : 1) })).sort((a, b) => b.k - a.k);
-    const kept = spread(ranked.map((x) => x.t));
-    if (kept.length) out.push({ ...s, items: kept });
-  }
-  return out;
-}
-
 export const dayKey = (now: number, tz?: number) => {
   if (tz !== undefined) return new Date(now - tz * 60_000).toISOString().slice(0, 10);
   const d = new Date(now);
@@ -278,19 +242,23 @@ export function dailyMix(aff: Affinity, ranked: Track[], day: string, size = 40,
   const credit = { familiar: 0, deep: 0, discovery: 0 };
   const out: Track[] = [];
   const total = familiar.length + deep.length + disc.length + spill.length;
-  for (let i = 0; out.length < size && out.length < total && i < size * 4; i++) {
-    for (const b of BUCKETS) credit[b] += shares[b];
-    const order = [...BUCKETS].sort((a, b) => credit[b] - credit[a]);
-    for (const k of [...order, 'spill'] as const) {
-      const idx = q[k].findIndex((t) => fits(out, t));
-      if (idx < 0) continue;
-      const t = q[k].splice(idx, 1)[0];
-      const via: RecVia = k === 'spill' ? (isNew(t) ? 'discovery' : 'deep') : k;
-      if (k !== 'spill') credit[k] -= 1;
-      out.push({ ...t, via });
-      break;
+  const fill = (rule: SpreadRule) => {
+    for (let i = 0; out.length < size && out.length < total && i < size * 4; i++) {
+      for (const b of BUCKETS) credit[b] += shares[b];
+      const order = [...BUCKETS].sort((a, b) => credit[b] - credit[a]);
+      for (const k of [...order, 'spill'] as const) {
+        const idx = q[k].findIndex((t) => fits(out, t, rule));
+        if (idx < 0) continue;
+        const t = q[k].splice(idx, 1)[0];
+        const via: RecVia = k === 'spill' ? (isNew(t) ? 'discovery' : 'deep') : k;
+        if (k !== 'spill') credit[k] -= 1;
+        out.push({ ...t, via });
+        break;
+      }
     }
-  }
+  };
+  fill(STRICT);
+  if (out.length < Math.min(SPREAD_MIN, size)) fill(RELAXED);
   return out;
 }
 

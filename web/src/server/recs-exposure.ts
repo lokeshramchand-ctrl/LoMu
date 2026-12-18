@@ -48,6 +48,22 @@ export function noteShown(mem: Exposure, ids: Iterable<string>, today: number, p
   return changed ? out : mem;
 }
 
+const entry = (e: unknown): e is [number, number, number] => Array.isArray(e) && e.length === 3 && e.every((x) => typeof x === 'number' && Number.isFinite(x));
+
+export function mergeExposure(a: unknown, b: unknown, tune: ExposureTuning = EXPOSURE): Exposure {
+  const out: Exposure = {};
+  for (const side of [a, b]) {
+    if (!side || typeof side !== 'object' || Array.isArray(side)) continue;
+    for (const [id, e] of Object.entries(side)) {
+      if (!entry(e)) continue;
+      const cur = out[id];
+      if (!cur || e[2] > cur[2] || (e[2] === cur[2] && e[0] > cur[0])) out[id] = e;
+    }
+  }
+  const entries = Object.entries(out);
+  return entries.length > tune.keep ? Object.fromEntries(entries.sort((x, y) => y[1][2] - x[1][2]).slice(0, tune.keep)) : out;
+}
+
 export function exposureSummary(mem: Exposure, today: number, tune: ExposureTuning = EXPOSURE) {
   const live = Object.values(mem).filter((e) => today - e[2] <= tune.forgetDays);
   return { tracked: live.length, fading: live.filter((e) => e[0] >= tune.halfAt).length };

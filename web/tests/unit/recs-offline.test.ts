@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { affinity, dailyMix, discoverWeekly, fits, rerank, spread, type PlayDoc } from '@/server/recs-core';
+import { affinity, dailyMix, discoverWeekly, type PlayDoc } from '@/server/recs-core';
+import { fits, RELAXED, rerank, spread, SPREAD_MIN, STRICT, type SpreadRule } from '@/server/recs-spread';
 import { forgottenFavorites } from '@/server/recs-moments';
 import { rankNextUp, sessionOf } from '@/server/recs-context';
 import type { Shelf, Track } from '@/lib/types';
@@ -12,13 +13,14 @@ const done = (t: Track, ago: number): PlayDoc => ({ track: t, at: now - ago, pla
 const skip = (t: Track, ago: number): PlayDoc => ({ track: t, at: now - ago, playedMs: 5_000, completed: false, skipped: true });
 const lead = (t: Track) => t.artists[0].name;
 
-function assertSpread(list: Track[]) {
-  for (let i = 1; i < list.length; i++) expect(lead(list[i])).not.toBe(lead(list[i - 1]));
+const EITHER_PASS: SpreadRule = { ...RELAXED, gap: 1 };
+
+function assertSpread(list: Track[], rule: SpreadRule = EITHER_PASS) {
+  for (let i = 0; i < list.length; i++) for (let g = 1; g <= rule.gap && i + g < list.length; g++) expect(lead(list[i + g])).not.toBe(lead(list[i]));
   for (let i = 0; i < list.length; i++) {
-    const window = list.slice(i, i + 20);
     const counts = new Map<string, number>();
-    for (const t of window) counts.set(lead(t), (counts.get(lead(t)) ?? 0) + 1);
-    expect(Math.max(...counts.values())).toBeLessThanOrEqual(2);
+    for (const t of list.slice(i, i + rule.window)) counts.set(lead(t), (counts.get(lead(t)) ?? 0) + 1);
+    expect(Math.max(...counts.values())).toBeLessThanOrEqual(rule.perWindow);
   }
 }
 
@@ -26,19 +28,37 @@ describe('artist spacing', () => {
   it('keeps any 20 songs in a row to two per artist and never the same artist twice running', () => {
     const list = Array.from({ length: 60 }, (_, i) => T('s' + i, 'A' + (i % 4 === 0 ? 0 : i % 12)));
     const out = spread(list);
-    assertSpread(out);
+    assertSpread(out, STRICT);
     expect(out.length).toBeGreaterThan(20);
-    expect(spread(Array.from({ length: 30 }, (_, i) => T('n' + i, 'B' + (i % 7)))).length).toBe(14);
     expect(fits([T('x', 'Same')], T('y', 'Same'))).toBe(false);
+    expect(fits([T('x', 'Same'), T('o', 'Other')], T('y', 'Same'))).toBe(true);
+    expect(fits([T('x', 'Same'), T('o', 'Other')], T('y', 'Same'), RELAXED)).toBe(false);
   });
 
-  it('applies to daily mixes and Discover Weekly', () => {
+  it('fills a short mix with a second, looser pass: three per 20, two songs between repeats', () => {
+    const list = Array.from({ length: 30 }, (_, i) => T('n' + i, 'B' + (i % 7)));
+    const strictOnly = spread(list, 0);
+    expect(strictOnly.length).toBe(14);
+    assertSpread(strictOnly, STRICT);
+    const out = spread(list);
+    expect(out.length).toBeGreaterThanOrEqual(SPREAD_MIN);
+    expect(out.slice(0, 14).map((t) => t.id)).toEqual(strictOnly.map((t) => t.id));
+    assertSpread(out);
+    for (let j = 14; j < out.length; j++) for (const g of [1, 2]) expect(lead(out[j - g])).not.toBe(lead(out[j]));
+    expect(spread(Array.from({ length: 40 }, (_, i) => T('w' + i, 'W' + (i % 12))))).toEqual(spread(Array.from({ length: 40 }, (_, i) => T('w' + i, 'W' + (i % 12))), 0));
+  });
+
+  it('applies to daily mixes and Discover Weekly, and a narrow taste still gets a full daily mix', () => {
     const plays = Array.from({ length: 40 }, (_, i) => done(T('f' + i, 'Fav' + (i % 3)), (i % 5) * DAY + MIN));
     const aff = affinity(plays, [], now);
     const ranked = Array.from({ length: 80 }, (_, i) => T('r' + i, (i % 2 ? 'Fav' : 'New') + (i % 6)));
     assertSpread(dailyMix(aff, ranked, '2026-12-18', 40));
     const cands = new Map(aff.topTracks.map((s, i) => [s.id, Array.from({ length: 30 }, (_, j) => T(`d${i}_${j}`, 'Fresh' + ((i + j) % 9)))]));
     assertSpread(discoverWeekly(aff, cands, '2026-12-14'));
+    const narrow = Array.from({ length: 40 }, (_, i) => T('q' + i, 'Q' + (i % 5)));
+    const mix = dailyMix(affinity([], [], now), narrow, '2026-12-18', 20);
+    expect(mix.length).toBeGreaterThan(5 * STRICT.perWindow);
+    assertSpread(mix);
   });
 });
 

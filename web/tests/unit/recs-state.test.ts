@@ -22,6 +22,22 @@ afterAll(async () => {
 const song = (id: string) => ({ kind: 'song', id, title: id, artists: [{ name: 'A' }] });
 const play = (id: string, at: number) => ({ kind: 'play', key: `${at}:${id}`, value: { track: song(id), at, playedMs: 1, completed: true, skipped: false }, updated: at });
 
+describe('synced exposure memory', () => {
+  it('merges per song, keeping the newer showing, so an offline build never wipes the other side', () => {
+    const doc = (value: unknown, updated: number) => ({ kind: 'rec_profile', key: 'exposure', value, updated });
+    sync.push(9, [doc({ hubOnly: [2, 100, 105], both: [1, 100, 100] }, 1000)]);
+    sync.push(9, [doc({ pcOnly: [1, 104, 104], both: [3, 100, 103] }, 500)]);
+    expect(sync.one(9, 'rec_profile', 'exposure')).toEqual({ hubOnly: [2, 100, 105], both: [3, 100, 103], pcOnly: [1, 104, 104] });
+
+    sync.applyRemote(9, [doc({ both: [1, 101, 101], newer: [1, 106, 106], bad: 'x' }, 200)]);
+    expect(sync.one(9, 'rec_profile', 'exposure')).toEqual({ hubOnly: [2, 100, 105], both: [3, 100, 103], pcOnly: [1, 104, 104], newer: [1, 106, 106] });
+
+    const seq = sync.currentSeq(9);
+    sync.applyRemote(9, [doc({ hubOnly: [2, 100, 105] }, 1000)]);
+    expect(sync.currentSeq(9)).toBe(seq);
+  });
+});
+
 describe('incremental recs state', () => {
   it('reads only what changed since the last look, and follows deletes, blocks, likes and snoozes', async () => {
     sync.push(1, [play('a', 100), play('b', 200), { kind: 'search', key: 'q', value: 'x', updated: 1 }]);

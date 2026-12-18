@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { affinity, rankCandidates, seeded, spread, type LikeDoc, type PlayDoc } from '@/server/recs-core';
+import { affinity, rankCandidates, seeded, type LikeDoc, type PlayDoc } from '@/server/recs-core';
+import { spread } from '@/server/recs-spread';
 import { forgottenFavorites } from '@/server/recs-moments';
 import type { Track } from '@/lib/types';
 

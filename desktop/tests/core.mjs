@@ -112,8 +112,8 @@ await step('radio, related, track details, lyrics, mood', async () => {
 });
 
 await step('search box finds a song', async () => {
-  await goto('/', 1500);
-  const box = page.getByPlaceholder(/What do you want to play/).first();
+  await goto('/search', 1500);
+  const box = page.getByRole('textbox', { name: 'Search' }).first();
   await box.click();
   await box.fill('yellow coldplay');
   await box.press('Enter');

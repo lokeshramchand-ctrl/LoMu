@@ -1,5 +1,6 @@
 import type { ExploreData, Shelf, Track } from '@/lib/types';
-import { blockedTrack, dailyMix, diversify, explain, pickWeighted, rankCandidates, seeded, spread, type Affinity, type MixOptions, type ThemedMix } from './recs-core.ts';
+import { blockedTrack, dailyMix, diversify, explain, pickWeighted, rankCandidates, seeded, type Affinity, type MixOptions, type ThemedMix } from './recs-core.ts';
+import { spread } from './recs-spread.ts';
 
 // Moments: mood mixes found in the listener's own titles, songs loved long ago, and the starter shelves for new accounts.
 

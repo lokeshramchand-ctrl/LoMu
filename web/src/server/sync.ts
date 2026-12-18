@@ -1,6 +1,7 @@
 import 'server-only';
 import { EventEmitter } from 'node:events';
 import { db } from './db';
+import { mergeExposure } from './recs-exposure';
 
 export type Doc = { kind: string; key: string; value: unknown | null; updated: number; deleted?: boolean };
 export type Row = { kind: string; key: string; value: unknown | null; updated: number; deleted: boolean; seq: number };
@@ -49,13 +50,17 @@ function write(uid: number, docs: Doc[], remote: boolean): { before: number; seq
   try {
     before = seq = currentSeq(uid);
     room = MAX_DOCS() - (d.prepare('SELECT COUNT(*) AS n FROM docs WHERE uid = ?').get(uid) as { n: number }).n;
-    for (const doc of docs.slice(0, 5000)) {
+    for (let doc of docs.slice(0, 5000)) {
       if (typeof doc !== 'object' || doc === null || !KINDS.has(doc.kind) || typeof doc.key !== 'string' || !doc.key || doc.key.length > 200 || CONTROL.test(doc.key)) continue;
       // Every value is a JSON object (search history may also be a plain string); an array or other primitive is never valid.
       if (doc.value != null && (Array.isArray(doc.value) || (typeof doc.value !== 'object' && !(doc.kind === 'search' && typeof doc.value === 'string')))) continue;
-      const updated = Math.min(remote ? Number(doc.updated) || 0 : Number(doc.updated) || Date.now(), Date.now() + MAX_SKEW_MS);
+      let updated = Math.min(remote ? Number(doc.updated) || 0 : Number(doc.updated) || Date.now(), Date.now() + MAX_SKEW_MS);
       const cur = get.get(uid, doc.kind, doc.key) as { updated: number; value: string | null; deleted: number } | undefined;
-      if (cur && (remote ? cur.updated >= updated : cur.updated > updated)) continue;
+      const merge = !!cur?.value && !cur.deleted && !doc.deleted && doc.value != null && doc.kind === 'rec_profile' && doc.key === 'exposure';
+      if (merge) {
+        doc = { ...doc, value: mergeExposure(JSON.parse(cur!.value!), doc.value) };
+        updated = Math.max(cur!.updated, updated);
+      } else if (cur && (remote ? cur.updated >= updated : cur.updated > updated)) continue;
       const json = doc.deleted || doc.value == null ? null : JSON.stringify(doc.value);
       if (json && json.length > 200_000) continue;
       const del = doc.deleted || json === null ? 1 : 0;

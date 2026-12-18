@@ -183,26 +183,37 @@ fun <T> pickWeighted(list: List<T>, n: Int, rnd: () -> Double): List<T> =
     list.mapIndexed { i, t -> t to rnd().pow(1.0 / (1 + 1.5 / (1 + i * 0.15))) }
         .sortedByDescending { it.second }.take(n).map { it.first }
 
-const val SPREAD_PER_WINDOW = 2
-const val SPREAD_WINDOW = 20
+data class SpreadRule(val perWindow: Int, val window: Int, val gap: Int)
 
-fun fits(out: List<MediaMetadata>, t: MediaMetadata): Boolean {
+val STRICT = SpreadRule(2, 20, 1)
+val RELAXED = SpreadRule(3, 20, 2)
+const val SPREAD_MIN = 15
+
+fun fits(out: List<MediaMetadata>, t: MediaMetadata, rule: SpreadRule = STRICT): Boolean {
     val a = lead(t)
-    if (a.isEmpty() || out.isEmpty()) return true
-    if (lead(out.last()) == a) return false
+    if (a.isEmpty()) return true
     var n = 0
-    for (i in max(0, out.size - SPREAD_WINDOW + 1) until out.size) if (lead(out[i]) == a) n++
-    return n < SPREAD_PER_WINDOW
+    for (i in max(0, out.size - rule.window + 1) until out.size) {
+        if (lead(out[i]) != a) continue
+        if (i >= out.size - rule.gap) return false
+        n++
+    }
+    return n < rule.perWindow
 }
 
-fun spread(list: List<MediaMetadata>): List<MediaMetadata> {
+fun spread(list: List<MediaMetadata>, min: Int = SPREAD_MIN): List<MediaMetadata> {
     val left = list.toMutableList()
     val out = ArrayList<MediaMetadata>()
-    while (true) {
-        val i = left.indexOfFirst { fits(out, it) }
-        if (i < 0) return out
-        out.add(left.removeAt(i))
+    fun pass(rule: SpreadRule) {
+        while (true) {
+            val i = left.indexOfFirst { fits(out, it, rule) }
+            if (i < 0) return
+            out.add(left.removeAt(i))
+        }
     }
+    pass(STRICT)
+    if (out.size < min) pass(RELAXED)
+    return out
 }
 
 fun forgottenFavorites(aff: Affinity, now: Long, day: String, size: Int = 30, exclude: Set<String> = emptySet()): List<MediaMetadata> {
@@ -245,17 +256,21 @@ fun dailyMix(
     val rhythm = "FKFKD"
     val total = q.values.sumOf { it.size }
     val out = ArrayList<MediaMetadata>()
-    var i = 0
-    while (out.size < size && out.size < total && i < size * 4) {
-        for (k in listOf(rhythm[i % rhythm.length], 'F', 'K', 'D', 'S')) {
-            val list = q.getValue(k)
-            val idx = list.indexOfFirst { fits(out, it) }
-            if (idx < 0) continue
-            out.add(list.removeAt(idx))
-            break
+    fun fill(rule: SpreadRule) {
+        var i = 0
+        while (out.size < size && out.size < total && i < size * 4) {
+            for (k in listOf(rhythm[i % rhythm.length], 'F', 'K', 'D', 'S')) {
+                val list = q.getValue(k)
+                val idx = list.indexOfFirst { fits(out, it, rule) }
+                if (idx < 0) continue
+                out.add(list.removeAt(idx))
+                break
+            }
+            i++
         }
-        i++
     }
+    fill(STRICT)
+    if (out.size < min(SPREAD_MIN, size)) fill(RELAXED)
     return out
 }
 
