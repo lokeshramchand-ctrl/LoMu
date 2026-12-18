@@ -5,7 +5,7 @@ import { db } from './db';
 export type Doc = { kind: string; key: string; value: unknown | null; updated: number; deleted?: boolean };
 export type Row = { kind: string; key: string; value: unknown | null; updated: number; deleted: boolean; seq: number };
 
-const KINDS = new Set(['like', 'playlist', 'saved', 'play', 'search', 'queue', 'block']);
+const KINDS = new Set(['like', 'playlist', 'saved', 'play', 'search', 'queue', 'block', 'snooze', 'rec_profile']);
 const CONTROL = /[\u0000-\u001f\u007f]/;
 const MAX_SKEW_MS = 5 * 60_000;
 const MAX_DOCS = () => Number(process.env.LOMU_MAX_DOCS) || 300_000;
@@ -86,6 +86,11 @@ export function push(uid: number, docs: Doc[]): { before: number; seq: number; a
 export function applyRemote(uid: number, rows: Doc[]): { before: number; after: number; applied: number } {
   const { before, seq, applied } = write(uid, rows, true);
   return { before, after: seq, applied };
+}
+
+export function one(uid: number, kind: string, key: string): unknown {
+  const r = db().prepare('SELECT value FROM docs WHERE uid = ? AND kind = ? AND key = ? AND deleted = 0').get(uid, kind, key) as { value: string | null } | undefined;
+  return r?.value ? JSON.parse(r.value) : undefined;
 }
 
 export function all(uid: number, kind: string, limit = 5000): { key: string; value: any; updated: number }[] {

@@ -4,12 +4,13 @@ import { api } from '@/lib/api';
 import type { Shelf, Track } from '@/lib/types';
 
 const long = { staleTime: 10 * 60_000 };
-export function hideBlocked(shelves: Shelf[], blocked: Record<string, unknown>): Shelf[] {
-  if (!Object.keys(blocked).length) return shelves;
-  return shelves.map((s) => ({ ...s, items: s.items.filter((i) => i.kind !== 'song' || !i.artists.some((a) => blocked[a.name.toLowerCase()])) }));
+export function hideBlocked(shelves: Shelf[], blocked: Record<string, unknown>, snoozed: Record<string, { until: number }> = {}, now = Date.now()): Shelf[] {
+  if (!Object.keys(blocked).length && !Object.keys(snoozed).length) return shelves;
+  const hidden = (i: Track) => i.artists.some((a) => blocked[a.name.toLowerCase()]) || (snoozed[i.id]?.until ?? 0) > now;
+  return shelves.map((s) => ({ ...s, items: s.items.filter((i) => i.kind !== 'song' || !hidden(i)) })).filter((s) => s.items.length);
 }
-export const useRecs = (blocked: Record<string, unknown>) =>
-  useQuery({ queryKey: ['recs'], queryFn: api.recs, staleTime: 3 * 60_000, select: (d) => hideBlocked(d, blocked) });
+export const useRecs = (blocked: Record<string, unknown>, snoozed: Record<string, { until: number }> = {}) =>
+  useQuery({ queryKey: ['recs'], queryFn: api.recs, staleTime: 3 * 60_000, select: (d) => hideBlocked(d, blocked, snoozed) });
 export const useWrapped = (year: number | null) => useQuery({ queryKey: ['wrapped', year], queryFn: () => api.wrapped(year), staleTime: 5 * 60_000 });
 export const useHome = () => useQuery({ queryKey: ['home'], queryFn: api.home, ...long });
 export const useExplore = () => useQuery({ queryKey: ['explore'], queryFn: api.explore, ...long });

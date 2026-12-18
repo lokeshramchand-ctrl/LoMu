@@ -118,6 +118,7 @@ export function TrackMenuHost() {
           ))}
           {album && <Item icon="disc" label="Go to album" onClick={() => go(`/album/${album.id}`)} />}
           <Item icon="share" label="Share" onClick={share} />
+          <Item icon="close" label="Not now (hide for 30 days)" onClick={() => (lib.snoozeTrack(track.id), toast('Hidden from your mixes for 30 days'), close())} />
           {track.artists[0]?.name && (
             <Item
               icon="close"

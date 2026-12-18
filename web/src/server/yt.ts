@@ -17,6 +17,21 @@ Log.setLevel(Log.Level.NONE);
 type G = typeof globalThis & { __lomuYt?: Promise<Innertube>; __lomuYtAt?: number };
 const g = globalThis as G;
 const SESSION_TTL = 6 * 60 * 60 * 1000;
+export const YT_FETCH_MS = 20_000;
+export const CACHED_MS = 30_000;
+
+export function deadline<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
+  const signal = AbortSignal.timeout(ms);
+  const late = new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(new Error(`${what} timed out after ${Math.round(ms / 1000)}s`)), { once: true }));
+  late.catch(() => {});
+  return Promise.race([p, late]);
+}
+
+const timedFetch: typeof fetch = (input, init) => {
+  const own = init?.signal ?? (input instanceof Request ? input.signal : undefined);
+  const limit = AbortSignal.timeout(YT_FETCH_MS);
+  return fetch(input, { ...init, signal: own ? AbortSignal.any([own, limit]) : limit });
+};
 
 async function create(): Promise<Innertube> {
   return Innertube.create({
@@ -24,6 +39,7 @@ async function create(): Promise<Innertube> {
     retrieve_player: true,
     location: process.env.LOMU_REGION || 'IN',
     lang: 'en',
+    fetch: timedFetch,
     cache: new UniversalCache(true, process.env.LOMU_CACHE_DIR || path.join(os.tmpdir(), 'lomu-yt-cache')),
   });
 }
@@ -55,20 +71,20 @@ export function isWarm(key: string): boolean {
   return !!hit && Date.now() - hit.at < hit.ttl;
 }
 
-export function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promise<T> {
+export function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>, timeoutMs = CACHED_MS): Promise<T> {
   const hit = memo.get(key);
   if (hit && Date.now() - hit.at < hit.ttl) return Promise.resolve(hit.value as T);
   const running = inflight.get(key);
   if (running) return running as Promise<T>;
-  const p = load(key, ttlMs, fn).finally(() => inflight.delete(key));
+  const p = load(key, ttlMs, fn, timeoutMs).finally(() => inflight.delete(key));
   inflight.set(key, p);
   return p;
 }
 
-async function load<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promise<T> {
+async function load<T>(key: string, ttlMs: number, fn: () => Promise<T>, timeoutMs: number): Promise<T> {
   let value: T;
   try {
-    value = await fn();
+    value = await deadline(fn(), timeoutMs, key);
   } catch (e) {
     const old = readStale<T>(key);
     if (old !== undefined) return old;

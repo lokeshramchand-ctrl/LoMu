@@ -1,28 +1,36 @@
 import 'server-only';
 import type { Shelf, Track } from '@/lib/types';
-import { all } from './sync';
+import { one, push } from './sync';
 import { explore, radio } from './catalog';
 import { cached, isWarm, readStale, writeStale } from './yt';
 import { createPool, type Session as Fetcher } from './radio-pool';
-import { affinity, dailyMixes, dayKey, discoverWeekly as pickWeekly, diversify, isNewArtist, rankCandidates, weekKey, withoutBlocked, type Affinity, type LikeDoc, type MixOptions, type PlayDoc } from './recs-core';
+import { affinity, dailyMixes, dayKey, discoverWeekly as pickWeekly, diversify, isNewArtist, rankCandidates, rerank, spread, weekKey, withoutBlocked, type Affinity, type LikeDoc, type MixOptions, type PlayDoc } from './recs-core';
 import { hourOf, orderByNow, rankNextUp, sessionOf, slotAffinities, timeMixes, type SlotId } from './recs-context';
-import { coldShelves, COLD_PLAYS, moodMixes, moodPlan, repeatRewind } from './recs-moments';
+import { coldShelves, COLD_PLAYS, forgottenFavorites, moodMixes, moodPlan, repeatRewind } from './recs-moments';
 import { armStats, mixShares } from './recs-bandit';
 import { dayNumber, EXPOSURE, exposureDiscount, noteShown, type Exposure } from './recs-exposure';
 import { profileOf, type RecsProfile } from './recs-profile';
+import { likesOf, playsOf, recsState, snoozedNow } from './recs-state';
 
 const SEEDS = 5;
 const PER_SEED = 30;
 // Bumped when the model changes, so mixes cached for today by the previous model are rebuilt.
-const V = 'v6';
+const V = 'v7';
+const BUILD_MS = 120_000;
+const AFF_TTL = 10 * 60_000;
 
 const pool = createPool({ fetch: radio, warm: (id) => isWarm(`radio:${id}`), concurrency: 4, budget: 16, dripMs: 2000 });
 
 const candidatesFor = (s: Fetcher, seeds: Track[]) => s.load(seeds, PER_SEED);
 
-const loadPlays = (uid: number) => all(uid, 'play', 40000).map((r) => r.value as PlayDoc);
-const loadLikes = (uid: number) => all(uid, 'like', 10000).map((r) => r.value as LikeDoc);
 const expKey = (uid: number) => `recs:u${uid}:exposure`;
+
+function readExposure(uid: number): Exposure {
+  const v = one(uid, 'rec_profile', 'exposure') ?? readStale<Exposure>(expKey(uid));
+  return v && typeof v === 'object' && !Array.isArray(v) ? (v as Exposure) : {};
+}
+
+const writeExposure = (uid: number, e: Exposure) => push(uid, [{ kind: 'rec_profile', key: 'exposure', value: e, updated: Date.now() }]);
 
 // Everything that makes one account's mixes its own: its affinity (with its own per-source weights), the mix balance
 // its bandit drew for today, and the discount for songs it keeps being shown and ignoring.
@@ -30,10 +38,9 @@ type Ctx = { uid: number; aff: Affinity; now: number; tz?: number; opts: MixOpti
 
 const breathe = () => new Promise<void>((r) => setImmediate(r));
 
-function context(uid: number, plays: PlayDoc[], likes: LikeDoc[], now: number, tz?: number): Ctx {
-  const aff = affinity(plays, likes, now, blockedSet(uid));
+function context(uid: number, plays: PlayDoc[], aff: Affinity, now: number, tz?: number): Ctx {
   const today = dayNumber(now, tz);
-  const exposure = readStale<Exposure>(expKey(uid)) ?? {};
+  const exposure = readExposure(uid);
   const opts: MixOptions = {
     shares: mixShares(armStats(plays, now), `${uid}:${dayKey(now, tz)}`),
     adjust: (t) => exposureDiscount(exposure, t.id, today, aff.lastPlayed.get(t.id), undefined, tz),
@@ -47,9 +54,9 @@ const show = (c: Ctx, shelves: { items: { id: string }[] }[]) => {
 
 function remember(c: Ctx) {
   if (!c.shown.size) return;
-  const before = readStale<Exposure>(expKey(c.uid)) ?? {};
+  const before = readExposure(c.uid);
   const after = noteShown(before, c.shown, dayNumber(c.now, c.tz), (id) => c.aff.lastPlayed.get(id), undefined, c.tz);
-  if (after !== before) writeStale(expKey(c.uid), after);
+  if (after !== before) writeExposure(c.uid, after);
 }
 
 const sig = (aff: Affinity) => `${Math.floor(aff.playCount / 1000)}:${blockSig(aff.blocked)}`;
@@ -117,10 +124,6 @@ async function starterShelves(aff: Affinity): Promise<Shelf[]> {
   }
 }
 
-export function blockedSet(uid: number): Set<string> {
-  return new Set(all(uid, 'block', 5000).map((r) => r.key));
-}
-
 const blockSig = (b: Set<string>) => {
   let h = 5381;
   for (const c of [...b].sort().join('|')) h = ((h << 5) + h + c.charCodeAt(0)) | 0;
@@ -130,8 +133,10 @@ const blockSig = (b: Set<string>) => {
 async function momentsAndRewind(s: Fetcher, c: Ctx): Promise<Shelf[]> {
   const day = dayKey(c.now, c.tz);
   const out: Shelf[] = [];
-  const rewind = repeatRewind(c.aff, weekKey(c.now, c.tz));
+  const rewind = spread(repeatRewind(c.aff, weekKey(c.now, c.tz)));
   if (rewind.length) out.push({ title: 'Repeat Rewind', subtitle: 'Songs you loved, a while ago', items: rewind });
+  const forgotten = forgottenFavorites(c.aff, c.now, day, 30, new Set(rewind.map((t) => t.id)));
+  if (forgotten.length) out.push({ title: 'Forgotten Favorites', subtitle: 'Songs you loved and have not played in a month', items: forgotten });
   const plan = moodPlan(c.aff);
   if (plan.length) {
     const key = `recs:u${c.uid}:moods:${V}:${day}:${sig(c.aff)}`;
@@ -151,25 +156,40 @@ async function momentsAndRewind(s: Fetcher, c: Ctx): Promise<Shelf[]> {
   return out;
 }
 
-const memo = new Map<number, { at: number; aff: Affinity }>();
+const memo = new Map<number, { at: number; version: number; aff: Affinity }>();
 
 export async function userAffinity(uid: number): Promise<Affinity> {
+  const s = await recsState(uid);
   const hit = memo.get(uid);
-  if (hit && Date.now() - hit.at < 60_000) return hit.aff;
-  const plays = loadPlays(uid);
+  if (hit && hit.version === s.version && Date.now() - hit.at < AFF_TTL) return hit.aff;
+  const version = s.version;
+  const plays = playsOf(s);
   await breathe();
-  const aff = affinity(plays, loadLikes(uid), Date.now(), blockedSet(uid));
-  memo.set(uid, { at: Date.now(), aff });
+  const aff = affinity(plays, likesOf(s), Date.now(), new Set(s.blocked));
+  memo.set(uid, { at: Date.now(), version, aff });
   return aff;
+}
+
+export async function homeShelves(uid: number, shelves: Shelf[], now = Date.now()): Promise<Shelf[]> {
+  const s = await recsState(uid);
+  const aff = await userAffinity(uid);
+  const liked = new Set(likesOf(s).filter((l) => now - l.at < 86_400_000).map((l) => l.track.id));
+  return rerank(shelves, aff, liked, snoozedNow(s, now));
+}
+
+export async function warmRadioPool(uid: number): Promise<number> {
+  const aff = await userAffinity(uid);
+  const { map } = await candidatesFor(pool.session(), aff.topTracks.slice(0, 20));
+  return new Set([...map.values()].flat().map((t) => t.id)).size;
 }
 
 export function buildMixes(uid: number, tz?: number): Promise<Shelf[]> {
   return cached(`recs:u${uid}:mixes:${tz ?? 'srv'}`, 3 * 60_000, async () => {
-    const plays = loadPlays(uid);
-    const likes = loadLikes(uid);
-    await breathe();
-    const c = context(uid, plays, likes, Date.now(), tz);
-    const { aff } = c;
+    const aff = await userAffinity(uid);
+    const s = await recsState(uid);
+    const plays = playsOf(s);
+    const likes = likesOf(s);
+    const c = context(uid, plays, aff, Date.now(), tz);
     await breathe();
     const starter = await starterShelves(aff);
     if (!plays.length && !likes.length) return starter;
@@ -208,19 +228,22 @@ export function buildMixes(uid: number, tz?: number): Promise<Shelf[]> {
     shelves.push(...starter);
     remember(c);
     return withoutBlocked(shelves, aff);
-  });
+  }, BUILD_MS);
 }
 
 export async function nextUp(uid: number, seedId: string, recent: string[] = []): Promise<Track[]> {
-  const aff = { ...(await userAffinity(uid)), blocked: blockedSet(uid) };
-  const session = sessionOf(all(uid, 'play', 60).map((r) => r.value as PlayDoc), Date.now());
-  return rankNextUp(await radio(seedId), seedId, new Set(recent), aff, session);
+  const aff = await userAffinity(uid);
+  const s = await recsState(uid);
+  const snoozed = snoozedNow(s);
+  const session = sessionOf(playsOf(s).slice(0, 60), Date.now());
+  return rankNextUp((await radio(seedId)).filter((t) => !snoozed.has(t.id)), seedId, new Set(recent), aff, session);
 }
 
-export function recsProfile(uid: number): RecsProfile {
-  const plays = loadPlays(uid);
-  const likes = loadLikes(uid);
+export async function recsProfile(uid: number): Promise<RecsProfile> {
+  const aff = await userAffinity(uid);
+  const s = await recsState(uid);
+  const plays = playsOf(s);
   const now = Date.now();
-  const c = context(uid, plays, likes, now);
-  return profileOf(plays, likes, c.aff, armStats(plays, now), c.opts.shares!, readStale<Exposure>(expKey(uid)) ?? {}, dayNumber(now));
+  const c = context(uid, plays, aff, now);
+  return profileOf(plays, likesOf(s), c.aff, armStats(plays, now), c.opts.shares!, readExposure(uid), dayNumber(now));
 }

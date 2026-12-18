@@ -8,7 +8,7 @@ import type { Track } from '@/lib/types';
 
 function Mix() {
   const name = useSearchParams().get('name') ?? '';
-  const { data, isLoading, error, refetch } = useRecs(useLibrary((s) => s.blocked));
+  const { data, isLoading, error, refetch } = useRecs(useLibrary((s) => s.blocked), useLibrary((s) => s.snoozed));
   if (isLoading) return <PageSkeleton />;
   if (error) return <PageError error={error} retry={() => refetch()} />;
   const shelf = data?.find((s) => s.title === name);

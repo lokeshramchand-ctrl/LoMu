@@ -14,7 +14,7 @@ export default function Privacy() {
       <ul>
         <li>Your account: username, a salted scrypt hash of your password (the password itself is never kept), your role and the date you joined.</li>
         <li>Your sessions: a hash of each sign-in token with its expiry and a short device label such as web or android. An account keeps at most 25.</li>
-        <li>Your library: liked songs, playlists, saved albums and artists, blocked artists, your listening history (what you played, when and for how long) and your current queue. This is what syncs your devices and builds your recommendations.</li>
+        <li>Your library: liked songs, playlists, saved albums and artists, blocked artists, songs you hid for a while, which recommended songs you were already shown, your listening history (what you played, when and for how long) and your current queue. This is what syncs your devices and builds your recommendations.</li>
         <li>Caches: public YouTube Music results, and recommendation results built from your history, so pages load fast and keep working when YouTube is unreachable.</li>
         <li>Backups: seven daily copies of the database on the same server.</li>
       </ul>

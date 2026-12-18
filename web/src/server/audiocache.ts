@@ -108,10 +108,13 @@ export function savedCount(ids: string[], codec: Codec): number {
   return ids.filter((id) => /^[\w-]{11}$/.test(id) && fs.existsSync(file(id, codec))).length;
 }
 
+export const FILL_MS = 10 * 60_000;
+
 async function fill(id: string, codec: Codec) {
   fs.mkdirSync(dir(), { recursive: true });
   const part = file(id, codec) + '.part';
-  const res = await proxyAudio(id, codec, null, new AbortController().signal);
+  const signal = AbortSignal.timeout(FILL_MS);
+  const res = await proxyAudio(id, codec, null, signal);
   if (!res.ok || !res.body) throw new Error(`upstream ${res.status}`);
   // A fallback client that lacks the wanted codec serves a lower-quality file; don't keep it for good.
   if (res.headers.get('content-type') !== MIME[codec]) {
@@ -119,10 +122,12 @@ async function fill(id: string, codec: Codec) {
     throw new Error(`only ${res.headers.get('content-type')} available, not caching`);
   }
   const total = Number(res.headers.get('x-lomu-length'));
-  await pipeline(Readable.fromWeb(res.body as never), fs.createWriteStream(part));
-  if (!total || fs.statSync(part).size !== total) {
+  try {
+    await pipeline(Readable.fromWeb(res.body as never), fs.createWriteStream(part), { signal });
+    if (!total || fs.statSync(part).size !== total) throw new Error(signal.aborted ? 'download timed out' : 'incomplete download');
+  } catch (e) {
     fs.rmSync(part, { force: true });
-    throw new Error('incomplete download');
+    throw e;
   }
   fs.renameSync(part, file(id, codec));
   if (evict()) {

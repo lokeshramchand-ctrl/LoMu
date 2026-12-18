@@ -1,5 +1,5 @@
 import type { ExploreData, Shelf, Track } from '@/lib/types';
-import { blockedTrack, dailyMix, diversify, explain, pickWeighted, rankCandidates, seeded, type Affinity, type MixOptions, type ThemedMix } from './recs-core.ts';
+import { blockedTrack, dailyMix, diversify, explain, pickWeighted, rankCandidates, seeded, spread, type Affinity, type MixOptions, type ThemedMix } from './recs-core.ts';
 
 // Moments: mood mixes found in the listener's own titles, songs loved long ago, and the starter shelves for new accounts.
 
@@ -45,6 +45,20 @@ export function repeatRewind(aff: Affinity, week: string, size = 40): Track[] {
     const r = byTrack.get(t.id)!;
     const d = new Date(r.last);
     return { ...t, via: 'rewind' as const, why: `You played this ${r.plays} times, last in ${MONTH3[d.getMonth()]} ${d.getFullYear()}` };
+  });
+}
+
+export const FORGOTTEN = { idleDays: 30, minFinishes: 3, pool: 120, min: 10 };
+
+export function forgottenFavorites(aff: Affinity, now: number, day: string, size = 30, exclude: Set<string> = new Set()): Track[] {
+  const pool = aff.positives
+    .filter((t) => aff.heavilyPlayed.has(t.id) && !aff.skipped.has(t.id) && !exclude.has(t.id) && now - (aff.lastPlayed.get(t.id) ?? now) > FORGOTTEN.idleDays * 86_400_000)
+    .slice(0, FORGOTTEN.pool);
+  if (pool.length < FORGOTTEN.min) return [];
+  const picked = spread(pickWeighted(pool, pool.length, seeded('ff:' + day))).slice(0, size);
+  return picked.map((t) => {
+    const d = new Date(aff.lastPlayed.get(t.id)!);
+    return { ...t, via: 'rewind' as const, why: `A favourite you last played in ${MONTH3[d.getMonth()]} ${d.getFullYear()}` };
   });
 }
 

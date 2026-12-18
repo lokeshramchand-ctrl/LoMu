@@ -18,6 +18,7 @@ type LibraryState = {
   savedPlaylists: Record<string, { item: PlaylistCard; at: number }>;
   recentSearches: string[];
   blocked: Record<string, { name: string; at: number }>;
+  snoozed: Record<string, { until: number; at: number }>;
 
   isLiked: (id: string) => boolean;
   toggleLike: (t: Track) => void;
@@ -33,9 +34,11 @@ type LibraryState = {
   clearSearches: () => void;
   blockArtist: (name: string) => void;
   unblockArtist: (key: string) => void;
+  snoozeTrack: (id: string) => void;
 };
 
 export const HISTORY_CAP = 8000;
+export const SNOOZE_DAYS = 30;
 
 const uid =() => (crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)).replace(/-/g, '').slice(0, 16);
 
@@ -50,6 +53,7 @@ export const useLibrary = create<LibraryState>()(
       savedPlaylists: {},
       recentSearches: [],
       blocked: {},
+      snoozed: {},
 
       isLiked: (id) => !!get().liked[id],
       toggleLike: (t) =>
@@ -101,6 +105,10 @@ export const useLibrary = create<LibraryState>()(
           delete blocked[key];
           return { blocked };
         }),
+      snoozeTrack: (id) => {
+        const at = Date.now();
+        set((s) => ({ snoozed: { ...s.snoozed, [id]: { until: at + SNOOZE_DAYS * 86_400_000, at } } }));
+      },
     }),
     { name: 'lomu-library', version: 1, storage: createJSONStorage(() => localStorage) },
   ),

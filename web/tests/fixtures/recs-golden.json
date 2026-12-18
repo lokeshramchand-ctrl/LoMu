@@ -1,0 +1,3273 @@
+{
+ "input": {
+  "now": 1796126400000,
+  "day": "2026-12-01",
+  "plays": [
+   {
+    "track": {
+     "kind": "song",
+     "id": "t0",
+     "title": "t0",
+     "artists": [
+      {
+       "name": "Arijit Singh"
+      }
+     ],
+     "duration": 180
+    },
+    "at": 1793102400000,
+    "playedMs": 180000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t0",
+     "title": "t0",
+     "artists": [
+      {
+       "name": "Arijit Singh"
+      }
+     ],
+     "duration": 180
+    },
+    "at": 1792324800000,
+    "playedMs": 180000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t0",
+     "title": "t0",
+     "artists": [
+      {
+       "name": "Arijit Singh"
+      }
+     ],
+     "duration": 180
+    },
+    "at": 1791547200000,
+    "playedMs": 180000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t1",
+     "title": "t1",
+     "artists": [
+      {
+       "name": "Anirudh"
+      }
+     ],
+     "duration": 181
+    },
+    "at": 1792929540000,
+    "playedMs": 181000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t1",
+     "title": "t1",
+     "artists": [
+      {
+       "name": "Anirudh"
+      }
+     ],
+     "duration": 181
+    },
+    "at": 1792151940000,
+    "playedMs": 181000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t1",
+     "title": "t1",
+     "artists": [
+      {
+       "name": "Anirudh"
+      }
+     ],
+     "duration": 181
+    },
+    "at": 1791374340000,
+    "playedMs": 181000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t1",
+     "title": "t1",
+     "artists": [
+      {
+       "name": "Anirudh"
+      }
+     ],
+     "duration": 181
+    },
+    "at": 1790596740000,
+    "playedMs": 181000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t2",
+     "title": "t2",
+     "artists": [
+      {
+       "name": "Shreya Ghoshal"
+      }
+     ],
+     "duration": 182
+    },
+    "at": 1792756680000,
+    "playedMs": 182000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t2",
+     "title": "t2",
+     "artists": [
+      {
+       "name": "Shreya Ghoshal"
+      }
+     ],
+     "duration": 182
+    },
+    "at": 1791979080000,
+    "playedMs": 182000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t2",
+     "title": "t2",
+     "artists": [
+      {
+       "name": "Shreya Ghoshal"
+      }
+     ],
+     "duration": 182
+    },
+    "at": 1791201480000,
+    "playedMs": 182000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t3",
+     "title": "t3",
+     "artists": [
+      {
+       "name": "Pritam"
+      }
+     ],
+     "duration": 183
+    },
+    "at": 1792583820000,
+    "playedMs": 183000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t3",
+     "title": "t3",
+     "artists": [
+      {
+       "name": "Pritam"
+      }
+     ],
+     "duration": 183
+    },
+    "at": 1791806220000,
+    "playedMs": 183000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t3",
+     "title": "t3",
+     "artists": [
+      {
+       "name": "Pritam"
+      }
+     ],
+     "duration": 183
+    },
+    "at": 1791028620000,
+    "playedMs": 183000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t3",
+     "title": "t3",
+     "artists": [
+      {
+       "name": "Pritam"
+      }
+     ],
+     "duration": 183
+    },
+    "at": 1790251020000,
+    "playedMs": 183000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t3",
+     "title": "t3",
+     "artists": [
+      {
+       "name": "Pritam"
+      }
+     ],
+     "duration": 183
+    },
+    "at": 1796112000000,
+    "playedMs": 8000,
+    "completed": false,
+    "skipped": true
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t4",
+     "title": "t4",
+     "artists": [
+      {
+       "name": "Blocked Band"
+      }
+     ],
+     "duration": 184
+    },
+    "at": 1792410960000,
+    "playedMs": 184000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t4",
+     "title": "t4",
+     "artists": [
+      {
+       "name": "Blocked Band"
+      }
+     ],
+     "duration": 184
+    },
+    "at": 1791633360000,
+    "playedMs": 184000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t4",
+     "title": "t4",
+     "artists": [
+      {
+       "name": "Blocked Band"
+      }
+     ],
+     "duration": 184
+    },
+    "at": 1790855760000,
+    "playedMs": 184000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t5",
+     "title": "t5",
+     "artists": [
+      {
+       "name": "Coldplay"
+      }
+     ],
+     "duration": 185
+    },
+    "at": 1792238100000,
+    "playedMs": 185000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t5",
+     "title": "t5",
+     "artists": [
+      {
+       "name": "Coldplay"
+      }
+     ],
+     "duration": 185
+    },
+    "at": 1791460500000,
+    "playedMs": 185000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t5",
+     "title": "t5",
+     "artists": [
+      {
+       "name": "Coldplay"
+      }
+     ],
+     "duration": 185
+    },
+    "at": 1790682900000,
+    "playedMs": 185000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t5",
+     "title": "t5",
+     "artists": [
+      {
+       "name": "Coldplay"
+      }
+     ],
+     "duration": 185
+    },
+    "at": 1789905300000,
+    "playedMs": 185000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t6",
+     "title": "t6",
+     "artists": [
+      {
+       "name": "A. R. Rahman"
+      }
+     ],
+     "duration": 186
+    },
+    "at": 1792065240000,
+    "playedMs": 186000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t6",
+     "title": "t6",
+     "artists": [
+      {
+       "name": "A. R. Rahman"
+      }
+     ],
+     "duration": 186
+    },
+    "at": 1791287640000,
+    "playedMs": 186000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t6",
+     "title": "t6",
+     "artists": [
+      {
+       "name": "A. R. Rahman"
+      }
+     ],
+     "duration": 186
+    },
+    "at": 1790510040000,
+    "playedMs": 186000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t7",
+     "title": "t7",
+     "artists": [
+      {
+       "name": "Arijit Singh"
+      }
+     ],
+     "duration": 187
+    },
+    "at": 1791892380000,
+    "playedMs": 187000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t7",
+     "title": "t7",
+     "artists": [
+      {
+       "name": "Arijit Singh"
+      }
+     ],
+     "duration": 187
+    },
+    "at": 1791114780000,
+    "playedMs": 187000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t7",
+     "title": "t7",
+     "artists": [
+      {
+       "name": "Arijit Singh"
+      }
+     ],
+     "duration": 187
+    },
+    "at": 1790337180000,
+    "playedMs": 187000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t7",
+     "title": "t7",
+     "artists": [
+      {
+       "name": "Arijit Singh"
+      }
+     ],
+     "duration": 187
+    },
+    "at": 1789559580000,
+    "playedMs": 187000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t8",
+     "title": "t8",
+     "artists": [
+      {
+       "name": "Anirudh"
+      }
+     ],
+     "duration": 188
+    },
+    "at": 1791719520000,
+    "playedMs": 188000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t8",
+     "title": "t8",
+     "artists": [
+      {
+       "name": "Anirudh"
+      }
+     ],
+     "duration": 188
+    },
+    "at": 1790941920000,
+    "playedMs": 188000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t8",
+     "title": "t8",
+     "artists": [
+      {
+       "name": "Anirudh"
+      }
+     ],
+     "duration": 188
+    },
+    "at": 1790164320000,
+    "playedMs": 188000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t9",
+     "title": "t9",
+     "artists": [
+      {
+       "name": "Shreya Ghoshal"
+      }
+     ],
+     "duration": 189
+    },
+    "at": 1791546660000,
+    "playedMs": 189000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t9",
+     "title": "t9",
+     "artists": [
+      {
+       "name": "Shreya Ghoshal"
+      }
+     ],
+     "duration": 189
+    },
+    "at": 1790769060000,
+    "playedMs": 189000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t9",
+     "title": "t9",
+     "artists": [
+      {
+       "name": "Shreya Ghoshal"
+      }
+     ],
+     "duration": 189
+    },
+    "at": 1789991460000,
+    "playedMs": 189000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t9",
+     "title": "t9",
+     "artists": [
+      {
+       "name": "Shreya Ghoshal"
+      }
+     ],
+     "duration": 189
+    },
+    "at": 1789213860000,
+    "playedMs": 189000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t10",
+     "title": "t10",
+     "artists": [
+      {
+       "name": "Pritam"
+      }
+     ],
+     "duration": 190
+    },
+    "at": 1791373800000,
+    "playedMs": 190000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t10",
+     "title": "t10",
+     "artists": [
+      {
+       "name": "Pritam"
+      }
+     ],
+     "duration": 190
+    },
+    "at": 1790596200000,
+    "playedMs": 190000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t10",
+     "title": "t10",
+     "artists": [
+      {
+       "name": "Pritam"
+      }
+     ],
+     "duration": 190
+    },
+    "at": 1789818600000,
+    "playedMs": 190000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t11",
+     "title": "t11",
+     "artists": [
+      {
+       "name": "Blocked Band"
+      }
+     ],
+     "duration": 191
+    },
+    "at": 1791200940000,
+    "playedMs": 191000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t11",
+     "title": "t11",
+     "artists": [
+      {
+       "name": "Blocked Band"
+      }
+     ],
+     "duration": 191
+    },
+    "at": 1790423340000,
+    "playedMs": 191000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t11",
+     "title": "t11",
+     "artists": [
+      {
+       "name": "Blocked Band"
+      }
+     ],
+     "duration": 191
+    },
+    "at": 1789645740000,
+    "playedMs": 191000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t11",
+     "title": "t11",
+     "artists": [
+      {
+       "name": "Blocked Band"
+      }
+     ],
+     "duration": 191
+    },
+    "at": 1788868140000,
+    "playedMs": 191000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t12",
+     "title": "t12",
+     "artists": [
+      {
+       "name": "Coldplay"
+      }
+     ],
+     "duration": 192
+    },
+    "at": 1791028080000,
+    "playedMs": 192000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t12",
+     "title": "t12",
+     "artists": [
+      {
+       "name": "Coldplay"
+      }
+     ],
+     "duration": 192
+    },
+    "at": 1790250480000,
+    "playedMs": 192000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t12",
+     "title": "t12",
+     "artists": [
+      {
+       "name": "Coldplay"
+      }
+     ],
+     "duration": 192
+    },
+    "at": 1789472880000,
+    "playedMs": 192000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t13",
+     "title": "t13",
+     "artists": [
+      {
+       "name": "A. R. Rahman"
+      }
+     ],
+     "duration": 193
+    },
+    "at": 1790855220000,
+    "playedMs": 193000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t13",
+     "title": "t13",
+     "artists": [
+      {
+       "name": "A. R. Rahman"
+      }
+     ],
+     "duration": 193
+    },
+    "at": 1790077620000,
+    "playedMs": 193000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t13",
+     "title": "t13",
+     "artists": [
+      {
+       "name": "A. R. Rahman"
+      }
+     ],
+     "duration": 193
+    },
+    "at": 1789300020000,
+    "playedMs": 193000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t13",
+     "title": "t13",
+     "artists": [
+      {
+       "name": "A. R. Rahman"
+      }
+     ],
+     "duration": 193
+    },
+    "at": 1788522420000,
+    "playedMs": 193000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t14",
+     "title": "t14",
+     "artists": [
+      {
+       "name": "Arijit Singh"
+      }
+     ],
+     "duration": 194
+    },
+    "at": 1790682360000,
+    "playedMs": 194000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t14",
+     "title": "t14",
+     "artists": [
+      {
+       "name": "Arijit Singh"
+      }
+     ],
+     "duration": 194
+    },
+    "at": 1789904760000,
+    "playedMs": 194000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t14",
+     "title": "t14",
+     "artists": [
+      {
+       "name": "Arijit Singh"
+      }
+     ],
+     "duration": 194
+    },
+    "at": 1789127160000,
+    "playedMs": 194000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t15",
+     "title": "t15",
+     "artists": [
+      {
+       "name": "Anirudh"
+      }
+     ],
+     "duration": 195
+    },
+    "at": 1790509500000,
+    "playedMs": 195000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t15",
+     "title": "t15",
+     "artists": [
+      {
+       "name": "Anirudh"
+      }
+     ],
+     "duration": 195
+    },
+    "at": 1789731900000,
+    "playedMs": 195000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t15",
+     "title": "t15",
+     "artists": [
+      {
+       "name": "Anirudh"
+      }
+     ],
+     "duration": 195
+    },
+    "at": 1788954300000,
+    "playedMs": 195000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t15",
+     "title": "t15",
+     "artists": [
+      {
+       "name": "Anirudh"
+      }
+     ],
+     "duration": 195
+    },
+    "at": 1788176700000,
+    "playedMs": 195000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t16",
+     "title": "t16",
+     "artists": [
+      {
+       "name": "Shreya Ghoshal"
+      }
+     ],
+     "duration": 196
+    },
+    "at": 1790336640000,
+    "playedMs": 196000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t16",
+     "title": "t16",
+     "artists": [
+      {
+       "name": "Shreya Ghoshal"
+      }
+     ],
+     "duration": 196
+    },
+    "at": 1789559040000,
+    "playedMs": 196000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t16",
+     "title": "t16",
+     "artists": [
+      {
+       "name": "Shreya Ghoshal"
+      }
+     ],
+     "duration": 196
+    },
+    "at": 1788781440000,
+    "playedMs": 196000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t17",
+     "title": "t17",
+     "artists": [
+      {
+       "name": "Pritam"
+      }
+     ],
+     "duration": 197
+    },
+    "at": 1790163780000,
+    "playedMs": 197000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t17",
+     "title": "t17",
+     "artists": [
+      {
+       "name": "Pritam"
+      }
+     ],
+     "duration": 197
+    },
+    "at": 1789386180000,
+    "playedMs": 197000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t17",
+     "title": "t17",
+     "artists": [
+      {
+       "name": "Pritam"
+      }
+     ],
+     "duration": 197
+    },
+    "at": 1788608580000,
+    "playedMs": 197000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t17",
+     "title": "t17",
+     "artists": [
+      {
+       "name": "Pritam"
+      }
+     ],
+     "duration": 197
+    },
+    "at": 1787830980000,
+    "playedMs": 197000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t18",
+     "title": "t18",
+     "artists": [
+      {
+       "name": "Blocked Band"
+      }
+     ],
+     "duration": 198
+    },
+    "at": 1789990920000,
+    "playedMs": 198000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t18",
+     "title": "t18",
+     "artists": [
+      {
+       "name": "Blocked Band"
+      }
+     ],
+     "duration": 198
+    },
+    "at": 1789213320000,
+    "playedMs": 198000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t18",
+     "title": "t18",
+     "artists": [
+      {
+       "name": "Blocked Band"
+      }
+     ],
+     "duration": 198
+    },
+    "at": 1788435720000,
+    "playedMs": 198000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t19",
+     "title": "t19",
+     "artists": [
+      {
+       "name": "Coldplay"
+      }
+     ],
+     "duration": 199
+    },
+    "at": 1789818060000,
+    "playedMs": 199000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t19",
+     "title": "t19",
+     "artists": [
+      {
+       "name": "Coldplay"
+      }
+     ],
+     "duration": 199
+    },
+    "at": 1789040460000,
+    "playedMs": 199000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t19",
+     "title": "t19",
+     "artists": [
+      {
+       "name": "Coldplay"
+      }
+     ],
+     "duration": 199
+    },
+    "at": 1788262860000,
+    "playedMs": 199000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t19",
+     "title": "t19",
+     "artists": [
+      {
+       "name": "Coldplay"
+      }
+     ],
+     "duration": 199
+    },
+    "at": 1787485260000,
+    "playedMs": 199000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t20",
+     "title": "t20",
+     "artists": [
+      {
+       "name": "A. R. Rahman"
+      }
+     ],
+     "duration": 200
+    },
+    "at": 1795693200000,
+    "playedMs": 200000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t20",
+     "title": "t20",
+     "artists": [
+      {
+       "name": "A. R. Rahman"
+      }
+     ],
+     "duration": 200
+    },
+    "at": 1796050800000,
+    "playedMs": 8000,
+    "completed": false,
+    "skipped": true
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t21",
+     "title": "t21",
+     "artists": [
+      {
+       "name": "Arijit Singh"
+      }
+     ],
+     "duration": 201
+    },
+    "at": 1795606740000,
+    "playedMs": 201000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t21",
+     "title": "t21",
+     "artists": [
+      {
+       "name": "Arijit Singh"
+      }
+     ],
+     "duration": 201
+    },
+    "at": 1794829140000,
+    "playedMs": 201000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t22",
+     "title": "t22",
+     "artists": [
+      {
+       "name": "Anirudh"
+      }
+     ],
+     "duration": 202
+    },
+    "at": 1795520280000,
+    "playedMs": 202000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t22",
+     "title": "t22",
+     "artists": [
+      {
+       "name": "Anirudh"
+      }
+     ],
+     "duration": 202
+    },
+    "at": 1794742680000,
+    "playedMs": 202000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t22",
+     "title": "t22",
+     "artists": [
+      {
+       "name": "Anirudh"
+      }
+     ],
+     "duration": 202
+    },
+    "at": 1793965080000,
+    "playedMs": 202000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t23",
+     "title": "t23",
+     "artists": [
+      {
+       "name": "Shreya Ghoshal"
+      }
+     ],
+     "duration": 203
+    },
+    "at": 1795433820000,
+    "playedMs": 203000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t23",
+     "title": "t23",
+     "artists": [
+      {
+       "name": "Shreya Ghoshal"
+      }
+     ],
+     "duration": 203
+    },
+    "at": 1794656220000,
+    "playedMs": 203000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t23",
+     "title": "t23",
+     "artists": [
+      {
+       "name": "Shreya Ghoshal"
+      }
+     ],
+     "duration": 203
+    },
+    "at": 1793878620000,
+    "playedMs": 203000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t23",
+     "title": "t23",
+     "artists": [
+      {
+       "name": "Shreya Ghoshal"
+      }
+     ],
+     "duration": 203
+    },
+    "at": 1793101020000,
+    "playedMs": 203000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t24",
+     "title": "t24",
+     "artists": [
+      {
+       "name": "Pritam"
+      }
+     ],
+     "duration": 204
+    },
+    "at": 1795347360000,
+    "playedMs": 204000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t24",
+     "title": "t24",
+     "artists": [
+      {
+       "name": "Pritam"
+      }
+     ],
+     "duration": 204
+    },
+    "at": 1795608000000,
+    "playedMs": 60000,
+    "completed": false,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t25",
+     "title": "t25",
+     "artists": [
+      {
+       "name": "Blocked Band"
+      }
+     ],
+     "duration": 0
+    },
+    "at": 1795260900000,
+    "playedMs": 0,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t25",
+     "title": "t25",
+     "artists": [
+      {
+       "name": "Blocked Band"
+      }
+     ],
+     "duration": 0
+    },
+    "at": 1794483300000,
+    "playedMs": 0,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t25",
+     "title": "t25",
+     "artists": [
+      {
+       "name": "Blocked Band"
+      }
+     ],
+     "duration": 0
+    },
+    "at": 1796032800000,
+    "playedMs": 8000,
+    "completed": false,
+    "skipped": true
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t26",
+     "title": "t26",
+     "artists": [
+      {
+       "name": "Coldplay"
+      }
+     ],
+     "duration": 206
+    },
+    "at": 1795174440000,
+    "playedMs": 206000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t26",
+     "title": "t26",
+     "artists": [
+      {
+       "name": "Coldplay"
+      }
+     ],
+     "duration": 206
+    },
+    "at": 1794396840000,
+    "playedMs": 206000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t26",
+     "title": "t26",
+     "artists": [
+      {
+       "name": "Coldplay"
+      }
+     ],
+     "duration": 206
+    },
+    "at": 1793619240000,
+    "playedMs": 206000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t27",
+     "title": "t27",
+     "artists": [
+      {
+       "name": "A. R. Rahman"
+      }
+     ],
+     "duration": 207
+    },
+    "at": 1795087980000,
+    "playedMs": 207000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t27",
+     "title": "t27",
+     "artists": [
+      {
+       "name": "A. R. Rahman"
+      }
+     ],
+     "duration": 207
+    },
+    "at": 1794310380000,
+    "playedMs": 207000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t27",
+     "title": "t27",
+     "artists": [
+      {
+       "name": "A. R. Rahman"
+      }
+     ],
+     "duration": 207
+    },
+    "at": 1793532780000,
+    "playedMs": 207000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t27",
+     "title": "t27",
+     "artists": [
+      {
+       "name": "A. R. Rahman"
+      }
+     ],
+     "duration": 207
+    },
+    "at": 1792755180000,
+    "playedMs": 207000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t28",
+     "title": "t28",
+     "artists": [
+      {
+       "name": "Arijit Singh"
+      }
+     ],
+     "duration": 208
+    },
+    "at": 1795001520000,
+    "playedMs": 208000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t29",
+     "title": "t29",
+     "artists": [
+      {
+       "name": "Anirudh"
+      }
+     ],
+     "duration": 209
+    },
+    "at": 1794915060000,
+    "playedMs": 209000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t29",
+     "title": "t29",
+     "artists": [
+      {
+       "name": "Anirudh"
+      }
+     ],
+     "duration": 209
+    },
+    "at": 1794137460000,
+    "playedMs": 209000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t30",
+     "title": "t30",
+     "artists": [
+      {
+       "name": "Shreya Ghoshal"
+      }
+     ],
+     "duration": 210
+    },
+    "at": 1794828600000,
+    "playedMs": 210000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t30",
+     "title": "t30",
+     "artists": [
+      {
+       "name": "Shreya Ghoshal"
+      }
+     ],
+     "duration": 210
+    },
+    "at": 1794051000000,
+    "playedMs": 210000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t30",
+     "title": "t30",
+     "artists": [
+      {
+       "name": "Shreya Ghoshal"
+      }
+     ],
+     "duration": 210
+    },
+    "at": 1793273400000,
+    "playedMs": 210000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t30",
+     "title": "t30",
+     "artists": [
+      {
+       "name": "Shreya Ghoshal"
+      }
+     ],
+     "duration": 210
+    },
+    "at": 1796014800000,
+    "playedMs": 8000,
+    "completed": false,
+    "skipped": true
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t31",
+     "title": "t31",
+     "artists": [
+      {
+       "name": "Pritam"
+      }
+     ],
+     "duration": 211
+    },
+    "at": 1794742140000,
+    "playedMs": 211000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t31",
+     "title": "t31",
+     "artists": [
+      {
+       "name": "Pritam"
+      }
+     ],
+     "duration": 211
+    },
+    "at": 1793964540000,
+    "playedMs": 211000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t31",
+     "title": "t31",
+     "artists": [
+      {
+       "name": "Pritam"
+      }
+     ],
+     "duration": 211
+    },
+    "at": 1793186940000,
+    "playedMs": 211000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t31",
+     "title": "t31",
+     "artists": [
+      {
+       "name": "Pritam"
+      }
+     ],
+     "duration": 211
+    },
+    "at": 1792409340000,
+    "playedMs": 211000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t31",
+     "title": "t31",
+     "artists": [
+      {
+       "name": "Pritam"
+      }
+     ],
+     "duration": 211
+    },
+    "at": 1795003200000,
+    "playedMs": 60000,
+    "completed": false,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t32",
+     "title": "t32",
+     "artists": [
+      {
+       "name": "Blocked Band"
+      }
+     ],
+     "duration": 212
+    },
+    "at": 1794655680000,
+    "playedMs": 212000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t33",
+     "title": "t33",
+     "artists": [
+      {
+       "name": "Coldplay"
+      }
+     ],
+     "duration": 213
+    },
+    "at": 1794569220000,
+    "playedMs": 213000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t33",
+     "title": "t33",
+     "artists": [
+      {
+       "name": "Coldplay"
+      }
+     ],
+     "duration": 213
+    },
+    "at": 1793791620000,
+    "playedMs": 213000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t34",
+     "title": "t34",
+     "artists": [
+      {
+       "name": "A. R. Rahman"
+      }
+     ],
+     "duration": 214
+    },
+    "at": 1794482760000,
+    "playedMs": 214000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t34",
+     "title": "t34",
+     "artists": [
+      {
+       "name": "A. R. Rahman"
+      }
+     ],
+     "duration": 214
+    },
+    "at": 1793705160000,
+    "playedMs": 214000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t34",
+     "title": "t34",
+     "artists": [
+      {
+       "name": "A. R. Rahman"
+      }
+     ],
+     "duration": 214
+    },
+    "at": 1792927560000,
+    "playedMs": 214000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t35",
+     "title": "t35",
+     "artists": [
+      {
+       "name": "Arijit Singh"
+      }
+     ],
+     "duration": 215
+    },
+    "at": 1794396300000,
+    "playedMs": 215000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t35",
+     "title": "t35",
+     "artists": [
+      {
+       "name": "Arijit Singh"
+      }
+     ],
+     "duration": 215
+    },
+    "at": 1793618700000,
+    "playedMs": 215000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t35",
+     "title": "t35",
+     "artists": [
+      {
+       "name": "Arijit Singh"
+      }
+     ],
+     "duration": 215
+    },
+    "at": 1792841100000,
+    "playedMs": 215000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t35",
+     "title": "t35",
+     "artists": [
+      {
+       "name": "Arijit Singh"
+      }
+     ],
+     "duration": 215
+    },
+    "at": 1792063500000,
+    "playedMs": 215000,
+    "completed": true,
+    "skipped": false
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t35",
+     "title": "t35",
+     "artists": [
+      {
+       "name": "Arijit Singh"
+      }
+     ],
+     "duration": 215
+    },
+    "at": 1795996800000,
+    "playedMs": 8000,
+    "completed": false,
+    "skipped": true
+   }
+  ],
+  "likes": [
+   {
+    "track": {
+     "kind": "song",
+     "id": "t2",
+     "title": "t2",
+     "artists": [
+      {
+       "name": "Shreya Ghoshal"
+      }
+     ],
+     "duration": 182
+    },
+    "at": 1795262400000
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t10",
+     "title": "t10",
+     "artists": [
+      {
+       "name": "Pritam"
+      }
+     ],
+     "duration": 190
+    },
+    "at": 1787486400000
+   },
+   {
+    "track": {
+     "kind": "song",
+     "id": "t25",
+     "title": "t25",
+     "artists": [
+      {
+       "name": "Blocked Band"
+      }
+     ],
+     "duration": 0
+    },
+    "at": 1795867200000
+   }
+  ],
+  "blocked": [
+   "blocked band"
+  ],
+  "seeds": [
+   "t21",
+   "t22",
+   "t23",
+   "t26",
+   "t2"
+  ],
+  "cands": {
+   "t21": [
+    {
+     "kind": "song",
+     "id": "c0",
+     "title": "c0",
+     "artists": [
+      {
+       "name": "Arijit Singh"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c0_1",
+     "title": "c0_1",
+     "artists": [
+      {
+       "name": "New One"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c0_2",
+     "title": "c0_2",
+     "artists": [
+      {
+       "name": "New Two"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c3",
+     "title": "c3",
+     "artists": [
+      {
+       "name": "Blocked Band"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "t0",
+     "title": "t0",
+     "artists": [
+      {
+       "name": "Anirudh"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c0_5",
+     "title": "c0_5",
+     "artists": [
+      {
+       "name": "New Three"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c6",
+     "title": "c6",
+     "artists": [
+      {
+       "name": "Coldplay"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c0_7",
+     "title": "c0_7",
+     "artists": [
+      {
+       "name": "New Four"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c0_8",
+     "title": "c0_8",
+     "artists": [
+      {
+       "name": "Arijit Singh"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c9",
+     "title": "c9",
+     "artists": [
+      {
+       "name": "New One"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c0_10",
+     "title": "c0_10",
+     "artists": [
+      {
+       "name": "New Two"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c0_11",
+     "title": "c0_11",
+     "artists": [
+      {
+       "name": "Blocked Band"
+      }
+     ],
+     "duration": 200
+    }
+   ],
+   "t22": [
+    {
+     "kind": "song",
+     "id": "c0",
+     "title": "c0",
+     "artists": [
+      {
+       "name": "New One"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c1_1",
+     "title": "c1_1",
+     "artists": [
+      {
+       "name": "New Two"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c1_2",
+     "title": "c1_2",
+     "artists": [
+      {
+       "name": "Blocked Band"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c3",
+     "title": "c3",
+     "artists": [
+      {
+       "name": "Anirudh"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "t0",
+     "title": "t0",
+     "artists": [
+      {
+       "name": "New Three"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c1_5",
+     "title": "c1_5",
+     "artists": [
+      {
+       "name": "Coldplay"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c6",
+     "title": "c6",
+     "artists": [
+      {
+       "name": "New Four"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c1_7",
+     "title": "c1_7",
+     "artists": [
+      {
+       "name": "Arijit Singh"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c1_8",
+     "title": "c1_8",
+     "artists": [
+      {
+       "name": "New One"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c9",
+     "title": "c9",
+     "artists": [
+      {
+       "name": "New Two"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c1_10",
+     "title": "c1_10",
+     "artists": [
+      {
+       "name": "Blocked Band"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c1_11",
+     "title": "c1_11",
+     "artists": [
+      {
+       "name": "Anirudh"
+      }
+     ],
+     "duration": 200
+    }
+   ],
+   "t23": [
+    {
+     "kind": "song",
+     "id": "c0",
+     "title": "c0",
+     "artists": [
+      {
+       "name": "New Two"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c2_1",
+     "title": "c2_1",
+     "artists": [
+      {
+       "name": "Blocked Band"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c2_2",
+     "title": "c2_2",
+     "artists": [
+      {
+       "name": "Anirudh"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c3",
+     "title": "c3",
+     "artists": [
+      {
+       "name": "New Three"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "t0",
+     "title": "t0",
+     "artists": [
+      {
+       "name": "Coldplay"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c2_5",
+     "title": "c2_5",
+     "artists": [
+      {
+       "name": "New Four"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c6",
+     "title": "c6",
+     "artists": [
+      {
+       "name": "Arijit Singh"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c2_7",
+     "title": "c2_7",
+     "artists": [
+      {
+       "name": "New One"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c2_8",
+     "title": "c2_8",
+     "artists": [
+      {
+       "name": "New Two"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c9",
+     "title": "c9",
+     "artists": [
+      {
+       "name": "Blocked Band"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c2_10",
+     "title": "c2_10",
+     "artists": [
+      {
+       "name": "Anirudh"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c2_11",
+     "title": "c2_11",
+     "artists": [
+      {
+       "name": "New Three"
+      }
+     ],
+     "duration": 200
+    }
+   ],
+   "t26": [
+    {
+     "kind": "song",
+     "id": "c0",
+     "title": "c0",
+     "artists": [
+      {
+       "name": "Blocked Band"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c3_1",
+     "title": "c3_1",
+     "artists": [
+      {
+       "name": "Anirudh"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c3_2",
+     "title": "c3_2",
+     "artists": [
+      {
+       "name": "New Three"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c3",
+     "title": "c3",
+     "artists": [
+      {
+       "name": "Coldplay"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "t0",
+     "title": "t0",
+     "artists": [
+      {
+       "name": "New Four"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c3_5",
+     "title": "c3_5",
+     "artists": [
+      {
+       "name": "Arijit Singh"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c6",
+     "title": "c6",
+     "artists": [
+      {
+       "name": "New One"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c3_7",
+     "title": "c3_7",
+     "artists": [
+      {
+       "name": "New Two"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c3_8",
+     "title": "c3_8",
+     "artists": [
+      {
+       "name": "Blocked Band"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c9",
+     "title": "c9",
+     "artists": [
+      {
+       "name": "Anirudh"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c3_10",
+     "title": "c3_10",
+     "artists": [
+      {
+       "name": "New Three"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c3_11",
+     "title": "c3_11",
+     "artists": [
+      {
+       "name": "Coldplay"
+      }
+     ],
+     "duration": 200
+    }
+   ],
+   "t2": [
+    {
+     "kind": "song",
+     "id": "c0",
+     "title": "c0",
+     "artists": [
+      {
+       "name": "Anirudh"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c4_1",
+     "title": "c4_1",
+     "artists": [
+      {
+       "name": "New Three"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c4_2",
+     "title": "c4_2",
+     "artists": [
+      {
+       "name": "Coldplay"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c3",
+     "title": "c3",
+     "artists": [
+      {
+       "name": "New Four"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "t0",
+     "title": "t0",
+     "artists": [
+      {
+       "name": "Arijit Singh"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c4_5",
+     "title": "c4_5",
+     "artists": [
+      {
+       "name": "New One"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c6",
+     "title": "c6",
+     "artists": [
+      {
+       "name": "New Two"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c4_7",
+     "title": "c4_7",
+     "artists": [
+      {
+       "name": "Blocked Band"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c4_8",
+     "title": "c4_8",
+     "artists": [
+      {
+       "name": "Anirudh"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c9",
+     "title": "c9",
+     "artists": [
+      {
+       "name": "New Three"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c4_10",
+     "title": "c4_10",
+     "artists": [
+      {
+       "name": "Coldplay"
+      }
+     ],
+     "duration": 200
+    },
+    {
+     "kind": "song",
+     "id": "c4_11",
+     "title": "c4_11",
+     "artists": [
+      {
+       "name": "New Four"
+      }
+     ],
+     "duration": 200
+    }
+   ]
+  },
+  "spread": [
+   {
+    "kind": "song",
+    "id": "x0",
+    "title": "x0",
+    "artists": [
+     {
+      "name": "S0"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x1",
+    "title": "x1",
+    "artists": [
+     {
+      "name": "S1"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x2",
+    "title": "x2",
+    "artists": [
+     {
+      "name": "S2"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x3",
+    "title": "x3",
+    "artists": [
+     {
+      "name": "S0"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x4",
+    "title": "x4",
+    "artists": [
+     {
+      "name": "S4"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x5",
+    "title": "x5",
+    "artists": [
+     {
+      "name": "S5"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x6",
+    "title": "x6",
+    "artists": [
+     {
+      "name": "S0"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x7",
+    "title": "x7",
+    "artists": [
+     {
+      "name": "S7"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x8",
+    "title": "x8",
+    "artists": [
+     {
+      "name": "S8"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x9",
+    "title": "x9",
+    "artists": [
+     {
+      "name": "S0"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x10",
+    "title": "x10",
+    "artists": [
+     {
+      "name": "S10"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x11",
+    "title": "x11",
+    "artists": [
+     {
+      "name": "S0"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x12",
+    "title": "x12",
+    "artists": [
+     {
+      "name": "S0"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x13",
+    "title": "x13",
+    "artists": [
+     {
+      "name": "S2"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x14",
+    "title": "x14",
+    "artists": [
+     {
+      "name": "S3"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x15",
+    "title": "x15",
+    "artists": [
+     {
+      "name": "S0"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x16",
+    "title": "x16",
+    "artists": [
+     {
+      "name": "S5"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x17",
+    "title": "x17",
+    "artists": [
+     {
+      "name": "S6"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x18",
+    "title": "x18",
+    "artists": [
+     {
+      "name": "S0"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x19",
+    "title": "x19",
+    "artists": [
+     {
+      "name": "S8"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x20",
+    "title": "x20",
+    "artists": [
+     {
+      "name": "S9"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x21",
+    "title": "x21",
+    "artists": [
+     {
+      "name": "S0"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x22",
+    "title": "x22",
+    "artists": [
+     {
+      "name": "S0"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x23",
+    "title": "x23",
+    "artists": [
+     {
+      "name": "S1"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x24",
+    "title": "x24",
+    "artists": [
+     {
+      "name": "S0"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x25",
+    "title": "x25",
+    "artists": [
+     {
+      "name": "S3"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x26",
+    "title": "x26",
+    "artists": [
+     {
+      "name": "S4"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x27",
+    "title": "x27",
+    "artists": [
+     {
+      "name": "S0"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x28",
+    "title": "x28",
+    "artists": [
+     {
+      "name": "S6"
+     }
+    ],
+    "duration": 200
+   },
+   {
+    "kind": "song",
+    "id": "x29",
+    "title": "x29",
+    "artists": [
+     {
+      "name": "S7"
+     }
+    ],
+    "duration": 200
+   }
+  ]
+ },
+ "expected": {
+  "trackScore": {
+   "t0": 1.2620814850191284,
+   "t1": 1.5436024898239,
+   "t10": 2.363305379936545,
+   "t11": 1.2333091874155027,
+   "t12": 0.9389573293090687,
+   "t13": 1.1938737040757603,
+   "t14": 0.9079613785458098,
+   "t15": 1.1591292913141595,
+   "t16": 0.8807205376518047,
+   "t17": 1.1282730416823092,
+   "t18": 0.8565903948532274,
+   "t19": 1.1006456257778956,
+   "t2": 3.962202154326091,
+   "t20": -0.025172357684993818,
+   "t21": 1.8922853164235878,
+   "t22": 2.4410933774287598,
+   "t23": 2.853429391980974,
+   "t24": 1.1536466376169627,
+   "t25": 3.457956934492536,
+   "t26": 2.166672986647539,
+   "t27": 2.5556254303619146,
+   "t28": 0.8589947063884926,
+   "t29": 1.4748603903164264,
+   "t3": 0.27087255650323794,
+   "t30": 0.8136587180498518,
+   "t31": 2.427923169090757,
+   "t32": 0.7599297374800371,
+   "t33": 1.3183595996042512,
+   "t34": 1.7506107541624498,
+   "t35": 0.9886169804102043,
+   "t4": 1.1189932073983928,
+   "t5": 1.3906548003105952,
+   "t6": 1.0632189837186794,
+   "t7": 1.33037842174724,
+   "t8": 1.0155255292101233,
+   "t9": 1.2784136680778224
+  },
+  "artistScore": {
+   "a. r. rahman": 3.269078257316905,
+   "anirudh": 3.8171055390466844,
+   "arijit singh": 3.620159144267232,
+   "blocked band": 3.7133897308198485,
+   "coldplay": 3.4576451708246756,
+   "pritam": 3.6720103924149057,
+   "shreya ghoshal": 4.894212235043272
+  },
+  "topTracks": [
+   "t2",
+   "t23",
+   "t27",
+   "t22",
+   "t31",
+   "t10",
+   "t26",
+   "t21",
+   "t34",
+   "t1",
+   "t5",
+   "t7"
+  ],
+  "favorites": [
+   "t2",
+   "t23",
+   "t27",
+   "t22",
+   "t31",
+   "t10",
+   "t26",
+   "t21",
+   "t34",
+   "t1",
+   "t29",
+   "t5",
+   "t7",
+   "t33",
+   "t9",
+   "t0",
+   "t13",
+   "t15",
+   "t24",
+   "t17",
+   "t19",
+   "t6",
+   "t8",
+   "t35",
+   "t12",
+   "t14",
+   "t16",
+   "t28",
+   "t30",
+   "t3"
+  ],
+  "skipped": [
+   "t20",
+   "t3",
+   "t30",
+   "t35"
+  ],
+  "heavilyPlayed": [
+   "t0",
+   "t1",
+   "t10",
+   "t11",
+   "t12",
+   "t13",
+   "t14",
+   "t15",
+   "t16",
+   "t17",
+   "t18",
+   "t19",
+   "t2",
+   "t22",
+   "t23",
+   "t26",
+   "t27",
+   "t3",
+   "t30",
+   "t31",
+   "t34",
+   "t35",
+   "t4",
+   "t5",
+   "t6",
+   "t7",
+   "t8",
+   "t9"
+  ],
+  "knownArtists": [
+   "a. r. rahman",
+   "anirudh",
+   "arijit singh",
+   "blocked band",
+   "coldplay",
+   "pritam",
+   "shreya ghoshal"
+  ],
+  "ranked": [
+   "c0",
+   "c6",
+   "c3",
+   "c9",
+   "c0_1",
+   "c0_2",
+   "c0_8",
+   "c0_5",
+   "c1_1",
+   "c1_5",
+   "c2_2",
+   "c0_7",
+   "c1_7",
+   "c3_1",
+   "c0_10",
+   "c4_2",
+   "c3_5",
+   "c1_8",
+   "c1_11",
+   "c2_5",
+   "c3_2",
+   "c4_1",
+   "c2_10",
+   "c2_7",
+   "c2_8",
+   "c4_8",
+   "c3_7",
+   "c4_5",
+   "c3_11",
+   "c2_11",
+   "c4_10",
+   "c3_10",
+   "c4_11"
+  ],
+  "forgotten": [
+   "t2",
+   "t5",
+   "t16",
+   "t10",
+   "t1",
+   "t14",
+   "t19",
+   "t15",
+   "t17",
+   "t7",
+   "t13"
+  ],
+  "spread": [
+   "x0",
+   "x1",
+   "x2",
+   "x3",
+   "x4",
+   "x5",
+   "x7",
+   "x8",
+   "x10",
+   "x13",
+   "x14",
+   "x16",
+   "x17",
+   "x19",
+   "x20",
+   "x23",
+   "x25",
+   "x26",
+   "x28",
+   "x29",
+   "x6"
+  ],
+  "rng": [
+   0.9971570712514222,
+   0.7725354849826545,
+   0.5684647699818015,
+   0.9101854762993753,
+   0.14481159416027367
+  ]
+ }
+}

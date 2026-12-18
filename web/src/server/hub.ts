@@ -2,6 +2,8 @@ import 'server-only';
 import { getSetting, setSetting } from './db';
 import { checkAddresses, isNetworkError, parseAddresses, reach } from './lanfetch';
 import { applyRemote, currentSeq, onChange, pull, type Row } from './sync';
+import { readStale, writeStale } from './yt';
+import { dayKey } from './recs-core';
 import type { Shelf } from '@/lib/types';
 import type { RecsProfile } from './recs-profile';
 
@@ -123,15 +125,46 @@ export async function hubConnect(path: string, init: RequestInit = {}, stream = 
   }
 }
 
+const recsKey = (tz?: number) => `hub:recs:${tz ?? 'srv'}`;
+
 export async function hubRecs(tz?: number): Promise<Shelf[] | null> {
   if (!hubConfigured() || rt.state === 'error' || rt.state === 'offline') return null;
   try {
     const r = await hubFetch(`/api/recs${tz === undefined ? '' : `?tz=${tz}`}`, {}, true, 30_000);
     if (!r.ok) return null;
     const shelves = (await r.json()) as Shelf[];
-    return Array.isArray(shelves) && shelves.length ? shelves : null;
+    if (!Array.isArray(shelves) || !shelves.length) return null;
+    writeStale(recsKey(tz), { day: dayKey(Date.now(), tz), shelves });
+    return shelves;
   } catch {
     return null;
+  }
+}
+
+export function lastHubRecs(tz?: number, now = Date.now()): Shelf[] | null {
+  if (!hubConfigured()) return null;
+  const kept = readStale<{ day: string; shelves: Shelf[] }>(recsKey(tz));
+  return kept?.day === dayKey(now, tz) && Array.isArray(kept.shelves) && kept.shelves.length ? kept.shelves : null;
+}
+
+const POOL_EVERY = 6 * 3600_000;
+
+let stocking = false;
+
+async function stockOffline() {
+  if (stocking) return;
+  stocking = true;
+  try {
+    const tz = new Date().getTimezoneOffset();
+    if (!lastHubRecs(tz)) await hubRecs(tz);
+    if (Date.now() - num('hub_pool_at') < POOL_EVERY) return;
+    setSetting('hub_pool_at', String(Date.now()));
+    const n = await (await import('./recs')).warmRadioPool(LOCAL);
+    if (n) console.log(`[hub] offline radio pool holds ${n} tracks`);
+  } catch (e) {
+    console.error('[hub] could not stock mixes for offline use', e instanceof Error ? e.message : e);
+  } finally {
+    stocking = false;
   }
 }
 
@@ -274,6 +307,7 @@ export async function syncHub(): Promise<void> {
     rt.lastSync = Date.now();
     rt.error = null;
     rt.failures = 0;
+    void stockOffline();
   } catch (e) {
     if (stale()) return;
     rt.failures++;

@@ -20,11 +20,11 @@ describe('listening session', () => {
     expect(sessionOf(plays, now + 3 * 3600_000).played.size).toBe(0);
   });
 
-  it('drops songs heard in the session, halves artists skipped in it and lifts artists the listener likes', () => {
+  it('drops songs heard in the session, halves artists skipped in it and lifts the artist just finished and artists the listener likes', () => {
     const aff = affinity(Array.from({ length: 6 }, (_, i) => P(T('liked' + i, 'Fav'), (i + 1) * DAY, 'done')), [], now);
     const list = [T('seed', 'Seed'), T('x1', 'Loud'), T('x2', 'Calm'), T('x3', 'Fav'), T('c', 'Calm'), T('x5', 'Other'), T('x6', 'Other2')];
     const next = rankNextUp(list, 'seed', new Set(['x6']), aff, sessionOf(plays, now));
-    expect(next.map((t) => t.id)).toEqual(['x3', 'x2', 'x5', 'x1']);
+    expect(next.map((t) => t.id)).toEqual(['x2', 'x3', 'x5', 'x1']);
     expect(next.every((t) => t.via === 'radio')).toBe(true);
   });
 });

@@ -271,7 +271,7 @@ class SyncClient @Inject constructor(
             if (switched) {
                 prefs.edit().putLong(seqKey(previous!!), prefs.getLong("seq", 0)).apply()
                 swapDatabase(previous, user.trim())
-                prefs.edit().apply { clearMixCaches(this) }.remove("liked").remove("lastEvent").remove("plSnap").remove("savedSnap").remove("queueJson").remove("queueAt")
+                prefs.edit().apply { clearMixCaches(this) }.remove("liked").remove("lastEvent").remove("plSnap").remove("plEdits").remove("snoozed").remove("savedSnap").remove("queueJson").remove("queueAt")
                     .remove("queuePushedAt").remove("queueSeenAt").remove("queueSig").remove("remoteQueue").apply()
                 _remoteQueue.value = null
             }
@@ -309,7 +309,7 @@ class SyncClient @Inject constructor(
     }
 
     fun signOut() {
-        prefs.edit().apply { clearMixCaches(this) }.remove("access").remove("refresh").remove("user").remove("liked").remove("lastEvent").remove("plSnap").remove("savedSnap").remove("queueJson").remove("queueAt").remove("queuePushedAt").remove("queueSeenAt").remove("queueSig").remove("remoteQueue").apply()
+        prefs.edit().apply { clearMixCaches(this) }.remove("access").remove("refresh").remove("user").remove("liked").remove("lastEvent").remove("plSnap").remove("plEdits").remove("snoozed").remove("savedSnap").remove("queueJson").remove("queueAt").remove("queuePushedAt").remove("queueSeenAt").remove("queueSig").remove("remoteQueue").apply()
         _remoteQueue.value = null
         _state.value = _state.value.copy(user = null, status = "Not signed in", error = null)
     }
@@ -325,6 +325,7 @@ class SyncClient @Inject constructor(
                     database.deleteDuplicateEvents()
                     prefs.edit().putBoolean("evDedupe1", true).apply()
                 }
+                runCatching { markPlaylistEdits() }
                 pull()
                 for (i in 0 until 10) {
                     val before = prefs.getLong("lastEvent", 0)
@@ -375,6 +376,7 @@ class SyncClient @Inject constructor(
             "saved" -> applySaved(d)
             "queue" -> applyQueue(d)
             "block" -> applyBlock(d)
+            "snooze" -> applySnooze(d)
             "play" -> {
                 if (d.optBoolean("deleted")) return
                 val v = d.optJSONObject("value") ?: return
@@ -401,12 +403,30 @@ class SyncClient @Inject constructor(
             .filter { it.playlist.isLocal && it.playlist.isEditable && it.playlist.bookmarkedAt != null }
             .map { pl -> pl.playlist.id to (pl.playlist to database.playlistSongs(pl.playlist.id).first().map { it.song }) }
 
+    private fun playlistEdits() = runCatching { JSONObject(prefs.getString("plEdits", null) ?: "{}") }.getOrDefault(JSONObject())
+
+    private suspend fun markPlaylistEdits() {
+        val snap = playlistSnapshot()
+        val edits = playlistEdits()
+        val now = System.currentTimeMillis()
+        val current = syncedPlaylists().associate { it.first to playlistSig(it.second.first, it.second.second) }
+        val changed = current.filter { (id, sig) -> snap.optString(id) != sig }.keys + snap.keys().asSequence().filter { it !in current }
+        var dirty = false
+        for (id in changed) if (!edits.has(id)) { edits.put(id, now); dirty = true }
+        if (dirty) prefs.edit().putString("plEdits", edits.toString()).apply()
+    }
+
     private suspend fun applyPlaylist(d: JSONObject) {
         val id = d.getString("key")
         val snap = playlistSnapshot()
         val local = database.playlist(id).first()?.playlist
         val localSongs = if (local != null) database.playlistSongs(id).first().map { it.song } else emptyList()
-        if (local != null && snap.optString(id) != playlistSig(local, localSongs)) return
+        val pending = if (local != null) snap.optString(id) != playlistSig(local, localSongs) else snap.has(id)
+        if (pending) {
+            val edits = playlistEdits()
+            if (!remoteWins(d.optLong("updated"), edits.optLong(id, Long.MAX_VALUE))) return
+            prefs.edit().putString("plEdits", edits.apply { remove(id) }.toString()).apply()
+        }
         if (d.optBoolean("deleted")) {
             if (local != null) database.withTransaction { delete(local) }
             prefs.edit().putString("plSnap", snap.apply { remove(id) }.toString()).apply()
@@ -603,18 +623,20 @@ class SyncClient @Inject constructor(
         blockBefore?.filter { !blockedNow.has(it) }?.forEach { docs.put(doc("block", it, null, now, true)) }
         val blockKeys = blockedNow.keys().asSequence().toSet()
         val plSnap = playlistSnapshot()
+        val plEdits = playlistEdits()
         val plNow = syncedPlaylists().associate { it.first to it.second }
         val plSigs = JSONObject()
         plNow.forEach { (id, pl) -> plSigs.put(id, playlistSig(pl.first, pl.second)) }
         plNow.forEach { (id, pl) ->
             if (plSnap.optString(id) != plSigs.getString(id)) {
+                val editedAt = plEdits.optLong(id, now)
                 val tracks = JSONArray().also { a -> pl.second.forEach { a.put(songToTrack(it)) } }
                 val created = pl.first.createdAt?.atZone(ZoneId.systemDefault())?.toInstant()?.toEpochMilli() ?: now
-                val v = JSONObject().put("id", id).put("name", pl.first.name).put("tracks", tracks).put("createdAt", created).put("updatedAt", now)
-                docs.put(doc("playlist", id, v, now, false))
+                val v = JSONObject().put("id", id).put("name", pl.first.name).put("tracks", tracks).put("createdAt", created).put("updatedAt", editedAt)
+                docs.put(doc("playlist", id, v, editedAt, false))
             }
         }
-        plSnap.keys().forEach { id -> if (id !in plNow) docs.put(doc("playlist", id, null, now, true)) }
+        plSnap.keys().forEach { id -> if (id !in plNow) docs.put(doc("playlist", id, null, plEdits.optLong(id, now), true)) }
 
         val savedSnap = savedSnapshot()
         val savedCur = savedNow()
@@ -640,7 +662,7 @@ class SyncClient @Inject constructor(
             if (code != 200) error("push failed ($code)")
             if (contiguous && o.optLong("before", -1) == cursor) cursor = o.getLong("seq") else contiguous = false
         }
-        prefs.edit().putString("plSnap", plSigs.toString()).putString("savedSnap", savedSigs.toString())
+        prefs.edit().putString("plSnap", plSigs.toString()).putString("savedSnap", savedSigs.toString()).remove("plEdits")
             .apply { if (queueDue) putLong("queuePushedAt", queueAt) }.apply()
         val edit = prefs.edit().putStringSet("liked", likedIds).putStringSet("blockSnap", blockKeys).putLong("lastEvent", events.lastOrNull()?.event?.id ?: lastEvent)
         if (cursor != start) edit.putLong("seq", cursor)
@@ -698,13 +720,38 @@ class SyncClient @Inject constructor(
     fun hideBlocked(shelves: List<RecShelf>, blocked: Set<String>): List<RecShelf> =
         if (blocked.isEmpty()) shelves else shelves.map { sh -> sh.copy(tracks = sh.tracks.filter { !blockedTrack(blocked, it) }) }.filter { it.tracks.isNotEmpty() }
 
+    private fun snoozedJson() = runCatching { JSONObject(prefs.getString("snoozed", null) ?: "{}") }.getOrDefault(JSONObject())
+
+    private fun applySnooze(d: JSONObject) {
+        val o = snoozedJson()
+        val key = d.getString("key")
+        val until = d.optJSONObject("value")?.optLong("until") ?: 0L
+        if (d.optBoolean("deleted") || until <= 0L) o.remove(key) else o.put(key, until)
+        prefs.edit().putString("snoozed", o.toString()).apply()
+    }
+
+    fun snoozedNow(now: Long = System.currentTimeMillis()): Set<String> {
+        val o = snoozedJson()
+        return o.keys().asSequence().filter { o.optLong(it) > now }.toSet()
+    }
+
+    private suspend fun rerankLocal(shelves: List<RecShelf>): List<RecShelf> {
+        val skipped = runCatching { autoplayAffinity()?.first?.skipped }.getOrNull().orEmpty()
+        val snoozed = snoozedNow()
+        return hideBlocked(shelves, blocked.value).map { sh -> sh.copy(tracks = sh.tracks.filter { it.id !in skipped && it.id !in snoozed }) }
+            .filter { it.tracks.isNotEmpty() }
+    }
+
     suspend fun recs(): List<RecShelf> = withContext(Dispatchers.IO) {
-        val cached = loadRecsCache()
-        val built = runCatching { serverRecs() }.getOrNull()?.takeIf { it.isNotEmpty() } ?: runCatching { buildRecs() }.getOrNull()
-        when {
-            built == null || built.isEmpty() -> cached
-            else -> { saveRecsCache(built); built }
+        val today = dayKey(System.currentTimeMillis())
+        val fromServer = runCatching { serverRecs() }.getOrNull()?.takeIf { it.isNotEmpty() }
+        if (fromServer != null) {
+            saveRecsCache(fromServer, today)
+            return@withContext rerankLocal(fromServer)
         }
+        if (prefs.getString("recsCacheDay", null) == today) loadRecsCache().takeIf { it.isNotEmpty() }?.let { return@withContext rerankLocal(it) }
+        val built = runCatching { buildRecs() }.getOrNull()
+        if (built.isNullOrEmpty()) rerankLocal(loadRecsCache()) else { saveRecsCache(built, null); rerankLocal(built) }
     }
 
     private fun serverRecs(): List<RecShelf>? {
@@ -826,6 +873,8 @@ class SyncClient @Inject constructor(
         val out = ArrayList<RecShelf>()
         val rw = repeatRewind(aff, weekKey(now))
         if (rw.items.isNotEmpty()) out.add(RecShelf("Repeat Rewind", "Songs you loved, a while ago", rw.items, rw.why))
+        val ff = forgottenFavorites(aff, now, dayKey(now), 30, rw.items.map { it.id }.toSet())
+        if (ff.isNotEmpty()) out.add(RecShelf("Forgotten Favorites", "Songs you loved and have not played in a month", ff))
         val plan = moodPlan(aff)
         if (plan.isNotEmpty()) {
             val key = "${dayKey(now)}/${aff.playCount / 1000}/${blockSig(aff.blocked)}"
@@ -887,8 +936,8 @@ class SyncClient @Inject constructor(
         return shelves
     }
 
-    private fun saveRecsCache(shelves: List<RecShelf>) {
-        prefs.edit().putString("recsCache2", shelvesJson(shelves)).apply()
+    private fun saveRecsCache(shelves: List<RecShelf>, serverDay: String?) {
+        prefs.edit().putString("recsCache2", shelvesJson(shelves)).apply { if (serverDay != null) putString("recsCacheDay", serverDay) else remove("recsCacheDay") }.apply()
     }
 
     fun cachedRecs(): List<RecShelf> = loadRecsCache()
@@ -933,6 +982,8 @@ class SyncClient @Inject constructor(
 }
 
 fun pendingLocal(local: Boolean, pushed: Set<String>?, key: String) = pushed != null && local != (key in pushed)
+
+fun remoteWins(remoteUpdated: Long, localEditedAt: Long) = remoteUpdated > localEditedAt
 
 fun friendlyError(e: Throwable?): String {
     val raw = e?.message.orEmpty()

@@ -1,5 +1,5 @@
 import 'server-only';
-import { resetYt, yt } from './yt';
+import { deadline, resetYt, yt } from './yt';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -17,6 +17,7 @@ export type Resolved = {
 const CLIENTS = ['VISIONOS', 'ANDROID_VR', 'IOS', 'YTMUSIC', 'MWEB'] as const;
 
 const CHUNK = 1024 * 1024;
+export const STREAM_TIMEOUTS = { player: 15_000, head: 15_000, idle: 20_000, breaks: 3 };
 
 const cache: Map<string, Resolved> = ((globalThis as any).__lomuStreams ??= new Map());
 const inflight: Map<string, Promise<Resolved>> = ((globalThis as any).__lomuStreamsInflight ??= new Map());
@@ -66,7 +67,7 @@ export async function resolveAudio(id: string, codec: Codec, opts: { skip?: stri
 
 async function tryClient(id: string, codec: Codec, client: string, itag?: number): Promise<Resolved> {
   const it = await yt();
-  const info: any = await it.getBasicInfo(id, { client: client as any });
+  const info: any = await deadline(it.getBasicInfo(id, { client: client as any }), STREAM_TIMEOUTS.player, `${client} player request`);
   const status = info.playability_status?.status;
   if (status && status !== 'OK') throw new Error(`${status}: ${info.playability_status?.reason ?? ''}`);
   let audio: any[] = (info.streaming_data?.adaptive_formats ?? []).filter((f: any) => f.has_audio && !f.has_video && f.content_length);
@@ -126,7 +127,24 @@ export function parseRange(h: string | null, len: number): { start: number; end:
 }
 
 async function fetchChunk(r: Resolved, a: number, b: number, signal: AbortSignal): Promise<Response> {
-  return fetch(r.url, { headers: { range: `bytes=${a}-${b}`, accept: '*/*' }, signal });
+  const head = new AbortController();
+  const timer = setTimeout(() => head.abort(new Error('googlevideo did not answer in time')), STREAM_TIMEOUTS.head);
+  try {
+    return await fetch(r.url, { headers: { range: `bytes=${a}-${b}`, accept: '*/*' }, signal: AbortSignal.any([signal, head.signal]) });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+type Reader = ReadableStreamDefaultReader<Uint8Array>;
+
+async function readWithin(reader: Reader, ms: number) {
+  const timer = setTimeout(() => void reader.cancel().catch(() => {}), ms);
+  try {
+    return await reader.read();
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export async function proxyAudio(id: string, codec: Codec, rangeHeader: string | null, signal: AbortSignal): Promise<Response> {
@@ -141,10 +159,12 @@ export async function proxyAudio(id: string, codec: Codec, rangeHeader: string |
   const tried: string[] = [];
 
   let offset = start;
-  let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+  let reader: Reader | null = null;
   let chunkEnd = -1;
+  let skip = 0;
+  let breaks = 0;
 
-  async function openChunk(): Promise<ReadableStreamDefaultReader<Uint8Array> | Uint8Array | null> {
+  async function openChunk(): Promise<Reader | null> {
     const b = Math.min(offset + CHUNK - 1, end);
     for (let attempt = 0; attempt < 4; attempt++) {
       let res: Response;
@@ -155,14 +175,11 @@ export async function proxyAudio(id: string, codec: Codec, rangeHeader: string |
         if (attempt === 3) throw e;
         continue;
       }
-      if (res.status === 206 && res.body) {
-        chunkEnd = b;
+      if ((res.status === 206 || res.status === 200) && res.body) {
+        const whole = res.status === 200;
+        skip = whole ? offset : 0;
+        chunkEnd = whole ? end : b;
         return res.body.getReader();
-      }
-      if (res.status === 200) {
-        const buf = new Uint8Array(await res.arrayBuffer());
-        chunkEnd = b;
-        return buf.subarray(offset, b + 1);
       }
       await res.body?.cancel().catch(() => {});
       tried.push(r.client);
@@ -175,25 +192,31 @@ export async function proxyAudio(id: string, codec: Codec, rangeHeader: string |
   const body = new ReadableStream<Uint8Array>({
     async pull(controller) {
       try {
-        if (offset > end) return controller.close();
-        if (!reader) {
-          const opened = await openChunk();
-          if (!opened) return controller.close();
-          if (opened instanceof Uint8Array) {
-            controller.enqueue(opened);
-            offset += opened.byteLength;
-            return;
+        for (;;) {
+          if (offset > end) return controller.close();
+          if (!reader) {
+            reader = await openChunk();
+            if (!reader) return controller.close();
           }
-          reader = opened;
-        }
-        const { done, value } = await reader.read();
-        if (done) {
-          reader = null;
-          if (offset <= chunkEnd) throw new Error('upstream ended early');
+          const current = reader;
+          const { done, value } = await readWithin(current, STREAM_TIMEOUTS.idle);
+          if (done) {
+            reader = null;
+            if (offset <= chunkEnd && ++breaks > STREAM_TIMEOUTS.breaks) throw new Error('upstream kept stalling');
+            continue;
+          }
+          const dropped = Math.min(skip, value.byteLength);
+          skip -= dropped;
+          const part = value.subarray(dropped, dropped + Math.max(0, chunkEnd + 1 - offset));
+          if (offset + part.byteLength > chunkEnd) {
+            reader = null;
+            void current.cancel().catch(() => {});
+          }
+          if (!part.byteLength) continue;
+          controller.enqueue(part);
+          offset += part.byteLength;
           return;
         }
-        controller.enqueue(value);
-        offset += value.byteLength;
       } catch (e) {
         if (signal.aborted) return controller.close();
         controller.error(e);

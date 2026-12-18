@@ -65,21 +65,26 @@ export function orderByNow<T extends { title: string; subtitle?: string }>(mixes
 // The session in progress: plays back from the newest while the gaps stay under half an hour, at most three hours.
 // What the listener skipped or finished in it is a strong hint for the next song, on top of their long-term taste
 // (Hansen et al., RecSys 2020, model a listener's taste per session and context for this reason).
-export type Session = { played: Set<string>; skipped: Map<string, number>; finished: Map<string, number> };
+export type Session = { played: Set<string>; skipped: Map<string, number>; finished: Map<string, number>; recent: Map<string, number> };
+
+export const RECENT_PLAYS = 8;
 
 export function sessionOf(plays: PlayDoc[], now: number, gapMs = 30 * 60_000, maxMs = 3 * 3600_000): Session {
-  const s: Session = { played: new Set(), skipped: new Map(), finished: new Map() };
+  const s: Session = { played: new Set(), skipped: new Map(), finished: new Map(), recent: new Map() };
   const recent = [...plays].filter((p) => p.at <= now).sort((a, b) => b.at - a.at);
   let edge = now;
+  let heard = 0;
   for (const p of recent) {
     const end = p.at + Math.max(0, p.playedMs);
     if (edge - end > gapMs || now - p.at > maxMs) break;
     edge = p.at;
     s.played.add(p.track.id);
+    const weight = !p.skipped && heard < RECENT_PLAYS ? (RECENT_PLAYS - heard++) / RECENT_PLAYS : 0;
     for (const a of p.track.artists) {
       const k = a.name.toLowerCase();
       if (p.skipped) s.skipped.set(k, (s.skipped.get(k) ?? 0) + 1);
       else if (p.completed) s.finished.set(k, (s.finished.get(k) ?? 0) + 1);
+      if (weight) s.recent.set(k, (s.recent.get(k) ?? 0) + weight);
     }
   }
   return s;
@@ -94,8 +99,8 @@ export function rankNextUp(list: Track[], seedId: string, recent: Set<string>, a
     const positional = 1 - (rank / Math.max(1, keep.length)) * 0.5;
     const like = Math.min(1, Math.max(0, ...t.artists.map((a) => aff.artistScore.get(a.name.toLowerCase()) ?? 0)) / 5);
     const skips = Math.max(0, ...t.artists.map((a) => session.skipped.get(a.name.toLowerCase()) ?? 0));
-    const warm = t.artists.some((a) => session.finished.has(a.name.toLowerCase())) ? 1.15 : 1;
-    return positional * (1 + like) * Math.pow(0.5, skips) * warm;
+    const mood = Math.min(1, Math.max(0, ...t.artists.map((a) => session.recent.get(a.name.toLowerCase()) ?? 0)));
+    return positional * (1 + like) * Math.pow(0.5, skips) * (1 + 0.5 * mood);
   };
   const ranked = keep.map((t, i) => ({ t, s: score(t, i) })).sort((a, b) => b.s - a.s).map((x) => ({ ...x.t, via: 'radio' as const }));
   return diversify(ranked, 3).slice(0, size);

@@ -20,6 +20,7 @@ export function toDocs(prev: Snapshot | null, s = useLibrary.getState(), now = D
     ),
     plays: new Set(s.history.map(playKey)),
     blocked: new Map(Object.entries(s.blocked ?? {}).map(([k, v]) => [k, v.at])),
+    snoozed: new Map(Object.entries(s.snoozed ?? {}).map(([k, v]) => [k, v.at])),
   };
   const docs: Doc[] = [];
   if (!prev) {
@@ -29,6 +30,7 @@ export function toDocs(prev: Snapshot | null, s = useLibrary.getState(), now = D
       docs.push({ kind: 'saved', key: id, value: v, updated: (v as { at: number }).at });
     for (const p of s.history) docs.push({ kind: 'play', key: playKey(p), value: p, updated: p.at });
     for (const [k, v] of Object.entries(s.blocked ?? {})) docs.push({ kind: 'block', key: k, value: v, updated: v.at });
+    for (const [k, v] of Object.entries(s.snoozed ?? {})) docs.push({ kind: 'snooze', key: k, value: v, updated: v.at });
     return { docs, snap };
   }
   for (const [id, at] of snap.likes) if (!prev.likes.has(id)) docs.push({ kind: 'like', key: id, value: s.liked[id], updated: at });
@@ -41,10 +43,11 @@ export function toDocs(prev: Snapshot | null, s = useLibrary.getState(), now = D
   for (const p of s.history) if (!prev.plays.has(playKey(p))) docs.push({ kind: 'play', key: playKey(p), value: p, updated: p.at });
   for (const [k, at] of snap.blocked) if (!prev.blocked.has(k)) docs.push({ kind: 'block', key: k, value: s.blocked?.[k], updated: at });
   for (const k of prev.blocked.keys()) if (!snap.blocked.has(k)) docs.push({ kind: 'block', key: k, value: null, updated: now, deleted: true });
+  for (const [k, at] of snap.snoozed) if (prev.snoozed?.get(k) !== at) docs.push({ kind: 'snooze', key: k, value: s.snoozed?.[k], updated: at });
   return { docs, snap };
 }
 
-export type Snapshot = { likes: Map<string, number>; playlists: Map<string, number>; saved: Map<string, number>; plays: Set<string>; blocked: Map<string, number> };
+export type Snapshot = { likes: Map<string, number>; playlists: Map<string, number>; saved: Map<string, number>; plays: Set<string>; blocked: Map<string, number>; snoozed: Map<string, number> };
 
 export function applyRows(rows: Row[]) {
   if (!rows.length) return;
@@ -55,6 +58,7 @@ export function applyRows(rows: Row[]) {
     const artists = { ...s.artists };
     const savedPlaylists = { ...s.savedPlaylists };
     const blocked = { ...s.blocked };
+    const snoozed = { ...s.snoozed };
     let playlists = [...s.playlists];
     const history = [...s.history];
     const have = new Set(history.map(playKey));
@@ -76,13 +80,16 @@ export function applyRows(rows: Row[]) {
       } else if (r.kind === 'block') {
         if (r.deleted || !r.value) delete blocked[r.key];
         else blocked[r.key] = r.value as { name: string; at: number };
+      } else if (r.kind === 'snooze') {
+        if (r.deleted || !r.value) delete snoozed[r.key];
+        else snoozed[r.key] = r.value as { until: number; at: number };
       } else if (r.kind === 'play' && !r.deleted && !have.has(r.key)) {
         history.push(r.value as Play);
         have.add(r.key);
       }
     }
     history.sort((a, b) => b.at - a.at);
-    return { liked, albums, artists, savedPlaylists, playlists, blocked, history: history.slice(0, HISTORY_CAP) };
+    return { liked, albums, artists, savedPlaylists, playlists, blocked, snoozed, history: history.slice(0, HISTORY_CAP) };
   });
 }
 
@@ -129,7 +136,7 @@ async function pull() {
   return pulling;
 }
 
-const emptySnap = (): Snapshot => ({ likes: new Map(), playlists: new Map(), saved: new Map(), plays: new Set(), blocked: new Map() });
+const emptySnap = (): Snapshot => ({ likes: new Map(), playlists: new Map(), saved: new Map(), plays: new Set(), blocked: new Map(), snoozed: new Map() });
 
 const advanceSeq = (res: { before?: number; seq: number }) => {
   if (res.before === getSeq()) localStorage.setItem(SEQ_KEY, String(res.seq));

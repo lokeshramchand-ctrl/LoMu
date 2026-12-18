@@ -13,6 +13,7 @@ let logins = 0;
 let accessOk = 'a';
 let refreshes = 0;
 let port = 0;
+let recsReply: unknown[] = [];
 let srv: http.Server;
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lomu-hub-test-'));
 
@@ -45,6 +46,7 @@ beforeAll(async () => {
       }
       return send(200, { before, seq: hubSeq, applied });
     }
+    if (url.pathname === '/api/recs') return send(200, recsReply);
     send(404, {});
   });
   await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
@@ -109,6 +111,22 @@ describe('hub sync worker', () => {
     expect(refreshes).toBe(1);
     expect(hub.hubStatus().state).toBe('online');
     expect(hubDocs.has('search:after-expiry')).toBe(true);
+  });
+
+  it("keeps today's mixes from the hub and serves them while it is off", async () => {
+    const hub = await import('@/server/hub');
+    const shelves = [{ title: 'Daily Mix 1', items: [{ kind: 'song', id: 'abcdefghijk', title: 't', artists: [{ name: 'A' }] }] }];
+    recsReply = shelves;
+    expect(await hub.hubRecs(-330)).toEqual(shelves);
+    up = false;
+    await hub.syncHub();
+    expect(hub.hubStatus().state).toBe('offline');
+    expect(await hub.hubRecs(-330)).toBeNull();
+    expect(hub.lastHubRecs(-330)).toEqual(shelves);
+    expect(hub.lastHubRecs(-330, Date.now() + 2 * 86_400_000)).toBeNull();
+    expect(hub.lastHubRecs(60)).toBeNull();
+    up = true;
+    await hub.syncHub();
   });
 
   it('disconnect stops syncing', async () => {

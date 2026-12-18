@@ -21,6 +21,7 @@ class Affinity(
     val positives: List<MediaMetadata> = emptyList(),
     val rewind: List<RewindEntry> = emptyList(),
     val blocked: Set<String> = emptySet(),
+    val lastPlayed: Map<String, Long> = emptyMap(),
 )
 
 class RewindEntry(val track: MediaMetadata, val plays: Int, val last: Long)
@@ -32,11 +33,11 @@ private fun decay(ageMs: Long, halfLifeDays: Double) = 0.5.pow(max(0L, ageMs).to
 private fun lead(t: MediaMetadata) = t.artists.firstOrNull()?.name?.lowercase().orEmpty()
 
 fun affinity(plays: List<PlayDoc>, likes: List<LikeDoc>, now: Long, blocked: Set<String> = emptySet()): Affinity {
-    val trackScore = HashMap<String, Double>()
-    val artistScore = HashMap<String, Double>()
+    val trackScore = LinkedHashMap<String, Double>()
+    val artistScore = LinkedHashMap<String, Double>()
     val byId = HashMap<String, MediaMetadata>()
-    val completions = HashMap<String, Int>()
-    val recentSkips = HashMap<String, Int>()
+    val completions = LinkedHashMap<String, Int>()
+    val recentSkips = LinkedHashMap<String, Int>()
     val monthPlays = LinkedHashMap<String, Int>()
     val lastPlayed = HashMap<String, Long>()
     val likedIds = likes.map { it.track.id }.toSet()
@@ -108,11 +109,12 @@ fun affinity(plays: List<PlayDoc>, likes: List<LikeDoc>, now: Long, blocked: Set
         positives = ranked.take(5000).mapNotNull { byId[it.key] },
         rewind = rewind,
         blocked = blocked,
+        lastPlayed = lastPlayed,
     )
 }
 
 fun rankCandidates(seeds: List<MediaMetadata>, cands: Map<String, List<MediaMetadata>>, aff: Affinity): List<MediaMetadata> {
-    val score = HashMap<String, Double>()
+    val score = LinkedHashMap<String, Double>()
     val byId = HashMap<String, MediaMetadata>()
     val seedIds = seeds.map { it.id }.toSet()
     seeds.forEachIndexed { si, seed ->
@@ -161,6 +163,56 @@ private fun <T> pickWeighted(list: List<T>, n: Int, r: java.util.Random): List<T
     list.mapIndexed { i, t -> t to r.nextDouble().pow(1.0 / (1 + 1.5 / (1 + i * 0.15))) }
         .sortedByDescending { it.second }.take(n).map { it.first }
 
+fun seeded(seed: String): () -> Double {
+    var h = 1779033703 xor seed.length
+    for (c in seed) {
+        h = (h xor c.code) * -862048943
+        h = (h shl 13) or (h ushr 19)
+    }
+    var a = h
+    return {
+        a += 0x6d2b79f5
+        var t = a
+        t = (t xor (t ushr 15)) * (t or 1)
+        t = t xor (t + (t xor (t ushr 7)) * (t or 61))
+        ((t xor (t ushr 14)).toLong() and 0xffffffffL).toDouble() / 4294967296.0
+    }
+}
+
+fun <T> pickWeighted(list: List<T>, n: Int, rnd: () -> Double): List<T> =
+    list.mapIndexed { i, t -> t to rnd().pow(1.0 / (1 + 1.5 / (1 + i * 0.15))) }
+        .sortedByDescending { it.second }.take(n).map { it.first }
+
+const val SPREAD_PER_WINDOW = 2
+const val SPREAD_WINDOW = 20
+
+fun fits(out: List<MediaMetadata>, t: MediaMetadata): Boolean {
+    val a = lead(t)
+    if (a.isEmpty() || out.isEmpty()) return true
+    if (lead(out.last()) == a) return false
+    var n = 0
+    for (i in max(0, out.size - SPREAD_WINDOW + 1) until out.size) if (lead(out[i]) == a) n++
+    return n < SPREAD_PER_WINDOW
+}
+
+fun spread(list: List<MediaMetadata>): List<MediaMetadata> {
+    val left = list.toMutableList()
+    val out = ArrayList<MediaMetadata>()
+    while (true) {
+        val i = left.indexOfFirst { fits(out, it) }
+        if (i < 0) return out
+        out.add(left.removeAt(i))
+    }
+}
+
+fun forgottenFavorites(aff: Affinity, now: Long, day: String, size: Int = 30, exclude: Set<String> = emptySet()): List<MediaMetadata> {
+    val pool = aff.positives.filter {
+        it.id in aff.heavilyPlayed && it.id !in aff.skipped && it.id !in exclude && now - (aff.lastPlayed[it.id] ?: now) > 30 * DAY
+    }.take(120)
+    if (pool.size < 10) return emptyList()
+    return spread(pickWeighted(pool, pool.size, seeded("ff:$day"))).take(size)
+}
+
 fun dailySeeds(top: List<MediaMetadata>, day: String, n: Int = 6): List<MediaMetadata> =
     if (top.size <= n) top else top.take(2) + pickWeighted(top.drop(2), n - 2, rng("seeds:$day"))
 
@@ -197,7 +249,7 @@ fun dailyMix(
     while (out.size < size && out.size < total && i < size * 4) {
         for (k in listOf(rhythm[i % rhythm.length], 'F', 'K', 'D', 'S')) {
             val list = q.getValue(k)
-            val idx = list.indexOfFirst { out.isEmpty() || lead(it) != lead(out.last()) }
+            val idx = list.indexOfFirst { fits(out, it) }
             if (idx < 0) continue
             out.add(list.removeAt(idx))
             break
@@ -340,7 +392,7 @@ fun discoverWeekly(aff: Affinity, cands: Map<String, List<MediaMetadata>>, week:
     }
     var pool = diversify(fresh, 1)
     if (pool.size < size) pool = diversify(fresh, 2)
-    val picked = pickWeighted(pool, size, rng("dw:$week"))
+    val picked = spread(pickWeighted(pool, size, rng("dw:$week")))
     return if (picked.size >= 12) Picked(picked, picked.associate { it.id to explain(it, aff, cands, seeds, fresh = true) }) else Picked(emptyList(), emptyMap())
 }
 
