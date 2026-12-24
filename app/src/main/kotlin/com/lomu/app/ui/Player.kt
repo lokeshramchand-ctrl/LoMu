@@ -46,6 +46,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.media3.common.Player
@@ -71,7 +72,7 @@ internal fun CoverWash(thumb: String?): Color {
     val lo = LocalLo.current
     val tint by animateColorAsState(playerTint(rememberTint(thumb)) ?: lo.bg, tween(900), label = "coverWash")
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to tint, 0.75f to tint.copy(alpha = 0.92f).compositeOver(lo.bg), 1f to lo.bg)))
-    Ambient(thumb, height = 900.dp, strength = 0.85f)
+    Ambient(thumb, height = maxOf(900, LocalConfiguration.current.screenHeightDp).dp, strength = 0.85f)
     return tint
 }
 
@@ -134,17 +135,53 @@ private fun FullPlayerContent(onClose: () -> Unit) {
         value = HiResArt.fallback(m?.thumbnailUrl)
         m?.let { value = HiResArt.best(it.title, it.artists.map { a -> a.name }, it.thumbnailUrl) }
     }
+    val short = LocalLayout.current.short
+    val tightQueue = LocalLayout.current.tightQueue
     val skipX = remember { Animatable(0f) }
     val skipScope = rememberCoroutineScope()
     Box(Modifier.fillMaxSize().graphicsLayer { translationY = dragY.value; alpha = 1f - (dragY.value / (size.height * 2f)).coerceIn(0f, 0.4f) }.background(lo.bg).blockTouches()) {
         val tint = CoverWash(m?.thumbnailUrl)
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp)) {
-            Box(Modifier.fillMaxWidth().height(52.dp).then(dragMod).a11y("Close player").pressable(RoundedCornerShape(4.dp), onClick = onClose), Alignment.Center) {
-                Box(Modifier.width(36.dp).height(5.dp).background(sub.copy(alpha = 0.6f), RoundedCornerShape(3.dp)))
-            }
-            Spacer(Modifier.height(4.dp))
-            if (mode == 2) {
+        PlayerFrame(
+            mode == 2, dragMod, onClose,
+            art = { at ->
+                Box(
+                    at.then(dragMod)
+                        .pointerInput(Unit) {
+                            detectHorizontalDragGestures(
+                                onDragEnd = {
+                                    skipScope.launch {
+                                        val go = size.width * 0.22f
+                                        if (skipX.value < -go) { haptic(true); pc.seekToNext() } else if (skipX.value > go) { haptic(true); pc.seekToPrevious() }
+                                        skipX.animateTo(0f, spring(dampingRatio = 0.7f, stiffness = 380f))
+                                    }
+                                },
+                                onDragCancel = { skipScope.launch { skipX.animateTo(0f, spring(dampingRatio = 0.7f, stiffness = 380f)) } },
+                            ) { change, dx -> change.consume(); skipScope.launch { skipX.snapTo(skipX.value + dx) } }
+                        },
+                    Alignment.Center,
+                ) {
+                    Box(Modifier.fillMaxSize().graphicsLayer { translationX = skipX.value * 0.7f; rotationZ = skipX.value / 60f }) { Artwork(art, playing, tint, m?.thumbnailUrl) }
+                }
+            },
+            title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(m?.title ?: "Nothing playing", style = LoType.playerTitle.copy(fontSize = 21.sp, lineHeight = 26.sp), color = lo.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(m?.artistLine().orEmpty(), style = LoType.body.copy(fontSize = 19.sp, lineHeight = 24.sp), color = sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Box(Modifier.size(32.dp).background(sub.copy(alpha = 0.25f), CircleShape).a11y(if (liked) "Unlike" else "Like").pressable(CircleShape) { haptic(true); pc.toggleLike() }, Alignment.Center) {
+                        HeartPop(liked, 18.dp, on = lo.signal, off = lo.ink)
+                    }
+                    if (m != null) {
+                        Spacer(Modifier.width(10.dp))
+                        Box(Modifier.size(32.dp).background(sub.copy(alpha = 0.25f), CircleShape).a11y("More options").pressable(CircleShape) { openMenu(MenuTarget(m)) }, Alignment.Center) {
+                            Ic(Ph.More, 18.dp, lo.ink)
+                        }
+                    }
+                }
+            },
+            queue = {
+                if (!tightQueue) Row(verticalAlignment = Alignment.CenterVertically) {
                     Cover(m?.thumbnailUrl, 48.dp, radius = 5.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
@@ -152,7 +189,7 @@ private fun FullPlayerContent(onClose: () -> Unit) {
                         Text(m?.artistLine().orEmpty(), style = LoType.sub, color = sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(top = if (tightQueue) 0.dp else 18.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     val upNext = (queueSize.size - queueIndex - 1).coerceAtLeast(0)
                     Text("Up next · $upNext", style = LoType.body.copy(fontWeight = FontWeight.SemiBold), color = lo.ink, modifier = Modifier.weight(1f))
                     if (upNext > 0) {
@@ -169,55 +206,76 @@ private fun FullPlayerContent(onClose: () -> Unit) {
                     }
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) { QueuePanel(pc) }
-            } else {
-                Box(
-                    Modifier.weight(1f).fillMaxWidth().then(if (mode == 0) dragMod else Modifier)
-                        .then(if (mode != 0) Modifier else Modifier.pointerInput(Unit) {
-                            detectHorizontalDragGestures(
-                                onDragEnd = {
-                                    skipScope.launch {
-                                        val go = size.width * 0.22f
-                                        if (skipX.value < -go) { haptic(true); pc.seekToNext() } else if (skipX.value > go) { haptic(true); pc.seekToPrevious() }
-                                        skipX.animateTo(0f, spring(dampingRatio = 0.7f, stiffness = 380f))
-                                    }
-                                },
-                                onDragCancel = { skipScope.launch { skipX.animateTo(0f, spring(dampingRatio = 0.7f, stiffness = 380f)) } },
-                            ) { change, dx -> change.consume(); skipScope.launch { skipX.snapTo(skipX.value + dx) } }
-                        }),
-                    Alignment.Center,
-                ) {
-                    if (mode == 0) Box(Modifier.fillMaxSize().graphicsLayer { translationX = skipX.value * 0.7f; rotationZ = skipX.value / 60f }) { Artwork(art, playing, tint, m?.thumbnailUrl) }
+            },
+            controls = {
+                SeekBar(pc)
+                Transport(playing, { pc.seekToPrevious() }, { pc.togglePlayPause() }, { pc.seekToNext() })
+                VolumeBar()
+            },
+            footer = {
+                Row(Modifier.fillMaxWidth().padding(top = if (short) 0.dp else 6.dp, bottom = if (short) 0.dp else 14.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                    IconBtnV(Icons.Rounded.Devices, LocalOpenDevices.current, size = 48.dp, iconSize = 24.dp, tint = sub)
+                    if (tightQueue && mode == 2) PlayPauseBtn(playing, { pc.togglePlayPause() }, size = 48.dp, iconSize = 34.dp)
+                    IconBtnV(Icons.Rounded.FormatListBulleted, { mode = if (mode == 2) 0 else 2 }, size = 48.dp, iconSize = 24.dp, tint = if (mode == 2) lo.signal else sub)
                 }
-                Spacer(Modifier.height(18.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(m?.title ?: "Nothing playing", style = LoType.playerTitle.copy(fontSize = 21.sp, lineHeight = 26.sp), color = lo.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(m?.artistLine().orEmpty(), style = LoType.body.copy(fontSize = 19.sp, lineHeight = 24.sp), color = sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    Box(Modifier.size(32.dp).background(sub.copy(alpha = 0.25f), CircleShape).a11y(if (liked) "Unlike" else "Like").pressable(CircleShape) { haptic(true); pc.toggleLike() }, Alignment.Center) {
-                        HeartPop(liked, 18.dp, on = lo.signal, off = lo.ink)
-                    }
-                    if (m != null) {
-                        Spacer(Modifier.width(10.dp))
-                        Box(Modifier.size(32.dp).background(sub.copy(alpha = 0.25f), CircleShape).a11y("More options").pressable(CircleShape) { openMenu(MenuTarget(m)) }, Alignment.Center) {
-                            Ic(Ph.More, 18.dp, lo.ink)
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-            SeekBar(pc)
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                IconBtnV(Icons.Rounded.FastRewind, { pc.seekToPrevious() }, size = 72.dp, iconSize = 52.dp)
-                PlayPauseBtn(playing, { pc.togglePlayPause() }, size = 84.dp, iconSize = 64.dp)
-                IconBtnV(Icons.Rounded.FastForward, { pc.seekToNext() }, size = 72.dp, iconSize = 52.dp)
-            }
-            VolumeBar()
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 14.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                IconBtnV(Icons.Rounded.Devices, LocalOpenDevices.current, size = 48.dp, iconSize = 24.dp, tint = sub)
-                IconBtnV(Icons.Rounded.FormatListBulleted, { mode = if (mode == 2) 0 else 2 }, size = 48.dp, iconSize = 24.dp, tint = if (mode == 2) lo.signal else sub)
-            }
+            },
+        )
+    }
+}
+
+@Composable
+internal fun PlayerFrame(
+    queueOpen: Boolean, dragMod: Modifier, onClose: () -> Unit,
+    art: @Composable (Modifier) -> Unit, title: @Composable () -> Unit, queue: @Composable ColumnScope.() -> Unit,
+    controls: @Composable () -> Unit, footer: @Composable () -> Unit,
+) {
+    val lo = LocalLo.current
+    val layout = LocalLayout.current
+    Column(
+        Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.fillMaxWidth().height(if (layout.short) 32.dp else 52.dp).then(dragMod).a11y("Close player").pressable(RoundedCornerShape(4.dp), onClick = onClose), Alignment.Center) {
+            Box(Modifier.width(36.dp).height(5.dp).background(lo.grey.copy(alpha = 0.6f), RoundedCornerShape(3.dp)))
         }
+        Spacer(Modifier.height(4.dp))
+        if (layout.rail) Row(
+            Modifier.weight(1f).widthIn(max = 1200.dp).fillMaxWidth().padding(bottom = if (layout.short) 8.dp else 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (layout.short) 28.dp else 48.dp),
+        ) {
+            art(Modifier.weight(1f).fillMaxHeight())
+            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
+                if (queueOpen) queue() else title()
+                if (!queueOpen || !layout.tightQueue) {
+                    Spacer(Modifier.height(10.dp))
+                    controls()
+                }
+                footer()
+            }
+        } else Column(Modifier.weight(1f).widthIn(max = 620.dp).fillMaxWidth()) {
+            if (queueOpen) queue() else {
+                art(Modifier.weight(1f).fillMaxWidth())
+                Spacer(Modifier.height(18.dp))
+                title()
+            }
+            if (!queueOpen || !layout.tightQueue) {
+                Spacer(Modifier.height(10.dp))
+                controls()
+            }
+            footer()
+        }
+    }
+}
+
+@Composable
+internal fun Transport(playing: Boolean, onPrevious: () -> Unit, onToggle: () -> Unit, onNext: () -> Unit) {
+    val short = LocalLayout.current.short
+    val side = if (short) 56.dp else 72.dp
+    val sideIcon = if (short) 40.dp else 52.dp
+    Row(Modifier.fillMaxWidth().padding(vertical = if (short) 0.dp else 6.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+        IconBtnV(Icons.Rounded.FastRewind, onPrevious, size = side, iconSize = sideIcon)
+        PlayPauseBtn(playing, onToggle, size = if (short) 64.dp else 84.dp, iconSize = if (short) 48.dp else 64.dp)
+        IconBtnV(Icons.Rounded.FastForward, onNext, size = side, iconSize = sideIcon)
     }
 }
 

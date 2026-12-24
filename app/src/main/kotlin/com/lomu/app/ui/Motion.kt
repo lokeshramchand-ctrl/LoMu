@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.platform.LocalConfiguration
@@ -90,7 +92,7 @@ fun SheetHost(sheet: SheetState, content: @Composable ColumnScope.() -> Unit) {
     LaunchedEffect(Unit) { sheet.shown = true }
     val scrim by animateFloatAsState(if (sheet.shown) 0.45f else 0f, tween(280), label = "scrim")
     Box(
-        Modifier.fillMaxSize().background(Color.Black.copy(alpha = scrim)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { sheet.dismiss() },
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = scrim)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { sheet.dismiss() }.statusBarsPadding(),
         Alignment.BottomCenter,
     ) {
         AnimatedVisibility(
@@ -99,7 +101,7 @@ fun SheetHost(sheet: SheetState, content: @Composable ColumnScope.() -> Unit) {
             exit = slideOutVertically(tween(250, easing = IosEase)) { it } + fadeOut(tween(200)),
         ) {
             Column(
-                Modifier.fillMaxWidth().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+                Modifier.widthIn(max = 560.dp).fillMaxWidth().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                     .background(lo.card, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp),
                 content = content,
             )

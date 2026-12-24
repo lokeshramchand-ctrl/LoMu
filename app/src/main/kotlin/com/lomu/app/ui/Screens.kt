@@ -145,7 +145,7 @@ fun SearchScreen() {
         if (submitted.isBlank()) Result.success(null) else YouTube.searchSummary(submitted).map { it }
     }
     val open = rememberOpen()
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().padding(horizontal = sidePad(840))) {
         TitleBar("Search")
         SearchField(text, { text = it; if (it.isBlank()) submitted = "" }, "Search", { submit(text) }, Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         val summaries = when (val r0 = result) { is Load.Ok -> r0.value?.summaries.orEmpty(); else -> emptyList() }
@@ -260,7 +260,7 @@ fun LikedScreen() {
     val player = LocalPlayer.current
     val songs = likedSongs()
     val now = playingId()
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPad())) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = sidePad(840), end = sidePad(840), bottom = bottomPad())) {
         item { BackTitle("Library", "Liked Songs", nav::pop) }
         if (songs.isNotEmpty()) item {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -281,7 +281,7 @@ fun LikedScreen() {
 fun PlaylistsScreen() {
     val nav = LocalNav.current
     val playlists = playlistsState()
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPad())) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = sidePad(840), end = sidePad(840), bottom = bottomPad())) {
         item { BackTitle("Library", "Playlists", nav::pop) }
         if (playlists.isEmpty()) item { EmptyState(Ph.Playlist, "No Playlists", "Playlists you import or create show up here.") }
         items(playlists) { p ->
@@ -298,7 +298,7 @@ fun SavedAlbumsScreen() {
     val player = LocalPlayer.current
     val flow = remember(player) { player?.database?.albumsLikedByCreateDateAsc() ?: flowOf(emptyList()) }
     val albums by flow.collectAsState(emptyList())
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPad())) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = sidePad(840), end = sidePad(840), bottom = bottomPad())) {
         item { BackTitle("Library", "Albums", nav::pop) }
         val shown = albums.filter { !it.album.isLocal }
         if (shown.isEmpty()) item { EmptyState(Ph.Disc, "No Albums", "Tap + on an album to keep it here.") }
@@ -314,7 +314,7 @@ fun SavedArtistsScreen() {
     val player = LocalPlayer.current
     val flow = remember(player) { player?.database?.artistsBookmarkedByCreateDateAsc() ?: flowOf(emptyList()) }
     val artists by flow.collectAsState(emptyList())
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPad())) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = sidePad(840), end = sidePad(840), bottom = bottomPad())) {
         item { BackTitle("Library", "Artists", nav::pop) }
         val shown = artists.filter { it.artist.isYouTubeArtist && !it.artist.isLocal }
         if (shown.isEmpty()) item { EmptyState(Ph.User, "No Artists", "Tap + on an artist to keep them here.") }
@@ -341,35 +341,44 @@ private fun Detail(
     val lo = LocalLo.current
     val nav = LocalNav.current
     val fill = tileColor(Math.floorMod(title.hashCode(), 4))
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPad())) {
-        item {
-            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                val extras = actions?.extras.orEmpty()
-                if (extras.isNotEmpty()) Row(Modifier.background(lo.surface2, CircleShape).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    extras.forEach { (icon, label, go) -> Box(Modifier.size(40.dp).a11y(label).pressable(CircleShape, onClick = go), Alignment.Center) { IcV(icon, 20.dp, lo.ink) } }
-                }
-                Spacer(Modifier.weight(1f))
-                RoundBtn(Ph.Close.vector, "Close", nav::pop, size = 44.dp)
+    val layout = LocalLayout.current
+    val header: @Composable () -> Unit = {
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            val extras = actions?.extras.orEmpty()
+            if (extras.isNotEmpty()) Row(Modifier.background(lo.surface2, CircleShape).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                extras.forEach { (icon, label, go) -> Box(Modifier.size(40.dp).a11y(label).pressable(CircleShape, onClick = go), Alignment.Center) { IcV(icon, 20.dp, lo.ink) } }
             }
-            Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().background(fill, RoundedCornerShape(32.dp)).padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(accent?.takeIf { it.isNotBlank() } ?: "Selected for you", style = LoType.small.copy(fontSize = 14.sp), color = lo.grey, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(title, style = LoType.title.copy(fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold), color = lo.ink, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp, bottom = 18.dp))
-                BoxWithConstraints(Modifier.fillMaxWidth(), Alignment.Center) {
-                    val side = minOf(maxWidth * 0.78f, 280.dp)
-                    Cover(cover, side, round = round, radius = 28.dp)
-                }
-                Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(48.dp).background(lo.bg.copy(alpha = 0.55f), RoundedCornerShape(14.dp)), Alignment.Center) { Ic(Ph.Waveform, 22.dp, lo.grey) }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(count, style = LoType.small.copy(fontWeight = FontWeight.SemiBold, fontSize = 14.sp), color = lo.ink)
-                        if (length != null) Text(length, style = LoType.small, color = lo.grey)
-                    }
-                    if (actions?.shuffle != null) Box(Modifier.size(52.dp).a11y("Shuffle").background(lo.signal, CircleShape).pressable(CircleShape, onClick = actions.shuffle), Alignment.Center) { IcV(Ph.Shuffle.vector, 22.dp, lo.onSignal) }
-                }
-            }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.weight(1f))
+            RoundBtn(Ph.Close.vector, "Close", nav::pop, size = 44.dp)
         }
+        Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().background(fill, RoundedCornerShape(32.dp)).padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(accent?.takeIf { it.isNotBlank() } ?: "Selected for you", style = LoType.small.copy(fontSize = 14.sp), color = lo.grey, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = LoType.title.copy(fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold), color = lo.ink, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp, bottom = 18.dp))
+            if (!layout.short) BoxWithConstraints(Modifier.fillMaxWidth(), Alignment.Center) {
+                val side = minOf(maxWidth * 0.78f, 280.dp)
+                Cover(cover, side, round = round, radius = 28.dp)
+            }
+            Row(Modifier.fillMaxWidth().padding(top = if (layout.short) 0.dp else 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (layout.short) Cover(cover, 48.dp, round = round, radius = 14.dp)
+                else Box(Modifier.size(48.dp).background(lo.bg.copy(alpha = 0.55f), RoundedCornerShape(14.dp)), Alignment.Center) { Ic(Ph.Waveform, 22.dp, lo.grey) }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(count, style = LoType.small.copy(fontWeight = FontWeight.SemiBold, fontSize = 14.sp), color = lo.ink)
+                    if (length != null) Text(length, style = LoType.small, color = lo.grey)
+                }
+                if (actions?.shuffle != null) Box(Modifier.size(52.dp).a11y("Shuffle").background(lo.signal, CircleShape).pressable(CircleShape, onClick = actions.shuffle), Alignment.Center) { IcV(Ph.Shuffle.vector, 22.dp, lo.onSignal) }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+    }
+    if (layout.rail) Row(Modifier.fillMaxSize()) {
+        Column(Modifier.width(layout.detailPane.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = bottomPad())) { header() }
+        LazyColumn(
+            Modifier.weight(1f).fillMaxHeight(),
+            contentPadding = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 12.dp, bottom = bottomPad()),
+        ) { body() }
+    } else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPad())) {
+        item { Column { header() } }
         body()
     }
 }
@@ -596,7 +605,7 @@ fun SettingsScreen() {
         probe = sync?.ping(url)
         probing = false
     }
-    Column(Modifier.fillMaxSize().background(lo.grouped).verticalScroll(rememberScrollState()).padding(bottom = bottomPad())) {
+    Column(Modifier.fillMaxSize().background(lo.grouped).verticalScroll(rememberScrollState()).padding(horizontal = sidePad()).padding(bottom = bottomPad())) {
         BackTitle("Back", "Settings", nav::pop)
         if (st.user != null) {
             Group("Account", footer = st.error ?: st.status.takeIf { it.isNotBlank() }) {

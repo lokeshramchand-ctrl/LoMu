@@ -17,6 +17,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -28,6 +30,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.platform.LocalContext
 import dev.chrisbanes.haze.hazeSource
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,15 +50,16 @@ import androidx.compose.material.icons.rounded.Search
 @Composable
 fun Welcome(onStart: () -> Unit) {
     val lo = LocalLo.current
-    Column(Modifier.fillMaxSize().background(lo.bg).statusBarsPadding().navigationBarsPadding().padding(horizontal = 28.dp, vertical = 24.dp)) {
-        Spacer(Modifier.weight(1f))
+    val layout = rememberLayout()
+    val brand: @Composable () -> Unit = {
         Box(Modifier.size(72.dp).background(lo.signal, RoundedCornerShape(16.dp)), Alignment.Center) {
             IcV(androidx.compose.material.icons.Icons.Rounded.MusicNote, 40.dp, lo.onSignal)
         }
         Spacer(Modifier.height(24.dp))
         Text("Welcome to LoMu", style = LoType.hero, color = lo.ink)
         Text("Your music, everywhere.", style = LoType.body.copy(fontSize = 20.sp, lineHeight = 25.sp), color = lo.grey, modifier = Modifier.padding(top = 4.dp))
-        Spacer(Modifier.height(32.dp))
+    }
+    val points: @Composable () -> Unit = {
         listOf(
             Ph.Headphones to ("Listen anonymously" to "Plays from YouTube Music. No ads, no Google account."),
             Ph.Cloud to ("Synced to you" to "Likes and playlists sync to your own server."),
@@ -70,8 +74,24 @@ fun Welcome(onStart: () -> Unit) {
                 }
             }
         }
-        Spacer(Modifier.weight(1f))
-        Pill("Continue", onStart, accent = true, modifier = Modifier.fillMaxWidth().height(52.dp))
+    }
+    val go: @Composable () -> Unit = { Pill("Continue", onStart, accent = true, modifier = Modifier.fillMaxWidth().height(52.dp)) }
+    Box(Modifier.fillMaxSize().background(lo.bg).safeDrawingPadding().padding(horizontal = 28.dp, vertical = if (layout.short) 12.dp else 24.dp), Alignment.Center) {
+        if (layout.rail) Row(Modifier.widthIn(max = 1000.dp).fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(40.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { brand() }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                points()
+                Spacer(Modifier.height(16.dp))
+                go()
+            }
+        } else Column(Modifier.widthIn(max = 560.dp).fillMaxSize()) {
+            Spacer(Modifier.weight(1f))
+            brand()
+            Spacer(Modifier.height(32.dp))
+            points()
+            Spacer(Modifier.weight(1f))
+            go()
+        }
     }
 }
 
@@ -97,12 +117,24 @@ fun LoMuRoot(seenWelcome: Boolean, onWelcomeDone: () -> Unit) {
         if (menu != null) menu = null else if (showDevices) showDevices = false else if (showPlayer) showPlayer = false else nav.pop()
     }
     val hasPlayer = meta != null || remote != null
-    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-    val insetBase by androidx.compose.animation.core.animateDpAsState(if (landscape) (if (hasPlayer) 112.dp else 62.dp) else if (hasPlayer) 138.dp else 82.dp, tween(380, easing = IosEase), label = "inset")
+    val layout = rememberLayout()
+    val barSpace = when {
+        layout.rail -> if (hasPlayer) 82.dp else 12.dp
+        layout.short -> if (hasPlayer) 112.dp else 62.dp
+        else -> if (hasPlayer) 138.dp else 82.dp
+    }
+    val insetBase by androidx.compose.animation.core.animateDpAsState(barSpace, tween(380, easing = IosEase), label = "inset")
     val inset = insetBase + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val haze = remember { dev.chrisbanes.haze.HazeState() }
-    CompositionLocalProvider(LocalHaze provides haze, LocalNav provides nav, LocalBottomInset provides inset, LocalOpenDevices provides { showDevices = true }, LocalTrackMenu provides { menu = it }) {
+    CompositionLocalProvider(LocalLayout provides layout, LocalHaze provides haze, LocalNav provides nav, LocalBottomInset provides inset, LocalOpenDevices provides { showDevices = true }, LocalTrackMenu provides { menu = it }) {
         Box(Modifier.fillMaxSize().background(lo.bg)) {
+            Row(Modifier.fillMaxSize()) {
+            if (layout.rail) TabRail(nav)
+            Box(
+                Modifier.weight(1f).fillMaxHeight().clipToBounds()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(if (layout.rail) WindowInsetsSides.End else WindowInsetsSides.Horizontal))
+                    .then(if (layout.short) Modifier.imePadding() else Modifier),
+            ) {
             AnimatedContent(
                 targetState = nav.current,
                 transitionSpec = {
@@ -151,14 +183,16 @@ fun LoMuRoot(seenWelcome: Boolean, onWelcomeDone: () -> Unit) {
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 AnimatedVisibility(
                     visible = hasPlayer,
-                    modifier = Modifier.padding(horizontal = 14.dp),
+                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(horizontal = 14.dp).widthIn(max = 620.dp),
                     enter = slideInVertically(tween(450, easing = IosEase)) { it / 2 } + fadeIn(tween(250)) + scaleIn(spring(dampingRatio = 0.7f, stiffness = 300f), initialScale = 0.9f),
                     exit = slideOutVertically(tween(300, easing = IosEase)) { it / 2 } + fadeOut(tween(200)),
                 ) {
                     if (remote != null) RemoteMiniPlayer(remote, openPlayer)
                     else MiniPlayer(openPlayer)
                 }
-                TabBar(nav)
+                if (layout.rail) Spacer(Modifier.navigationBarsPadding().height(4.dp)) else TabBar(nav)
+            }
+            }
             }
             AnimatedVisibility(
                 visible = showPlayer,
@@ -174,34 +208,55 @@ fun LoMuRoot(seenWelcome: Boolean, onWelcomeDone: () -> Unit) {
 private data class TabDef(val label: String, val icon: ImageVector, val screen: Screen)
 
 @Composable
+private fun tabDefs() = listOfNotNull(
+    TabDef("Home", Ph.Waveform.vector, Screen.Home),
+    TabDef("Search", Ph.Search.vector, Screen.Search),
+    TabDef("Media", Ph.Library.vector, Screen.Library),
+    TabDef("Create", Ph.Plus.vector, Screen.Create),
+    if (UiPrefs.showNew(LocalContext.current)) TabDef("New", Ph.Compass.vector, Screen.New) else null,
+)
+
+@Composable
+private fun TabItem(t: TabDef, nav: Nav, modifier: Modifier) {
+    val lo = LocalLo.current
+    val haptic = rememberHaptic()
+    val short = LocalLayout.current.short
+    val active = nav.stack.first() == t.screen
+    val tint by animateColorAsState(if (active) lo.ink else lo.grey, tween(220), label = "tabTint")
+    Column(
+        modifier
+            .semantics { selected = active }
+            .then(if (short) Modifier.a11y(t.label) else Modifier)
+            .pressable(RoundedCornerShape(16.dp), role = androidx.compose.ui.semantics.Role.Tab) { if (!active) haptic(false); nav.tab(t.screen) },
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+    ) {
+        IcV(t.icon, 24.dp, tint)
+        if (!short) Text(t.label, style = LoType.caption.copy(fontWeight = if (active) FontWeight.Bold else FontWeight.Medium), color = tint, modifier = Modifier.padding(top = 3.dp))
+    }
+}
+
+@Composable
 private fun TabBar(nav: Nav) {
     val lo = LocalLo.current
-    val tabs = listOfNotNull(
-        TabDef("Home", Ph.Waveform.vector, Screen.Home),
-        TabDef("Search", Ph.Search.vector, Screen.Search),
-        TabDef("Media", Ph.Library.vector, Screen.Library),
-        TabDef("Create", Ph.Plus.vector, Screen.Create),
-        if (UiPrefs.showNew(LocalContext.current)) TabDef("New", Ph.Compass.vector, Screen.New) else null,
-    )
     val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-    val haptic = rememberHaptic()
-    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     Row(
-        Modifier.fillMaxWidth().background(lo.card, shape).navigationBarsPadding().height(if (landscape) 48.dp else 64.dp).padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        Modifier.fillMaxWidth().background(lo.card, shape).navigationBarsPadding().height(if (LocalLayout.current.short) 48.dp else 64.dp).padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
-        tabs.forEach { t ->
-            val active = nav.stack.first() == t.screen
-            val tint by animateColorAsState(if (active) lo.ink else lo.grey, tween(220), label = "tabTint")
-            Column(
-                Modifier.weight(1f).fillMaxHeight()
-                    .semantics { selected = active }
-                    .pressable(RoundedCornerShape(16.dp), role = androidx.compose.ui.semantics.Role.Tab) { if (!active) haptic(false); nav.tab(t.screen) },
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-            ) {
-                IcV(t.icon, 24.dp, tint)
-                if (!landscape) Text(t.label, style = LoType.caption.copy(fontWeight = if (active) FontWeight.Bold else FontWeight.Medium), color = tint, modifier = Modifier.padding(top = 3.dp))
-            }
-        }
+        tabDefs().forEach { t -> TabItem(t, nav, Modifier.weight(1f, fill = false).widthIn(max = 140.dp).fillMaxWidth().fillMaxHeight()) }
+    }
+}
+
+@Composable
+private fun TabRail(nav: Nav) {
+    val lo = LocalLo.current
+    val layout = LocalLayout.current
+    Column(
+        Modifier.fillMaxHeight().background(lo.card, RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp))
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical))
+            .width(layout.railWidth.dp).padding(horizontal = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(if (layout.short) 0.dp else 8.dp, Alignment.CenterVertically),
+    ) {
+        tabDefs().forEach { t -> TabItem(t, nav, Modifier.weight(1f, fill = false).heightIn(max = if (layout.short) 56.dp else 68.dp).fillMaxHeight().fillMaxWidth()) }
     }
 }

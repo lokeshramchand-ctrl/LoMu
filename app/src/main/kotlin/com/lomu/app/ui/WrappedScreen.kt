@@ -60,7 +60,7 @@ fun WrappedScreen() {
     val years = remember(plays) { plays?.let { l -> l.map { java.time.Instant.ofEpochMilli(it.at).atZone(java.time.ZoneId.systemDefault()).year }.distinct().sortedDescending() }.orEmpty() }
     LaunchedEffect(years) { if (years.isNotEmpty() && year !in years) year = years.first() }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPad())) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = sidePad(), end = sidePad(), bottom = bottomPad())) {
         item { BackTitle("Create", "Your Wrapped", nav::pop) }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

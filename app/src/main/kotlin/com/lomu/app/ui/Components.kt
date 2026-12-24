@@ -260,7 +260,7 @@ fun SkeletonShelves(shelves: Int = 2) {
         repeat(shelves) {
             SkeletonBox(Modifier.padding(start = 20.dp, top = 18.dp, bottom = 12.dp).width(150.dp).height(20.dp))
             Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                repeat(3) {
+                repeat(LocalLayout.current.columns + 1) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         SkeletonBox(Modifier.fillMaxWidth().aspectRatio(1f), RoundedCornerShape(10.dp))
                         SkeletonBox(Modifier.fillMaxWidth(0.8f).height(12.dp))
@@ -274,6 +274,14 @@ fun SkeletonShelves(shelves: Int = 2) {
 
 @Composable
 fun SkeletonDetail() {
+    val layout = LocalLayout.current
+    if (layout.rail) {
+        Row(Modifier.fillMaxSize().statusBarsPadding().padding(top = 68.dp)) {
+            SkeletonBox(Modifier.width(layout.detailPane.dp).padding(horizontal = 16.dp).height(if (layout.short) 200.dp else 420.dp), RoundedCornerShape(32.dp))
+            SkeletonRows(if (layout.short) 4 else 8)
+        }
+        return
+    }
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(top = 64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         SkeletonBox(Modifier.size(230.dp), RoundedCornerShape(12.dp))
         Spacer(Modifier.height(18.dp))

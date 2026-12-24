@@ -140,7 +140,7 @@ fun SleepScreen() {
     val usingQueue = !fromHistory && windows.isNotEmpty()
     val nap: Nap? = remember(plays, pickA, pickB) { if (pickA != null && pickB != null) napBetween(plays, pickA!!, pickB!!) else null }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPad())) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = sidePad(), end = sidePad(), bottom = bottomPad())) {
         item { BackTitle("Library", "Sleep", nav::pop) }
         item {
             Text(

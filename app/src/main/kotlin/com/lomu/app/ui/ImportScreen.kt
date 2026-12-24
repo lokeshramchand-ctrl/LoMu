@@ -45,7 +45,7 @@ fun ImportScreen() {
     var web by remember { mutableStateOf<WebView?>(null) }
     DisposableEffect(Unit) { onDispose { forgetSession(web); web?.destroy() } }
 
-    Column(Modifier.fillMaxSize().background(lo.bg)) {
+    Column(Modifier.fillMaxSize().background(lo.bg).padding(horizontal = sidePad(760))) {
         TopBar("", nav::pop)
         when (phase) {
             "login" -> {

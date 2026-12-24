@@ -6,6 +6,8 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -98,44 +100,19 @@ fun RemotePlayer(d: Dev, onClose: () -> Unit) = CompositionLocalProvider(LocalLo
         value = HiResArt.fallback(m?.thumbnailUrl)
         m?.let { value = HiResArt.best(it.title, it.artists.map { a -> a.name }, it.thumbnailUrl) }
     }
+    val short = LocalLayout.current.short
+    val tightQueue = LocalLayout.current.tightQueue
     val skipX = remember { Animatable(0f) }
     val skipScope = rememberCoroutineScope()
 
     val (dragY, dragMod) = rememberDismissDrag(onClose)
     Box(Modifier.fillMaxSize().graphicsLayer { translationY = dragY.value; alpha = 1f - (dragY.value / (size.height * 2f)).coerceIn(0f, 0.4f) }.background(lo.bg).blockTouches()) {
         val tint = CoverWash(m?.thumbnailUrl)
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp)) {
-            Box(Modifier.fillMaxWidth().height(52.dp).then(dragMod).a11y("Close player").pressable(RoundedCornerShape(4.dp), onClick = onClose), Alignment.Center) {
-                Box(Modifier.width(36.dp).height(5.dp).background(sub.copy(alpha = 0.6f), RoundedCornerShape(3.dp)))
-            }
-            Spacer(Modifier.height(4.dp))
-            if (mode == 2) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Cover(m?.thumbnailUrl, 48.dp, radius = 5.dp)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(m?.title ?: "Nothing playing", style = LoType.body.copy(fontWeight = FontWeight.SemiBold), color = lo.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(d.artistLine(), style = LoType.sub, color = sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Playing Next", style = LoType.body.copy(fontWeight = FontWeight.SemiBold), color = lo.ink, modifier = Modifier.weight(1f))
-                    ToggleChip(Icons.Rounded.Shuffle, d.shuffle, "Shuffle") { c.send(d.id, JSONObject().put("type", "shuffle").put("on", !d.shuffle)) }
-                    Spacer(Modifier.width(8.dp))
-                    ToggleChip(if (d.repeat == "one") Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, d.repeat != "off", if (d.repeat == "one") "Repeat one" else "Repeat") {
-                        c.send(d.id, JSONObject().put("type", "repeat").put("mode", when (d.repeat) { "off" -> "all"; "all" -> "one"; else -> "off" }))
-                    }
-                }
-                if (d.queue.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
-                    Text("Nothing is queued on ${d.name}", style = LoType.body, color = sub)
-                } else androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-                    itemsIndexed(d.queue) { i, t ->
-                        MediaRow(t.title, t.artists.joinToString(", ") { it.name }, t.thumbnailUrl, pad = 0.dp) { c.send(d.id, JSONObject().put("type", "skipto").put("offset", i + 1)) }
-                    }
-                }
-            } else {
+        PlayerFrame(
+            mode == 2, dragMod, onClose,
+            art = { at ->
                 Box(
-                    Modifier.weight(1f).fillMaxWidth().then(dragMod).pointerInput(d.id) {
+                    at.then(dragMod).pointerInput(d.id) {
                         detectHorizontalDragGestures(
                             onDragEnd = {
                                 skipScope.launch {
@@ -151,73 +128,98 @@ fun RemotePlayer(d: Dev, onClose: () -> Unit) = CompositionLocalProvider(LocalLo
                 ) {
                     Box(Modifier.fillMaxSize().graphicsLayer { translationX = skipX.value * 0.7f; rotationZ = skipX.value / 60f }) { Artwork(art, d.playing, tint, m?.thumbnailUrl) }
                 }
-                Spacer(Modifier.height(18.dp))
+            },
+            title = {
                 Column(Modifier.fillMaxWidth()) {
                     Text(m?.title ?: "Nothing playing", style = LoType.playerTitle.copy(fontSize = 21.sp, lineHeight = 26.sp), color = lo.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(d.artistLine(), style = LoType.body.copy(fontSize = 19.sp, lineHeight = 24.sp), color = sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-            }
-            Spacer(Modifier.height(10.dp))
-
-            val dragging = drag != null
-            val knob by animateDpAsState(if (dragging) 18.dp else 10.dp, spring(dampingRatio = 0.6f, stiffness = 500f), label = "rknob")
-            val thick by animateDpAsState(if (dragging) 8.dp else 4.dp, spring(stiffness = 600f), label = "rthick")
-            BoxWithConstraints(
-                Modifier.fillMaxWidth().height(22.dp)
-                    .pointerInput(dur) { detectTapGestures { o -> if (dur > 0) c.send(d.id, JSONObject().put("type", "seek").put("position", o.x / size.width * dur)) } }
-                    .pointerInput(dur) {
-                        detectHorizontalDragGestures(
-                            onDragStart = { o -> drag = (o.x / size.width).coerceIn(0f, 1f) },
-                            onDragEnd = { drag?.let { f -> c.send(d.id, JSONObject().put("type", "seek").put("position", f * dur)) }; drag = null },
-                            onDragCancel = { drag = null },
-                        ) { change, _ -> drag = (change.position.x / size.width).coerceIn(0f, 1f) }
-                    },
-                Alignment.CenterStart,
-            ) {
-                Box(Modifier.fillMaxWidth().height(thick).background(lo.grey.copy(alpha = 0.3f), CircleShape))
-                Box(Modifier.fillMaxWidth(frac).height(thick).background(lo.ink.copy(alpha = 0.85f), CircleShape))
-                Box(Modifier.offset(x = (maxWidth - knob) * frac).size(knob).background(lo.ink, CircleShape))
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(formatTime(((drag?.let { it * dur } ?: pos) * 1000).toLong()), style = LoType.caption.copy(fontSize = 11.sp), color = lo.grey)
-                Text("-" + formatTime(((dur - (drag?.let { it * dur } ?: pos)).coerceAtLeast(0.0) * 1000).toLong()), style = LoType.caption.copy(fontSize = 11.sp), color = lo.grey)
-            }
-
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                IconBtnV(Icons.Rounded.FastRewind, { c.send(d.id, "prev") }, size = 72.dp, iconSize = 52.dp)
-                PlayPauseBtn(d.playing, { c.send(d.id, "toggle") }, size = 84.dp, iconSize = 64.dp)
-                IconBtnV(Icons.Rounded.FastForward, { c.send(d.id, "next") }, size = 72.dp, iconSize = 52.dp)
-            }
-
-            var vol by remember(d.id) { mutableStateOf(d.volume.toFloat()) }
-            LaunchedEffect(d.volume) { vol = d.volume.toFloat() }
-            fun setVol(x: Float, w: Int, send: Boolean) {
-                vol = (x / w).coerceIn(0f, 1f)
-                if (send) c.send(d.id, JSONObject().put("type", "volume").put("volume", vol.toDouble()))
-            }
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                IcV(Icons.Rounded.VolumeMute, 16.dp, lo.grey)
+            },
+            queue = {
+                if (!tightQueue) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Cover(m?.thumbnailUrl, 48.dp, radius = 5.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(m?.title ?: "Nothing playing", style = LoType.body.copy(fontWeight = FontWeight.SemiBold), color = lo.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(d.artistLine(), style = LoType.sub, color = sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                Row(Modifier.fillMaxWidth().padding(top = if (tightQueue) 0.dp else 18.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Playing Next", style = LoType.body.copy(fontWeight = FontWeight.SemiBold), color = lo.ink, modifier = Modifier.weight(1f))
+                    ToggleChip(Icons.Rounded.Shuffle, d.shuffle, "Shuffle") { c.send(d.id, JSONObject().put("type", "shuffle").put("on", !d.shuffle)) }
+                    Spacer(Modifier.width(8.dp))
+                    ToggleChip(if (d.repeat == "one") Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, d.repeat != "off", if (d.repeat == "one") "Repeat one" else "Repeat") {
+                        c.send(d.id, JSONObject().put("type", "repeat").put("mode", when (d.repeat) { "off" -> "all"; "all" -> "one"; else -> "off" }))
+                    }
+                }
+                if (d.queue.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
+                    Text("Nothing is queued on ${d.name}", style = LoType.body, color = sub)
+                } else androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+                    itemsIndexed(d.queue) { i, t ->
+                        MediaRow(t.title, t.artists.joinToString(", ") { it.name }, t.thumbnailUrl, pad = 0.dp) { c.send(d.id, JSONObject().put("type", "skipto").put("offset", i + 1)) }
+                    }
+                }
+            },
+            controls = {
+                val dragging = drag != null
+                val knob by animateDpAsState(if (dragging) 18.dp else 10.dp, spring(dampingRatio = 0.6f, stiffness = 500f), label = "rknob")
+                val thick by animateDpAsState(if (dragging) 8.dp else 4.dp, spring(stiffness = 600f), label = "rthick")
                 BoxWithConstraints(
-                    Modifier.weight(1f).height(26.dp).padding(horizontal = 10.dp)
-                        .pointerInput(Unit) { detectTapGestures { o -> setVol(o.x, size.width, true) } }
-                        .pointerInput(Unit) { detectHorizontalDragGestures(onDragEnd = { c.send(d.id, JSONObject().put("type", "volume").put("volume", vol.toDouble())) }) { change, _ -> setVol(change.position.x, size.width, false) } },
+                    Modifier.fillMaxWidth().height(22.dp)
+                        .pointerInput(dur) { detectTapGestures { o -> if (dur > 0) c.send(d.id, JSONObject().put("type", "seek").put("position", o.x / size.width * dur)) } }
+                        .pointerInput(dur) {
+                            detectHorizontalDragGestures(
+                                onDragStart = { o -> drag = (o.x / size.width).coerceIn(0f, 1f) },
+                                onDragEnd = { drag?.let { f -> c.send(d.id, JSONObject().put("type", "seek").put("position", f * dur)) }; drag = null },
+                                onDragCancel = { drag = null },
+                            ) { change, _ -> drag = (change.position.x / size.width).coerceIn(0f, 1f) }
+                        },
                     Alignment.CenterStart,
                 ) {
-                    Box(Modifier.fillMaxWidth().height(4.dp).background(lo.grey.copy(alpha = 0.3f), CircleShape))
-                    Box(Modifier.fillMaxWidth(vol).height(4.dp).background(lo.ink.copy(alpha = 0.85f), CircleShape))
-                    Box(Modifier.offset(x = (maxWidth - 10.dp) * vol).size(10.dp).background(lo.ink, CircleShape))
+                    Box(Modifier.fillMaxWidth().height(thick).background(lo.grey.copy(alpha = 0.3f), CircleShape))
+                    Box(Modifier.fillMaxWidth(frac).height(thick).background(lo.ink.copy(alpha = 0.85f), CircleShape))
+                    Box(Modifier.offset(x = (maxWidth - knob) * frac).size(knob).background(lo.ink, CircleShape))
                 }
-                IcV(Icons.Rounded.VolumeUp, 16.dp, lo.grey)
-            }
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 14.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.a11y("Playing on ${d.name}").pressable(RoundedCornerShape(24.dp), onClick = openDevices).minTouch().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IcV(Icons.Rounded.Devices, 24.dp, lo.signal)
-                    Spacer(Modifier.width(6.dp))
-                    Text(d.name, style = LoType.small.copy(fontWeight = FontWeight.SemiBold), color = lo.signal, maxLines = 1)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(formatTime(((drag?.let { it * dur } ?: pos) * 1000).toLong()), style = LoType.caption.copy(fontSize = 11.sp), color = lo.grey)
+                    Text("-" + formatTime(((dur - (drag?.let { it * dur } ?: pos)).coerceAtLeast(0.0) * 1000).toLong()), style = LoType.caption.copy(fontSize = 11.sp), color = lo.grey)
                 }
-                IconBtnV(Icons.Rounded.FormatListBulleted, { mode = if (mode == 2) 0 else 2 }, size = 48.dp, iconSize = 24.dp, tint = if (mode == 2) lo.signal else sub)
-            }
-        }
+
+                Transport(d.playing, { c.send(d.id, "prev") }, { c.send(d.id, "toggle") }, { c.send(d.id, "next") })
+
+                var vol by remember(d.id) { mutableStateOf(d.volume.toFloat()) }
+                LaunchedEffect(d.volume) { vol = d.volume.toFloat() }
+                fun setVol(x: Float, w: Int, send: Boolean) {
+                    vol = (x / w).coerceIn(0f, 1f)
+                    if (send) c.send(d.id, JSONObject().put("type", "volume").put("volume", vol.toDouble()))
+                }
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IcV(Icons.Rounded.VolumeMute, 16.dp, lo.grey)
+                    BoxWithConstraints(
+                        Modifier.weight(1f).height(26.dp).padding(horizontal = 10.dp)
+                            .pointerInput(Unit) { detectTapGestures { o -> setVol(o.x, size.width, true) } }
+                            .pointerInput(Unit) { detectHorizontalDragGestures(onDragEnd = { c.send(d.id, JSONObject().put("type", "volume").put("volume", vol.toDouble())) }) { change, _ -> setVol(change.position.x, size.width, false) } },
+                        Alignment.CenterStart,
+                    ) {
+                        Box(Modifier.fillMaxWidth().height(4.dp).background(lo.grey.copy(alpha = 0.3f), CircleShape))
+                        Box(Modifier.fillMaxWidth(vol).height(4.dp).background(lo.ink.copy(alpha = 0.85f), CircleShape))
+                        Box(Modifier.offset(x = (maxWidth - 10.dp) * vol).size(10.dp).background(lo.ink, CircleShape))
+                    }
+                    IcV(Icons.Rounded.VolumeUp, 16.dp, lo.grey)
+                }
+            },
+            footer = {
+                Row(Modifier.fillMaxWidth().padding(top = if (short) 0.dp else 6.dp, bottom = if (short) 0.dp else 14.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.a11y("Playing on ${d.name}").pressable(RoundedCornerShape(24.dp), onClick = openDevices).minTouch().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IcV(Icons.Rounded.Devices, 24.dp, lo.signal)
+                        Spacer(Modifier.width(6.dp))
+                        Text(d.name, style = LoType.small.copy(fontWeight = FontWeight.SemiBold), color = lo.signal, maxLines = 1)
+                    }
+                    if (tightQueue && mode == 2) PlayPauseBtn(d.playing, { c.send(d.id, "toggle") }, size = 48.dp, iconSize = 34.dp)
+                    IconBtnV(Icons.Rounded.FormatListBulleted, { mode = if (mode == 2) 0 else 2 }, size = 48.dp, iconSize = 24.dp, tint = if (mode == 2) lo.signal else sub)
+                }
+            },
+        )
     }
 }
 
@@ -236,13 +238,15 @@ fun DevicesSheet(onDismiss: () -> Unit) {
             Text("Connect to a device", style = LoType.playerTitle.copy(fontSize = 20.sp), color = lo.ink)
             if (!state.online) Text("Offline", style = LoType.small, color = lo.grey, modifier = Modifier.padding(top = 4.dp))
             Spacer(Modifier.height(10.dp))
-            DeviceRow(Icons.Rounded.PhoneAndroid, "This phone", if (localActive) "Playing here" else "Tap to play here", localActive, false) { c.transferTo(c.selfId); sheet.dismiss() }
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+            DeviceRow(Icons.Rounded.PhoneAndroid, if (androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) "This tablet" else "This phone", if (localActive) "Playing here" else "Tap to play here", localActive, false) { c.transferTo(c.selfId); sheet.dismiss() }
             others.forEach { d ->
                 Hairline(44.dp)
                 val on = remote?.id == d.id
                 DeviceRow(deviceIcon(d), d.name, (if (d.playing) "Playing" else if (d.track != null) "Paused" else "Idle") + (d.track?.let { " · ${it.title}" } ?: ""), on, d.playing) { c.transferTo(d.id); sheet.dismiss() }
             }
             if (others.isEmpty()) DeviceRow(Icons.Rounded.Language, "Web", "Offline", false, false) { }
+            }
     }
 }
 

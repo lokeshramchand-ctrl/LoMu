@@ -80,6 +80,8 @@ fun HomeScreen() {
     val remoteQueue by (sync?.remoteQueue ?: noQueue).collectAsState()
     val lo = LocalLo.current
     val ctx = androidx.compose.ui.platform.LocalContext.current
+    val layout = LocalLayout.current
+    val repeatTile = if (layout.columns > 2 && !layout.short) 120.dp else 92.dp
     var recsLoaded by remember { mutableStateOf(sync == null) }
     var recsRaw by remember { mutableStateOf(runCatching { sync?.cachedRecs() }.getOrNull().orEmpty()) }
     LaunchedEffect(syncState.user, syncState.status.startsWith("Up to date")) {
@@ -139,7 +141,11 @@ fun HomeScreen() {
                 Text("Dismiss", style = LoType.small, color = lo.grey, modifier = Modifier.padding(start = 20.dp, bottom = 4.dp).pressable { sync?.dismissRemoteQueue() })
             }
         }
-        if (feature != null) item { FeatureCard(feature) }
+        if (feature != null) item {
+            Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                picks.take(layout.features).forEach { FeatureCard(it, Modifier.weight(1f)) }
+            }
+        }
         if (onRepeat.isNotEmpty()) item {
             Column(Modifier.appear(2)) {
                 Row(Modifier.fillMaxWidth().pressable(RoundedCornerShape(0.dp)) { MixStore.title = "On Repeat"; MixStore.why = emptyMap(); MixStore.tracks = onRepeat; nav.push(Screen.Mix) }.padding(start = 20.dp, end = 20.dp, top = 26.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -150,8 +156,8 @@ fun HomeScreen() {
                 LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(onRepeat.take(50), key = { it.id }) { m ->
                         val at = onRepeat.indexOf(m)
-                        Column(Modifier.width(92.dp).pressable(RoundedCornerShape(4.dp)) { player?.playMediaItems("On Repeat", onRepeat.map { it.toMediaItem() }, at) }) {
-                            Cover(m.thumbnailUrl, 92.dp, radius = 18.dp)
+                        Column(Modifier.width(repeatTile).pressable(RoundedCornerShape(4.dp)) { player?.playMediaItems("On Repeat", onRepeat.map { it.toMediaItem() }, at) }) {
+                            Cover(m.thumbnailUrl, repeatTile, radius = 18.dp)
                             Text(m.title, style = LoType.small.copy(fontSize = 13.sp), color = lo.ink, fontWeight = if (now == m.id) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
                         }
                     }
@@ -172,7 +178,7 @@ fun HomeScreen() {
 }
 
 @Composable
-private fun FeatureCard(m: MediaMetadata) {
+private fun FeatureCard(m: MediaMetadata, modifier: Modifier) {
     val lo = LocalLo.current
     val player = LocalPlayer.current
     val sync = LocalSync.current
@@ -187,7 +193,7 @@ private fun FeatureCard(m: MediaMetadata) {
     val current by (player?.mediaMetadata ?: noMeta).collectAsState()
     val isPlaying by (player?.isPlaying ?: noPlaying).collectAsState()
     val here = current?.id == m.id
-    Box(Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth().background(lo.feature, shape).pressable(shape) { if (here) player?.togglePlayPause() else player?.playRadio(m) }) {
+    Box(modifier.background(lo.feature, shape).pressable(shape) { if (here) player?.togglePlayPause() else player?.playRadio(m) }) {
         Row(Modifier.padding(14.dp)) {
             Cover(m.thumbnailUrl, 112.dp, radius = 18.dp)
             Spacer(Modifier.width(16.dp))
@@ -241,6 +247,7 @@ fun LibraryScreen() {
     val artistsFlow = remember(player) { player?.database?.artistsBookmarkedByCreateDateAsc() ?: flowOf(emptyList()) }
     val artists = artistsFlow.collectAsState(emptyList()).value.filter { it.artist.isYouTubeArtist && !it.artist.isLocal }
     var filter by remember { mutableStateOf(0) }
+    val columns = LocalLayout.current.columns
     val dl = rememberDownloadSummary()
 
     class Card(val title: String, val line: String, val thumb: String?, val round: Boolean = false, val go: () -> Unit)
@@ -269,18 +276,18 @@ fun LibraryScreen() {
                 Pill("Import from YouTube Music", { nav.push(Screen.Import) }, accent = true, icon = Ph.Download)
             }
         }
-        val rows = shown.chunked(2)
+        val rows = shown.chunked(columns)
         items(rows.size) { r ->
             Row(Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 rows[r].forEachIndexed { c, card ->
                     val shape = RoundedCornerShape(24.dp)
-                    Column(Modifier.weight(1f).background(tileColor(r * 2 + c), shape).pressable(shape, onClick = card.go).padding(horizontal = 12.dp, vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.weight(1f).background(tileColor(r * columns + c), shape).pressable(shape, onClick = card.go).padding(horizontal = 12.dp, vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         BoxWithConstraints(Modifier.fillMaxWidth(), Alignment.Center) { Cover(card.thumb, maxWidth * 0.72f, round = card.round, radius = 16.dp) }
                         Text(card.title, style = LoType.body.copy(fontWeight = FontWeight.Medium, fontSize = 16.sp), color = lo.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
                         Text(card.line, style = LoType.small, color = lo.grey, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                     }
                 }
-                if (rows[r].size == 1) Spacer(Modifier.weight(1f))
+                repeat(columns - rows[r].size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -309,7 +316,7 @@ fun CreateScreen() {
         }
     }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPad())) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = sidePad(), end = sidePad(), bottom = bottomPad())) {
         item { SoundTitle("Create", "Make something new") }
         item {
             val shape = RoundedCornerShape(26.dp)
@@ -360,17 +367,18 @@ private fun CreateCard(icon: Ph, title: String, line: String, fill: Color, onCli
 @Composable
 private fun MixTiles(heading: String, shelves: List<com.lomu.app.sync.SyncClient.RecShelf>, appearAt: Int) {
     val nav = LocalNav.current
+    val columns = LocalLayout.current.columns
     Column(Modifier.appear(3 + appearAt)) {
         SoundSection(heading)
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            shelves.chunked(2).forEachIndexed { r, row ->
+            shelves.chunked(columns).forEachIndexed { r, row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     row.forEachIndexed { c, mix ->
-                        PickTile(mix.title, mix.subtitle.orEmpty(), mix.tracks.firstOrNull()?.thumbnailUrl, tileColor(r * 2 + c), Modifier.weight(1f)) {
+                        PickTile(mix.title, mix.subtitle.orEmpty(), mix.tracks.firstOrNull()?.thumbnailUrl, tileColor(r * columns + c), Modifier.weight(1f)) {
                             MixStore.title = mix.title; MixStore.tracks = mix.tracks; MixStore.why = mix.why; nav.push(Screen.Mix)
                         }
                     }
-                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
