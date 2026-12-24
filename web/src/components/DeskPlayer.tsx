@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { usePlayer } from '@/player/store';
 import { useLibrary } from '@/player/library';
-import { useArt } from '@/data/queries';
+import { useStageArt } from '@/data/queries';
 import { appleArt } from '@/lib/artwork';
 import type { Track } from '@/lib/types';
 import { HiArt } from './Art';
@@ -48,8 +48,8 @@ export function DeskPlayer({ track, remote }: { track: Track; remote: Device | n
   };
   const liked = useLibrary((s) => !!s.liked[track.id]);
   const P = usePlayer.getState();
-  const art = track.thumb ? `url("${track.thumb}")` : undefined;
-  const hi = useArt(track, expanded).data?.base;
+  const { hi, cover } = useStageArt(track, expanded);
+  const art = cover ? `url("${cover}")` : undefined;
   const glow = hi ? `url("${appleArt(hi, 200)}")` : art;
   const close = () => P.setExpanded(false);
   const tilt = (e: React.PointerEvent<HTMLDivElement>) => {

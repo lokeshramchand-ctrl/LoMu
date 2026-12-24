@@ -1,6 +1,7 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import { stageArt } from '@/lib/artwork';
 import type { Shelf, Track } from '@/lib/types';
 
 const long = { staleTime: 10 * 60_000 };
@@ -24,3 +25,7 @@ export const useLyrics = (t: Track | undefined) =>
   useQuery({ queryKey: ['lyrics', t?.id], queryFn: () => api.lyrics(t!), enabled: !!t, staleTime: Infinity });
 export const useArt = (t: Track | undefined, on = true) =>
   useQuery({ queryKey: ['art', t?.id], queryFn: () => api.art(t!), enabled: !!t && on, staleTime: Infinity, gcTime: 30 * 60_000, retry: false });
+export const useStageArt = (t: Track | undefined, on = true) => {
+  const { data, isLoading } = useArt(t, on);
+  return { hi: data?.base, cover: stageArt(t?.thumb, data?.base, isLoading) };
+};

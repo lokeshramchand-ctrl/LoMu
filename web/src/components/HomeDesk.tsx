@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { artistNames, fmtTime } from '@/lib/format';
 import { appleArt, googleArt } from '@/lib/artwork';
-import { useArt } from '@/data/queries';
+import { useStageArt } from '@/data/queries';
 import type { Shelf, Track } from '@/lib/types';
 import { Cover, HiArt } from './Art';
 import { Icon } from './Icon';
@@ -18,7 +18,7 @@ export function DeskTop({ heroes, daily, day, moments, onRepeat, cur }: { heroes
   const songs = h.items.filter((x): x is Track => x.kind === 'song');
   const t = songs[0];
   const liked = useLibrary((s) => (t ? !!s.liked[t.id] : false));
-  const hi = useArt(t).data?.base;
+  const { hi, cover } = useStageArt(t);
 
   useEffect(() => {
     if (heroes.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -27,7 +27,7 @@ export function DeskTop({ heroes, daily, day, moments, onRepeat, cur }: { heroes
   }, [heroes.length]);
 
   if (!t) return null;
-  const bg = t.thumb ? `url("${t.thumb}")` : undefined;
+  const bg = cover ? `url("${cover}")` : undefined;
   return (
     <div className="hd d-only">
       <section className="hero" aria-label="Featured">

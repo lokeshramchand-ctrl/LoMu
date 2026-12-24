@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appleArt, cleanTitle, googleArt, pickArtwork, type AppleSong } from '@/lib/artwork';
+import { appleArt, cleanTitle, googleArt, pickArtwork, stageArt, type AppleSong } from '@/lib/artwork';
 
 const art = (n: string) => `https://is1-ssl.mzstatic.com/image/thumb/Music/v4/${n}.jpg/100x100bb.jpg`;
 const song = (trackName: string, artistName: string, collectionName: string, n: string, secs?: number): AppleSong => ({
@@ -48,6 +48,16 @@ describe('artwork', () => {
     const results = [song('Yellow', 'Nate & Kalynn', 'Yellow', 'x'), song('Yellow Submarine', 'The Beatles', 'Revolver', 'y'), song('Yellow (Live)', 'Coldplay', 'Live', 'z')];
     expect(pickArtwork(results, { title: 'Yellow', artist: 'Coldplay' })).toBeNull();
     expect(pickArtwork([], { title: 'Yellow', artist: 'Coldplay' })).toBeNull();
+  });
+
+  it('never shows a video frame while the real cover is being looked up', () => {
+    const frame = 'https://i.ytimg.com/vi/x/hq720.jpg';
+    const square = 'https://lh3.googleusercontent.com/abc=w544-h544-l90-rj';
+    expect(stageArt(frame, undefined, true)).toBeUndefined();
+    expect(stageArt(frame, 'https://a/b.jpg', false)).toBe('https://a/b.jpg/200x200bb.jpg');
+    expect(stageArt(frame, null, false)).toBe(frame);
+    expect(stageArt(square, undefined, true)).toBe(square);
+    expect(stageArt(square, 'https://a/b.jpg', false)).toBe(square);
   });
 
   it('builds sized URLs', () => {

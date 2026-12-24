@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useEffect, useSyncExternalStore } from 'react';
 import { currentTrack, usePlayer } from '@/player/store';
 import { useLibrary } from '@/player/library';
+import { useStageArt } from '@/data/queries';
 import { artistNames } from '@/lib/format';
 import type { Track } from '@/lib/types';
 import { Cover, HiArt } from './Art';
@@ -32,6 +33,7 @@ export function FullPlayer() {
   const repeat = usePlayer((s) => s.repeat);
   const buffering = usePlayer((s) => s.buffering);
   const liked = useLibrary((s) => (track ? !!s.liked[track.id] : false));
+  const { cover } = useStageArt(track, expanded);
   const P = usePlayer.getState();
 
   useEffect(() => {
@@ -61,7 +63,7 @@ export function FullPlayer() {
       <div className={`body${panel ? ' with-panel' : ''}`}>
         <div className="stage">
           <div className="art">
-            <Cover src={track.thumb} size="100%" radius={8} />
+            <Cover src={cover} size="100%" radius={8} />
             <HiArt track={track} px={1200} on={expanded} radius={8} />
           </div>
 

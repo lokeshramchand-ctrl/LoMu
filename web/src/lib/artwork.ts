@@ -51,3 +51,9 @@ export const appleArt = (base: string, px: number) => `${base}/${px}x${px}bb.jpg
 // Google artwork accepts any size up to its original upload.
 export const googleArt = (url: string | undefined, px: number) =>
   url && /googleusercontent\.com|ggpht\.com/.test(url) ? `${url.split('=')[0]}=w${px}-h${px}-l90-rj` : url;
+
+export const stageArt = (thumb: string | undefined, base: string | null | undefined, loading: boolean) => {
+  if (!thumb?.includes('i.ytimg.com')) return thumb;
+  if (base) return appleArt(base, 200);
+  return loading ? undefined : thumb;
+};
