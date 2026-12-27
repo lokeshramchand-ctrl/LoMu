@@ -106,21 +106,6 @@ export async function clearAuthCookies() {
   c.delete('lomu_rt');
 }
 
-// On globalThis because the startup hook and the route handlers are bundled separately and would each get their own copy.
-type G = typeof globalThis & { __lomuSetupCode?: string };
-
-// The code first-run setup needs. On a public deployment with none configured, make one and print it, so a fresh server can never be claimed by whoever finds it first.
-export function setupCode(): string | null {
-  if (process.env.LOMU_SETUP_CODE) return process.env.LOMU_SETUP_CODE;
-  if (process.env.LOMU_REQUIRE_HTTPS !== '1' || hasOwner()) return null;
-  const g = globalThis as G;
-  if (!g.__lomuSetupCode) {
-    g.__lomuSetupCode = crypto.randomBytes(9).toString('base64url');
-    audit('setup_code_generated', { code: g.__lomuSetupCode, note: 'LOMU_SETUP_CODE is not set; use this code to create the first account' });
-  }
-  return g.__lomuSetupCode;
-}
-
 export const isLocalMode = () => !!process.env.LOMU_LOCAL_TOKEN;
 
 async function localOwner(h: Headers): Promise<User | null> {

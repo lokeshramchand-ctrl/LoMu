@@ -12,7 +12,7 @@ async function session() {
   const res = await fetch(`${base}/api/auth/${st.setup ? 'login' : 'setup'}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ username: USER, password: PASS, code: process.env.LOMU_SETUP_CODE }),
+    body: JSON.stringify({ username: USER, password: PASS }),
   });
   if (!res.ok) throw new Error(`could not sign in: ${await res.text()}`);
   return res.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
@@ -54,7 +54,7 @@ async function shot(name, path, { mobile = false, dark = false, before } = {}) {
     hasTouch: mobile,
   });
   const status = await (await ctx.request.get(`${base}/api/auth/status`)).json();
-  if (!status.setup) await ctx.request.post(`${base}/api/auth/setup`, { data: { username: USER, password: PASS, code: process.env.LOMU_SETUP_CODE } });
+  if (!status.setup) await ctx.request.post(`${base}/api/auth/setup`, { data: { username: USER, password: PASS } });
   else await ctx.request.post(`${base}/api/auth/login`, { data: { username: USER, password: PASS } });
   await ctx.addInitScript((s) => {
     for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);

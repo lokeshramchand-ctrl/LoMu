@@ -16,7 +16,6 @@ WORKDIR /app
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 
 # No secret is baked into the image. Set these in Coolify (Environment Variables, mark as secret):
-#   LOMU_SETUP_CODE   code needed to create the first account. Unset: a one-time code is printed in the container log at startup.
 #   LOMU_JWT_SECRET   32+ characters, signs sessions. Unset: a key is generated and kept in the /data volume.
 #   LOMU_PROXY_HOPS   proxies in front of the app. Coolify's Traefik alone is 1 (the default); behind Cloudflare or a tunnel as well it is 2.
 #                     If the log shows "proxy_hops_mismatch", this value is wrong and every visitor shares one rate-limit bucket.

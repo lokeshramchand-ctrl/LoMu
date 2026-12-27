@@ -1,5 +1,5 @@
 import { clientIp, guard, limiter, scaled } from '@/server/ratelimit';
-import { currentUser, hasOwner, isLocalMode, maxUsers, setupCode, userCount } from '@/server/auth';
+import { currentUser, hasOwner, isLocalMode, maxUsers, userCount } from '@/server/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +13,6 @@ export async function GET(req: Request) {
     setup: hasOwner(),
     user: user?.username ?? null,
     role: user?.role ?? null,
-    needsCode: !hasOwner() && !!setupCode(),
     local: isLocalMode(),
     ...(user ? { seats: maxUsers() - userCount(), lan: process.env.LOMU_LAN_ADDRESS || null } : {}),
   });

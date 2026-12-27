@@ -27,9 +27,9 @@ chown -R lomu:lomu "$APP"
 
 install -m 644 "$APP/deploy/lomu.service" /etc/systemd/system/lomu.service
 if [ ! -f /etc/lomu.env ]; then
-  (umask 077; printf 'LOMU_SETUP_CODE=%s\nLOMU_JWT_SECRET=%s\n' "$(head -c 12 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 12)" "$(head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 48)" > /etc/lomu.env)
+  (umask 077; printf 'LOMU_JWT_SECRET=%s\n' "$(head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 48)" > /etc/lomu.env)
   chmod 600 /etc/lomu.env
-  echo "Setup code written to /etc/lomu.env (needed once, when you create your account)."
+  echo "Create your account right after this finishes: the first account becomes the owner."
 fi
 if [ -d /etc/fail2ban ]; then
   install -m 644 "$APP/deploy/fail2ban/lomu-filter.conf" /etc/fail2ban/filter.d/lomu.conf

@@ -141,7 +141,7 @@ test('song menu: every entry works, and queue actions follow the steered device'
   await request.post('/api/auth/setup', { data: { username: USER, password: PASS } });
   await login(page);
   await page.goto('/search?q=despacito');
-  const row = page.locator('[role="button"]').filter({ hasText: /Despacito/i }).first();
+  const row = page.getByRole('region', { name: 'Songs' }).locator('[role="button"]').filter({ hasText: /Despacito/i }).first();
   await expect(row).toBeVisible({ timeout: 45_000 });
   const open = async () => {
     await row.hover();

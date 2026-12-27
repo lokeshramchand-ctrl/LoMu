@@ -57,7 +57,7 @@ npm start              # listens on 0.0.0.0:4100
 
 ```bash
 docker build -t lomu web
-docker run -d -p 4100:4100 -v lomu-data:/data -e LOMU_SETUP_CODE=pick-a-secret lomu
+docker run -d -p 4100:4100 -v lomu-data:/data lomu
 ```
 
 ### Linux server without Docker
@@ -78,9 +78,8 @@ All settings are environment variables.
 |---|---|---|
 | `LOMU_DATA_DIR` | `~/.lomu` | Where `lomu.db` lives |
 | `LOMU_CACHE_DIR` | OS temp | youtubei.js cache |
-| `LOMU_SETUP_CODE` | unset | Code required to create the owner account, so nobody who finds the URL first can claim it. When unset on a public deployment (`LOMU_REQUIRE_HTTPS=1`) a one-time code is generated and printed in the server log |
 | `LOMU_SECURE_COOKIES` | off | Set to `1` behind HTTPS |
-| `LOMU_MAX_USERS` | `4` | Accounts allowed (owner plus guests) |
+| `LOMU_MAX_USERS` | `4` | Accounts allowed (owner plus guests). The first account created is the owner; anyone who can reach the server can then sign up until this limit, so set it to the number of people you have to close sign-up |
 | `LOMU_MAX_DOCS` | `300000` | Per-account row ceiling |
 | `LOMU_PROXY_HOPS` | `1` | Reverse proxies in front of the app, used by the sign-in rate limit |
 | `LOMU_REGION` | `IN` | YouTube catalogue region |

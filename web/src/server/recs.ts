@@ -184,6 +184,14 @@ export async function warmRadioPool(uid: number): Promise<number> {
   return new Set([...map.values()].flat().map((t) => t.id)).size;
 }
 
+async function nameSongs(shelves: Shelf[]): Promise<Shelf[]> {
+  const nameless = (t: Shelf['items'][number]) => t.kind === 'song' && t.title === 'Unknown' && !t.artists.length;
+  const ids = [...new Set(shelves.flatMap((s) => s.items.filter(nameless).map((t) => t.id)))].slice(0, 10);
+  if (!ids.length) return shelves;
+  const found = new Map((await Promise.all(ids.map((id) => radio(id).catch(() => [])))).map((list, i) => [ids[i], list.find((t) => t.id === ids[i])]));
+  return shelves.map((s) => ({ ...s, items: s.items.map((t) => (nameless(t) ? ({ ...t, ...found.get(t.id) } as Track) : t)) }));
+}
+
 export function buildMixes(uid: number, tz?: number): Promise<Shelf[]> {
   return cached(`recs:u${uid}:mixes:${tz ?? 'srv'}`, 3 * 60_000, async () => {
     const aff = await userAffinity(uid);
@@ -228,7 +236,7 @@ export function buildMixes(uid: number, tz?: number): Promise<Shelf[]> {
     }
     shelves.push(...starter);
     remember(c);
-    return withoutBlocked(shelves, aff);
+    return withoutBlocked(await nameSongs(shelves), aff);
   }, BUILD_MS);
 }
 

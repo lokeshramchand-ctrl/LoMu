@@ -246,7 +246,7 @@ class SyncClient @Inject constructor(
                 val body = r.body?.string().orEmpty()
                 if (r.code != 200) return@withContext false to "The server answered ${r.code}. Is this the LoMu address?"
                 val o = JSONObject(body.ifBlank { "{}" })
-                true to if (o.optBoolean("setup")) "Server is up. Sign in with your account." else "Server is up. Create your account (you need the setup code)."
+                true to if (o.optBoolean("setup")) "Server is up. Sign in, or create an account." else "Server is up. Create your account."
             }
         } catch (e: Exception) {
             false to "Can't reach the server (${e.javaClass.simpleName}). Check the address and that you have internet."
@@ -772,7 +772,16 @@ class SyncClient @Inject constructor(
         }.filter { it.tracks.isNotEmpty() }
     }
 
+    private suspend fun nameUnknownSongs() {
+        val ids = database.unnamedSongIds()
+        if (ids.isEmpty()) return
+        com.music.innertube.YouTube.queue(ids).getOrNull()?.forEach { found ->
+            database.withTransaction { song(found.id).first()?.let { update(it, found.toMediaMetadata()) } }
+        }
+    }
+
     private suspend fun loadDocs(): Pair<List<PlayDoc>, List<LikeDoc>> {
+        runCatching { nameUnknownSongs() }
         val liked = database.likedSongs(SongSortType.CREATE_DATE, true).first()
         val likes = liked.mapNotNull { s ->
             val m = trackToMetadata(songToTrack(s)) ?: return@mapNotNull null

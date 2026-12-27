@@ -42,4 +42,13 @@ describe('building the home shelves', () => {
     expect(ids).toContain('a3');
     expect(ids).not.toContain('a1');
   });
+
+  it('a song saved as Unknown gets its real title and artist back', async () => {
+    const at = Date.now() - 60_000;
+    const nameless = { kind: 'song', id: 'A_l9IDR3bDE', title: 'Unknown', artists: [] };
+    sync.push(3, [{ kind: 'play', key: `${at}:A_l9IDR3bDE`, value: { track: nameless, at, playedMs: 200000, completed: true, skipped: false }, updated: at }]);
+    vi.spyOn(await import('@/server/catalog'), 'radio').mockResolvedValue([{ ...song('A_l9IDR3bDE', 'ananya'), title: 'moonlight' }] as never);
+    const repeat = (await recs.buildMixes(3, -330)).find((s) => s.title === 'On Repeat');
+    expect(repeat?.items[0]).toMatchObject({ title: 'moonlight', artists: [{ name: 'ananya' }], via: 'repeat' });
+  });
 });

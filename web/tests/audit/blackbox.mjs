@@ -1,5 +1,4 @@
 const BASE = (process.argv[2] ?? 'http://localhost:4300').replace(/\/+$/, '');
-const CODE = process.argv[3] ?? '';
 const PW = 'correct horse battery';
 
 let pass = 0;
@@ -63,17 +62,13 @@ async function login(name, password = PW, headers = {}) {
 section('first-run setup');
 let r = await call('GET', '/api/auth/status');
 ok(r.json?.setup === false, 'fresh server reports setup=false');
-if (CODE) {
-  r = await call('POST', '/api/auth/setup', { body: { username: 'owner', password: PW, code: 'wrong' } });
-  ok(r.status === 400, 'setup with a wrong code is refused', r.status);
-}
-r = await call('POST', '/api/auth/setup', { body: { username: 'owner', password: 'short', code: CODE } });
+r = await call('POST', '/api/auth/setup', { body: { username: 'owner', password: 'short' } });
 ok(r.status === 400, 'setup with a short password is refused');
-r = await call('POST', '/api/auth/setup', { body: { username: 'owner', password: PW, code: CODE } });
+r = await call('POST', '/api/auth/setup', { body: { username: 'owner', password: PW } });
 ok(r.status === 200 && r.json?.role === 'admin' && r.json?.access, 'owner setup works and is admin', r.status + ' ' + r.text.slice(0, 80));
 users.owner = r.json;
-r = await call('POST', '/api/auth/setup', { body: { username: 'second', password: PW, code: CODE } });
-ok(r.status === 400, 'a second setup is refused');
+r = await call('POST', '/api/auth/setup', { body: { username: 'OWNER', password: PW } });
+ok(r.status === 400, 'nobody can sign up over the owner');
 
 section('every protected route refuses anonymous callers');
 const protectedRoutes = [
@@ -101,12 +96,16 @@ section('account management (owner + 3 guests)');
 const T = users.owner.access;
 r = await call('GET', '/api/users', { token: T });
 ok(r.status === 200 && r.json.users.length === 1 && r.json.max === 4, 'admin lists users', r.text.slice(0, 80));
-for (const n of ['guest1', 'guest2', 'guest3']) {
+r = await call('POST', '/api/auth/setup', { body: { username: 'guest1', password: PW } });
+ok(r.status === 200 && r.json.role === 'user' && r.json.access, 'a guest signs up and is not admin', r.text.slice(0, 80));
+for (const n of ['guest2', 'guest3']) {
   r = await call('POST', '/api/users', { token: T, body: { username: n, password: PW } });
   ok(r.status === 200 && r.json.user.role === 'user', `admin creates ${n}`, r.text.slice(0, 80));
 }
 r = await call('POST', '/api/users', { token: T, body: { username: 'guest4', password: PW } });
 ok(r.status === 400 && /limited/.test(r.json?.error ?? ''), 'a 5th account is refused', r.text.slice(0, 80));
+r = await call('POST', '/api/auth/setup', { body: { username: 'guest4', password: PW } });
+ok(r.status === 400 && /limited/.test(r.json?.error ?? ''), 'sign-up is refused once the server is full', r.text.slice(0, 80));
 r = await call('POST', '/api/users', { token: T, body: { username: 'GUEST1', password: PW } });
 ok(r.status === 400, 'duplicate name (different case) refused');
 r = await call('POST', '/api/users', { token: T, body: { username: "bad name'; DROP TABLE users;--", password: PW } });

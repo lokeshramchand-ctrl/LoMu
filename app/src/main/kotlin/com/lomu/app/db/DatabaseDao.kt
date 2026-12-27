@@ -144,6 +144,9 @@ interface DatabaseDao {
     @Query("SELECT title FROM song WHERE id = :songId")
     suspend fun songTitle(songId: String): String?
 
+    @Query("SELECT id FROM song WHERE title = 'Unknown' AND id NOT IN (SELECT songId FROM song_artist_map) LIMIT 50")
+    suspend fun unnamedSongIds(): List<String>
+
     fun likedSongs(
         sortType: SongSortType,
         descending: Boolean,

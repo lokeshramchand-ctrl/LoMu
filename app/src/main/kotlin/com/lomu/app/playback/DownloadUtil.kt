@@ -309,6 +309,7 @@ constructor(
         val mine = prefs.getStringSet("offlineMixIds", emptySet()).orEmpty()
         val have = downloads.value
         val added = wanted.filter { have[it.id] == null }
+        database.withTransaction { added.forEach { insert(it) } }
         downloadSongs(appContext, added.map { DownloadTarget(it.id, it.title) }, have)
         removeDownloads(appContext, (mine - ids - database.likedSongIds().first().toSet()).toList())
         prefs.edit().putStringSet("offlineMixIds", (mine intersect ids) + added.map { it.id }).apply()

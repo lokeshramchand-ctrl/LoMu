@@ -5,14 +5,13 @@ import { onSignedOut, refreshSession } from '@/lib/http';
 type AuthState = {
   status: 'loading' | 'setup' | 'login' | 'ready';
   user: string | null;
-  needsCode: boolean;
   admin: boolean;
   local: boolean;
   error: string | null;
   sync: 'off' | 'syncing' | 'live' | 'error';
   lastSync: number | null;
   refresh: () => Promise<void>;
-  submit: (mode: 'setup' | 'login', username: string, password: string, code?: string) => Promise<void>;
+  submit: (mode: 'setup' | 'login', username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
 };
 
@@ -32,7 +31,6 @@ export function adoptAccount(user: string): boolean {
 export const useAuth = create<AuthState>((set, get) => ({
   status: 'loading',
   user: null,
-  needsCode: false,
   admin: false,
   local: false,
   error: null,
@@ -41,9 +39,9 @@ export const useAuth = create<AuthState>((set, get) => ({
   async refresh() {
     try {
       const r = await fetch('/api/auth/status', { cache: 'no-store' });
-      const s = (await r.json()) as { setup: boolean; user: string | null; role?: 'admin' | 'user' | null; needsCode?: boolean; local?: boolean };
+      const s = (await r.json()) as { setup: boolean; user: string | null; role?: 'admin' | 'user' | null; local?: boolean };
       set({ local: !!s.local, admin: s.role === 'admin' });
-      if (!s.setup) return set({ status: 'setup', user: null, needsCode: !!s.needsCode });
+      if (!s.setup) return set({ status: 'setup', user: null });
       if (s.user) {
         if (!s.local && adoptAccount(s.user)) return location.reload();
         set({ status: 'ready', user: s.user });
@@ -55,11 +53,11 @@ export const useAuth = create<AuthState>((set, get) => ({
       set({ status: 'ready', user: get().user });
     }
   },
-  async submit(mode, username, password, code) {
+  async submit(mode, username, password) {
     set({ error: null });
     let r: Response;
     try {
-      r = await fetch(`/api/auth/${mode}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username, password, code }) });
+      r = await fetch(`/api/auth/${mode}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username, password }) });
     } catch {
       return set({ error: 'Could not reach the LoMu server. Check your connection and try again.' });
     }

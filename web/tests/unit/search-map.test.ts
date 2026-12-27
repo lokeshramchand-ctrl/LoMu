@@ -28,6 +28,10 @@ describe('search results', () => {
     expect(cardItems(card('', { videoId: 'kJQP7kiw5Fk' })).top).toMatchObject({ kind: 'song', id: 'kJQP7kiw5Fk' });
   });
 
+  it('a music video card is marked as a video', () => {
+    expect(cardItems({ ...card('', { videoId: 'kJQP7kiw5Fk' }), subtitle: { text: 'Video • Luis Fonsi • 9B views' } }).top).toMatchObject({ kind: 'song', video: true });
+  });
+
   it('a podcast episode shows the show, not its date', () => {
     const ep = { ...song('V61NWC0djbc', run('Episode'), run(' • '), run('Mar 30, 2023'), run(' • '), run('Conan', 'MPSPPLx')), item_type: 'non_music_track' };
     expect(toItem(ep)).toMatchObject({ artists: [{ name: 'Conan' }] });

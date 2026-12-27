@@ -5,8 +5,7 @@ import { useAuth } from '@/player/auth';
 import { startSync, stopSync } from '@/player/sync';
 
 export function AuthGate({ children }: { children: React.ReactNode }) {
-  const { status, error, needsCode, refresh, submit } = useAuth();
-  const [code, setCode] = useState('');
+  const { status, error, refresh, submit } = useAuth();
   const [u, setU] = useState('');
   const [p, setP] = useState('');
   const [busy, setBusy] = useState(false);
@@ -44,7 +43,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true);
-          await submit(mode, u, p, code);
+          await submit(mode, u, p);
           setBusy(false);
         }}
       >
@@ -65,13 +64,6 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           onChange={(e) => setP(e.target.value)}
         />
         {mode === 'setup' && <span id="gate-pass-rule" className="rule">At least 8 characters.</span>}
-        {mode === 'setup' && needsCode && (
-          <>
-            <label htmlFor="gate-code">Setup code</label>
-            <input id="gate-code" maxLength={200} name="setup-code" spellCheck={false} autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} />
-            <span className="rule">It is in the server config or its log.</span>
-          </>
-        )}
         {error && <div className="err" role="alert">{error}</div>}
         <button disabled={busy || !u || !p}>{busy ? (mode === 'setup' ? 'Creating account…' : 'Signing in…') : mode === 'setup' ? 'Create account' : 'Sign in'}</button>
         <p className="legal-line">By continuing you agree to the <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy</Link> pages.</p>

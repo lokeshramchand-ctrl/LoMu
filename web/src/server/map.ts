@@ -154,7 +154,8 @@ function guessCardKind(card: any): string {
   if (/ARTIST/.test(page)) return 'artist';
   if (/ALBUM/.test(page)) return 'album';
   if (/PLAYLIST/.test(page)) return 'playlist';
-  return card.title?.endpoint?.payload?.videoId ? 'song' : '';
+  if (!card.title?.endpoint?.payload?.videoId) return '';
+  return /^Video\b/.test(txt(card.subtitle)) ? 'video' : 'song';
 }
 
 export function cardItems(card: any): { top?: Item; items: Item[] } {
