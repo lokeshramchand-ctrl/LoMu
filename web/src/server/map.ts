@@ -59,6 +59,8 @@ function artistsOf(node: any): ArtistRef[] {
     .filter((r) => isChannel(r?.endpoint?.payload?.browseId))
     .map((r) => ({ id: r.endpoint.payload.browseId, name: txt(r.text) }));
   if (linked.length) return dedupe(linked);
+  const show = runs.find((r) => r?.endpoint?.payload?.browseId?.startsWith('MPSP'));
+  if (show) return [{ name: txt(show.text) }];
   const parts = txt(node?.flex_columns?.[1]?.title || node?.subtitle)
     .split(' • ')
     .map((x) => x.trim())
@@ -99,7 +101,7 @@ export function toTrack(node: any, fallback?: Partial<Track>): Track | null {
   };
 }
 
-export function toItem(node: any): Item | null {
+export function toItem(node: any, fallback?: Partial<Track>): Item | null {
   if (!node) return null;
   const kind: string = node.item_type ?? '';
   const title = txt(node.title) || txt(node.name);
@@ -108,7 +110,7 @@ export function toItem(node: any): Item | null {
     case 'song':
     case 'video':
     case 'non_music_track':
-      return toTrack(node);
+      return toTrack(node, fallback);
     case 'album': {
       const a: AlbumCard = {
         kind: 'album',
@@ -147,9 +149,24 @@ export function toItem(node: any): Item | null {
   }
 }
 
+function guessCardKind(card: any): string {
+  const page = card.title?.endpoint?.payload?.browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType ?? '';
+  if (/ARTIST/.test(page)) return 'artist';
+  if (/ALBUM/.test(page)) return 'album';
+  if (/PLAYLIST/.test(page)) return 'playlist';
+  return card.title?.endpoint?.payload?.videoId ? 'song' : '';
+}
+
+export function cardItems(card: any): { top?: Item; items: Item[] } {
+  const to = card.title?.endpoint?.payload;
+  const top = toItem(to ? { ...card, id: to.browseId ?? to.videoId, item_type: guessCardKind(card) } : card) ?? undefined;
+  const fallback = top?.kind === 'artist' ? { artists: [{ id: top.id, name: top.title }] } : undefined;
+  return { top, items: compact<Item>((card.contents ?? []).map((c: any) => toItem(c, fallback))) };
+}
+
 export function toShelf(section: any): Shelf | null {
   const title = txt(section?.header?.title) || txt(section?.title);
-  const items = ((section?.contents ?? []) as any[]).map(toItem).filter(Boolean) as Item[];
+  const items = ((section?.contents ?? []) as any[]).map((n) => toItem(n)).filter(Boolean) as Item[];
   if (!title || !items.length) return null;
   return { title, subtitle: txt(section?.header?.strapline) || undefined, items };
 }

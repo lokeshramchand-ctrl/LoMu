@@ -1,6 +1,6 @@
 import 'server-only';
 import { cached, yt } from './yt';
-import { bestThumb, compact, toItem, toShelf, toTrack, txt } from './map';
+import { bestThumb, cardItems, compact, toItem, toShelf, toTrack, txt } from './map';
 import { enrichArtist } from './enrich';
 import type {
   AlbumCard, AlbumData, ArtistCard, ArtistData, ExploreData, HomeData, Item, LyricsData,
@@ -37,7 +37,7 @@ export function explore(): Promise<ExploreData> {
     const sections: any[] = ex.sections ?? [];
     const byTitle = (re: RegExp) => sections.find((s) => re.test(txt(s.header?.title)));
     const trending = compact<Track>(((byTitle(/trending/i)?.contents ?? []) as any[]).map((n) => toTrack(n)));
-    const newReleases = compact<Item>((byTitle(/new albums|new releases/i)?.contents ?? []).map(toItem)).filter(
+    const newReleases = compact<Item>((byTitle(/new albums|new releases/i)?.contents ?? []).map((n: any) => toItem(n))).filter(
       (i): i is AlbumCard => i.kind === 'album',
     );
     const moods = ((byTitle(/moods/i)?.contents ?? []) as any[])
@@ -62,7 +62,7 @@ export function moodPlaylists(browseId: string, params: string): Promise<Shelf[]
       if (!node || typeof node !== 'object') return;
       if ((node.type === 'MusicCarouselShelf' || node.type === 'Grid' || node.type === 'GridRenderer') && node.contents) {
         const title = txt(node.header?.title) || 'Playlists';
-        const items = compact<Item>((node.contents ?? node.items ?? []).map(toItem));
+        const items = compact<Item>((node.contents ?? node.items ?? []).map((n: any) => toItem(n)));
         if (items.length) out.push({ title, items });
         return;
       }
@@ -82,11 +82,9 @@ export async function search(q: string): Promise<SearchData> {
     let top: Item | undefined;
     for (const sec of res.contents ?? []) {
       if (sec.type === 'MusicCardShelf') {
-        top = toItem(sec.title?.endpoint ? { ...sec, item_type: guessCardKind(sec) } : sec) ?? undefined;
-        for (const c of sec.contents ?? []) {
-          const it = toItem(c);
-          if (it) items.push(it);
-        }
+        const card = cardItems(sec);
+        top = card.top;
+        items.push(...card.items);
         continue;
       }
       for (const c of sec.contents ?? []) {
@@ -106,14 +104,6 @@ export async function search(q: string): Promise<SearchData> {
     };
     return result;
   });
-}
-
-function guessCardKind(card: any): string {
-  const page = card.title?.endpoint?.payload?.browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType ?? '';
-  if (/ARTIST/.test(page)) return 'artist';
-  if (/ALBUM/.test(page)) return 'album';
-  if (/PLAYLIST/.test(page)) return 'playlist';
-  return card.title?.endpoint?.payload?.videoId ? 'song' : '';
 }
 
 const uniq = <T extends { id: string }>(a: T[]) => {
