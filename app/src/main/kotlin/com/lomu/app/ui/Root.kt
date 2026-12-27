@@ -231,7 +231,7 @@ private fun TabItem(t: TabDef, nav: Nav, modifier: Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         IcV(t.icon, 24.dp, tint)
-        if (!short) Text(t.label, style = LoType.caption.copy(fontWeight = if (active) FontWeight.Bold else FontWeight.Medium), color = tint, modifier = Modifier.padding(top = 3.dp))
+        if (!short) Text(t.label, style = LoType.caption.copy(fontWeight = if (active) FontWeight.Bold else FontWeight.Medium), color = tint, maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 3.dp))
     }
 }
 

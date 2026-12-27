@@ -7,11 +7,11 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-data class LoLayout(val width: Int, val height: Int) {
+data class LoLayout(val width: Int, val height: Int, val fontScale: Float = 1f) {
     val short = height < 480
     val rail = width >= 560 && width > height
     val tightQueue = short || (rail && height < 700)
-    val railWidth = if (!rail) 0 else if (short) 72 else 88
+    val railWidth = if (!rail) 0 else if (short) 72 else maxOf(88, (48 * fontScale).toInt() + 16)
     val content = width - railWidth
     val columns = if (!rail && width < 600) 2 else (content / (if (short) 150 else 190)).coerceIn(3, 6)
     val features = if (content < 600) 1 else if (content < 1000) 2 else 3
@@ -24,7 +24,7 @@ val LocalLayout = compositionLocalOf { LoLayout(400, 800) }
 @Composable
 fun rememberLayout(): LoLayout {
     val c = LocalConfiguration.current
-    return remember(c.screenWidthDp, c.screenHeightDp) { LoLayout(c.screenWidthDp, c.screenHeightDp) }
+    return remember(c.screenWidthDp, c.screenHeightDp, c.fontScale) { LoLayout(c.screenWidthDp, c.screenHeightDp, c.fontScale) }
 }
 
 @Composable

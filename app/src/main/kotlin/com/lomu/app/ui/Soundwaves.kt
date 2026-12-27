@@ -142,8 +142,8 @@ fun HomeScreen() {
             }
         }
         if (feature != null) item {
-            Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                picks.take(layout.features).forEach { FeatureCard(it, Modifier.weight(1f)) }
+            Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                picks.take(layout.features).forEach { FeatureCard(it, Modifier.weight(1f).fillMaxHeight()) }
             }
         }
         if (onRepeat.isNotEmpty()) item {
@@ -197,7 +197,7 @@ private fun FeatureCard(m: MediaMetadata, modifier: Modifier) {
         Row(Modifier.padding(14.dp)) {
             Cover(m.thumbnailUrl, 112.dp, radius = 18.dp)
             Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f).height(112.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Column(Modifier.weight(1f).fillMaxHeight().heightIn(min = 112.dp), verticalArrangement = Arrangement.SpaceBetween) {
                 Column {
                     Text(m.title, style = LoType.body.copy(fontWeight = FontWeight.SemiBold), color = onCard, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(m.artists.joinToString { it.name }, style = LoType.small, color = onCard.copy(alpha = 0.62f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))

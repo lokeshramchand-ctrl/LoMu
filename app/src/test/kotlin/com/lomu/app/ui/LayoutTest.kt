@@ -7,6 +7,12 @@ import org.junit.Test
 
 class LayoutTest {
     @Test
+    fun railGrowsWithLargeTextAndStaysTheSameAtNormalSize() {
+        assertEquals(88, LoLayout(1280, 800).railWidth)
+        assertEquals(112, LoLayout(1280, 800, 2f).railWidth)
+    }
+
+    @Test
     fun phonePortraitKeepsTheTwoColumnLayout() {
         for (w in listOf(320, 360, 393, 412, 480)) {
             val l = LoLayout(w, 850)
