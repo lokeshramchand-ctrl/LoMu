@@ -518,7 +518,7 @@ fun LocalPlaylistScreen(id: String) {
     val sync = LocalSync.current
     var confirmDelete by remember(id) { mutableStateOf(false) }
     Detail(
-        meta?.playlist?.thumbnailUrl ?: songs.firstOrNull()?.song?.song?.thumbnailUrl, meta?.playlist?.name ?: "Playlist", null, "${songs.size} songs", runTime(songs.sumOf { it.song.song.duration.toLong() } * 1000),
+        meta?.playlist?.thumbnailUrl ?: songs.firstOrNull()?.song?.song?.thumbnailUrl, meta?.playlist?.name ?: "Playlist", null, "${songs.size} songs", runTime(songs.sumOf { it.song.song.duration.coerceAtLeast(0).toLong() } * 1000),
         actions = DetailActions(
                 { player?.playMediaItems("Playlist", items) }, { player?.playMediaItems("Playlist", items.shuffled()) },
                 Triple(Ph.Trash.vector, if (confirmDelete) "Tap again to delete this playlist" else "Delete playlist", {
@@ -532,7 +532,7 @@ fun LocalPlaylistScreen(id: String) {
         if (songs.isEmpty()) item { EmptyState(Ph.Playlist, "This playlist is empty") }
         itemsIndexed(songs) { i, s ->
             MediaRow(
-                s.song.song.title, s.song.artists.joinToString { it.name }, s.song.song.thumbnailUrl, trailing = formatTime(s.song.song.duration * 1000L), active = now == s.song.song.id, flat = true, modifier = Modifier.appear(i),
+                s.song.song.title, s.song.artists.joinToString { it.name }, s.song.song.thumbnailUrl, trailing = songTime(s.song.song.duration), active = now == s.song.song.id, flat = true, modifier = Modifier.appear(i),
                 menu = MenuTarget(s.song.toMediaMetadata(), "Remove from this Playlist") { player?.database?.let { d -> scope.launch(kotlinx.coroutines.Dispatchers.IO) { d.withTransaction { deletePlaylistSongMap(s.map.id) } } } },
             ) {
                 player?.playMediaItems("Playlist", items, i)
@@ -740,13 +740,13 @@ fun MixScreen() {
     val items = remember(tracks) { tracks.map { it.toMediaItem() } }
     val now = playingId()
     Detail(
-        tracks.firstOrNull()?.thumbnailUrl, title, "Made for you", "${tracks.size} songs", runTime(tracks.sumOf { it.duration.toLong() } * 1000),
+        tracks.firstOrNull()?.thumbnailUrl, title, "Made for you", "${tracks.size} songs", runTime(tracks.sumOf { it.duration.coerceAtLeast(0).toLong() } * 1000),
         actions = DetailActions({ player?.playMediaItems(title, items) }, { player?.playMediaItems(title, items.shuffled()) }),
     ) {
         if (tracks.isEmpty()) item { EmptyState(Ph.Playlist, "Nothing here yet") }
         itemsIndexed(tracks) { i, m ->
             val line = m.artists.joinToString { it.name } + (MixStore.why[m.id]?.let { " · $it" } ?: "")
-            MediaRow(m.title, line, m.thumbnailUrl, trailing = formatTime(m.duration * 1000L), active = now == m.id, flat = true, modifier = Modifier.appear(i), menu = MenuTarget(m)) {
+            MediaRow(m.title, line, m.thumbnailUrl, trailing = songTime(m.duration), active = now == m.id, flat = true, modifier = Modifier.appear(i), menu = MenuTarget(m)) {
                 player?.playMediaItems(title, items, i)
             }
         }
@@ -841,7 +841,7 @@ fun DownloadsScreen() {
             val size = map[s.song.id]?.bytesDownloaded ?: 0L
             MediaRow(
                 s.song.title, (s.artists.joinToString { it.name } + if (size > 0) " · ${formatBytes(size)}" else ""), s.song.thumbnailUrl,
-                trailing = formatTime(s.song.duration * 1000L), active = now == s.song.id, flat = true,
+                trailing = songTime(s.song.duration), active = now == s.song.id, flat = true,
                 menu = MenuTarget(s.toMediaMetadata(), "Delete download") { com.lomu.app.playback.removeDownloads(ctx, listOf(s.song.id)) },
                 onDelete = { com.lomu.app.playback.removeDownloads(ctx, listOf(s.song.id)) },
             ) { player?.playMediaItems("Downloads", items, i) }

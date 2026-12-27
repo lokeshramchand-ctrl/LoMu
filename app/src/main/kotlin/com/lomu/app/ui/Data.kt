@@ -68,6 +68,8 @@ fun PlayerConnection.playPlaylist(id: String, title: String?, songs: List<SongIt
     else playQueue(YouTubePlaylistQueue(id, title, songs, continuation, index))
 }
 
+fun songTime(seconds: Int?): String? = seconds?.takeIf { it > 0 }?.let { formatTime(it * 1000L) }
+
 fun formatTime(ms: Long): String {
     if (ms <= 0) return "0:00"
     val s = ms / 1000

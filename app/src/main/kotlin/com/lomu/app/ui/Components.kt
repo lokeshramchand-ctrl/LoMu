@@ -342,9 +342,10 @@ fun MediaRow(
                     if (active) NowPlayingBars(lo.signal) else Text("${index + 1}", style = LoType.body, color = lo.grey)
                 }
             } else {
+                val radius = if (flat) 12.dp else 8.dp
                 Box {
-                    Cover(thumb, 52.dp, radius = if (flat) 12.dp else 8.dp)
-                    if (active) Box(Modifier.size(if (flat) 46.dp else 52.dp).background(Color(0x73000000), RoundedCornerShape(6.dp)), Alignment.Center) { NowPlayingBars(Color.White) }
+                    Cover(thumb, 52.dp, radius = radius)
+                    if (active) Box(Modifier.matchParentSize().background(Color(0x73000000), RoundedCornerShape(radius)), Alignment.Center) { NowPlayingBars(Color.White) }
                 }
                 Spacer(Modifier.width(14.dp))
             }
@@ -368,7 +369,7 @@ fun playingId(): String? {
 
 @Composable
 fun TrackRow(song: SongItem, index: Int? = null, flat: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    MediaRow(song.title, artistLine(song), song.thumbnail, song.duration?.let { formatTime(it * 1000L) }, index, playingId() == song.id, menu = MenuTarget(song.toMediaMetadata()), flat = flat, modifier = modifier, onClick = onClick)
+    MediaRow(song.title, artistLine(song), song.thumbnail, songTime(song.duration), index, playingId() == song.id, menu = MenuTarget(song.toMediaMetadata()), flat = flat, modifier = modifier, onClick = onClick)
 }
 
 @Composable
