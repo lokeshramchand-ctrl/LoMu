@@ -66,6 +66,8 @@ function cleanState(s: Partial<RemoteState> | null | undefined): RemoteState | n
   };
 }
 
+const isPlaying = (d: Device) => d.conns.size > 0 && !!d.state?.playing;
+
 export function snapshot(uid: number) {
   const devices = rooms.get(uid) ?? new Map<string, Device>();
   const now = Date.now();
@@ -73,12 +75,12 @@ export function snapshot(uid: number) {
     id: d.id,
     name: d.name,
     kind: d.kind,
-    ...(d.state ?? {}),
-    position: d.state ? d.state.position + (d.state.playing ? (now - d.stateAt) / 1000 : 0) : undefined,
+    ...(d.state ? { ...d.state, playing: isPlaying(d) } : {}),
+    position: d.state ? d.state.position + (isPlaying(d) ? (now - d.stateAt) / 1000 : 0) : undefined,
     stateAge: d.state ? now - d.stateAt : null,
   }));
   list.sort((a, b) => a.name.localeCompare(b.name));
-  const playing = [...devices.values()].filter((d) => d.state?.playing).sort((a, b) => b.stateAt - a.stateAt)[0];
+  const playing = [...devices.values()].filter(isPlaying).sort((a, b) => b.stateAt - a.stateAt)[0];
   const recent = [...devices.values()].filter((d) => d.state?.track && now - d.stateAt < 10 * 60_000).sort((a, b) => b.stateAt - a.stateAt)[0];
   return { devices: list, active: (playing ?? recent)?.id ?? null, now };
 }

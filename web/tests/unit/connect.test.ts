@@ -53,4 +53,18 @@ describe('connect', () => {
     expect(d.position).toBeGreaterThanOrEqual(10);
     web.off();
   });
+
+  it('does not show a device that just disconnected as playing, and restores it when it comes back', () => {
+    const gone = dev('web-hhhhhhhh');
+    c.report(1, 'web-hhhhhhhh', state(true));
+    gone.off();
+    const fresh = dev('web-iiiiiiii');
+    const seen = () => fresh.got.at(-1)!.data;
+    expect(seen().devices.find((d: any) => d.id === 'web-hhhhhhhh').playing).toBe(false);
+    const back = dev('web-hhhhhhhh');
+    expect(seen().devices.find((d: any) => d.id === 'web-hhhhhhhh').playing).toBe(true);
+    expect(seen().active).toBe('web-hhhhhhhh');
+    back.off();
+    fresh.off();
+  });
 });
