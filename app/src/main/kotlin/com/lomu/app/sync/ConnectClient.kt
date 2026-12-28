@@ -170,7 +170,7 @@ class ConnectClient @Inject constructor(
     }
 
     fun stopIfIdle() {
-        if (pc?.isPlaying?.value == true) return
+        if (pc?.isPlaying?.value == true || remote.value != null) return
         stop()
     }
 
@@ -354,7 +354,10 @@ class ConnectClient @Inject constructor(
         }
     }
 
-    fun dropTarget() { _target.value = null }
+    fun dropTarget() {
+        suppressLatchUntil = System.currentTimeMillis() + 6000
+        _target.value = null
+    }
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 }

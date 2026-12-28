@@ -224,6 +224,9 @@ class MusicService :
     lateinit var syncClient: com.lomu.app.sync.SyncClient
 
     @Inject
+    lateinit var connectClient: com.lomu.app.sync.ConnectClient
+
+    @Inject
     lateinit var mediaLibrarySessionCallback: MediaLibrarySessionCallback
 
     @Inject
@@ -292,7 +295,9 @@ class MusicService :
     private val currentSong =
         currentMediaMetadata
             .flatMapLatest { mediaMetadata ->
-                database.song(mediaMetadata?.id)
+                connectClient.remote.map { it?.track?.id ?: mediaMetadata?.id }.distinctUntilChanged()
+            }.flatMapLatest { id ->
+                database.song(id)
             }.stateIn(scope, SharingStarted.Lazily, null)
     private val currentFormat =
         currentMediaMetadata.flatMapLatest { mediaMetadata ->
@@ -345,6 +350,19 @@ class MusicService :
 
     private lateinit var mediaSession: MediaLibrarySession
     private lateinit var sessionPlayer: Player
+    private val remotePlayer by lazy {
+        RemotePlayer(
+            command = { cmd -> connectClient.remote.value?.let { connectClient.send(it.id, cmd) } },
+            playHere = { items, index, position ->
+                player.setMediaItems(items, index, position)
+                player.prepare()
+                player.play()
+                connectClient.dropTarget()
+            },
+        )
+    }
+    private val remoteDev: com.lomu.app.sync.Dev?
+        get() = connectClient.remote.value?.takeIf { it.track != null && !player.isPlaying }
 
     private val playerInitialized = MutableStateFlow(false)
     val isPlayerReady: kotlinx.coroutines.flow.StateFlow<Boolean> = playerInitialized.asStateFlow()
@@ -650,6 +668,15 @@ class MusicService :
             dataStore.edit { settings ->
                 settings[PlayerVolumeKey] = volume
             }
+        }
+
+        remotePlayer.addListener(object : Player.Listener {
+            override fun onRepeatModeChanged(repeatMode: Int) = updateNotification()
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = updateNotification()
+        })
+        connectClient.remote.collect(scope) {
+            remotePlayer.update(remoteDev)
+            showActivePlayer()
         }
 
         currentSong.debounce(1000).collect(scope) { song ->
@@ -1082,12 +1109,19 @@ class MusicService :
 
     private fun lyricsSessionPlayer(player: Player): Player = player
 
+    private fun showActivePlayer() {
+        val active = if (remoteDev != null) remotePlayer else sessionPlayer
+        if (mediaSession.player === active) return
+        (mediaSession as MediaSession).player = active
+        updateNotification()
+    }
+
     private fun lastButton(): CommandButton {
         return CommandButton.Builder()
             .setDisplayName(getString(R.string.start_radio))
             .setIconResId(R.drawable.radio)
             .setSessionCommand(CommandToggleStartRadio)
-            .setEnabled(currentSong.value != null)
+            .setEnabled(currentSong.value != null || remoteDev != null)
             .build()
     }
 
@@ -1109,13 +1143,13 @@ class MusicService :
                     )
                     .setIconResId(if (currentSong.value?.song?.liked == true) R.drawable.ic_heart else R.drawable.ic_heart_outline)
                     .setSessionCommand(CommandToggleLike)
-                    .setEnabled(currentSong.value != null)
+                    .setEnabled(currentSong.value != null || remoteDev != null)
                     .build(),
                 CommandButton
                     .Builder()
                     .setDisplayName(
                         getString(
-                            when (player.repeatMode) {
+                            when (mediaSession.player.repeatMode) {
                                 REPEAT_MODE_OFF -> R.string.repeat_mode_off
                                 REPEAT_MODE_ONE -> R.string.repeat_mode_one
                                 REPEAT_MODE_ALL -> R.string.repeat_mode_all
@@ -1123,7 +1157,7 @@ class MusicService :
                             },
                         ),
                     ).setIconResId(
-                        when (player.repeatMode) {
+                        when (mediaSession.player.repeatMode) {
                             REPEAT_MODE_OFF -> R.drawable.repeat
                             REPEAT_MODE_ONE -> R.drawable.repeat_one_on
                             REPEAT_MODE_ALL -> R.drawable.repeat_on
@@ -1133,8 +1167,8 @@ class MusicService :
                     .build(),
                 CommandButton
                     .Builder()
-                    .setDisplayName(getString(if (player.shuffleModeEnabled) R.string.action_shuffle_off else R.string.action_shuffle_on))
-                    .setIconResId(if (player.shuffleModeEnabled) R.drawable.shuffle_on else R.drawable.shuffle)
+                    .setDisplayName(getString(if (mediaSession.player.shuffleModeEnabled) R.string.action_shuffle_off else R.string.action_shuffle_on))
+                    .setIconResId(if (mediaSession.player.shuffleModeEnabled) R.drawable.shuffle_on else R.drawable.shuffle)
                     .setSessionCommand(CommandToggleShuffle)
                     .build(),
                 lastButton(),
@@ -1678,6 +1712,10 @@ class MusicService :
     fun toggleLike() {
         scope.launch {
             val songToToggle = currentSong.first()
+            val remoteTrack = remoteDev?.track
+            if (songToToggle == null && remoteTrack != null) {
+                database.query { insert(remoteTrack) { it.toggleLike() } }
+            }
             songToToggle?.let {
                 val song = it.song.toggleLike()
                 database.query {
@@ -1689,7 +1727,9 @@ class MusicService :
     }
 
     fun toggleStartRadio() {
-        startRadioSeamlessly()
+        val remote = remoteDev
+        val track = remote?.track
+        if (track != null) connectClient.radioOn(remote.id, track) else startRadioSeamlessly()
     }
 
     private fun setupLoudnessEnhancer() {
@@ -2976,6 +3016,7 @@ class MusicService :
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         Timber.tag(TAG).d("Task removed, stopping playback")
+        connectClient.stop()
         player.stop()
         stopSelf()
         super.onTaskRemoved(rootIntent)
@@ -3188,7 +3229,7 @@ class MusicService :
 
         try {
             sessionPlayer = lyricsSessionPlayer(player)
-            (mediaSession as MediaSession).player = sessionPlayer
+            showActivePlayer()
         } catch (e: Exception) {
             timber.log.Timber.e(e, "Failed to swap player in MediaSession")
         }

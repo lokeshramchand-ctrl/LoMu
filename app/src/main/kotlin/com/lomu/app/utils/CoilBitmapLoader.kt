@@ -40,6 +40,15 @@ class CoilBitmapLoader(
         }
     }
 
+    private suspend fun fetch(url: String) =
+        context.imageLoader.execute(ImageRequest.Builder(context).data(url).allowHardware(false).build())
+
+    private fun Bitmap.squared(youTube: Boolean): Bitmap {
+        val side = coverSide(width, height, youTube)
+        return if (side == width && side == height) this
+        else Bitmap.createBitmap(this, (width - side) / 2, (height - side) / 2, side, side)
+    }
+
     override fun decodeBitmap(data: ByteArray): ListenableFuture<Bitmap> =
         scope.future(Dispatchers.IO) {
             try {
@@ -53,12 +62,10 @@ class CoilBitmapLoader(
 
     override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> =
         scope.future(Dispatchers.IO) {
-            val request = ImageRequest.Builder(context)
-                .data(uri)
-                .allowHardware(false)
-                .build()
-
-            val result = context.imageLoader.execute(request)
+            val url = uri.toString()
+            val large = url.resize(1200, 1200)
+            var result = fetch(large)
+            if (result is ErrorResult && large != url) result = fetch(url)
 
             when (result) {
                 is ErrorResult -> {
@@ -66,8 +73,7 @@ class CoilBitmapLoader(
                 }
                 is SuccessResult -> {
                     try {
-                        val bitmap = result.image.toBitmap()
-                        bitmap.copyIfNeeded()
+                        result.image.toBitmap().squared("ytimg.com" in url).copyIfNeeded()
                     } catch (e: Exception) {
                         Timber.tag("CoilBitmapLoader").w(e, "Failed to convert image to bitmap")
                         createFallbackBitmap()
@@ -76,3 +82,6 @@ class CoilBitmapLoader(
             }
         }
 }
+
+internal fun coverSide(width: Int, height: Int, youTube: Boolean): Int =
+    if (youTube && width * 3 == height * 4) height * 3 / 4 else minOf(width, height)
