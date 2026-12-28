@@ -87,7 +87,7 @@ fun MiniPlayer(onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val m = meta ?: return
     val shape = RoundedCornerShape(36.dp)
     Row(
-        modifier.fillMaxWidth().height(66.dp).glass(shape, lo).a11y("Open player").pressable(shape, onClick = onOpen).padding(start = 12.dp, end = 6.dp),
+        modifier.fillMaxWidth().heightIn(min = 66.dp).glass(shape, lo).a11y("Open player").pressable(shape, onClick = onOpen).padding(start = 12.dp, top = 6.dp, end = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Cover(m.thumbnailUrl, 46.dp, radius = 10.dp)

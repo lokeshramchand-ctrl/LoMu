@@ -96,21 +96,12 @@ class SyncClient @Inject constructor(
     private fun parseHomeEntries(v: String?): List<String> =
         (v ?: "").split(Regex("[\\s,;]+")).map { it.trim() }.filter { validEntry(it) }.distinct().take(4)
 
-    private fun validEntry(e: String): Boolean {
-        if (e.isEmpty()) return false
-        val port = e.substringAfter(':', "")
-        if (e.contains(':') && (port.toIntOrNull() ?: 0) !in 1..65535) return false
-        return isPrivateIpv4(e.substringBefore(':'))
-    }
-
     private fun directBase(): String? {
-        val entries = parseHomeEntries(prefs.getString("lan", null)).filter { it.contains(':') }
+        val entries = parseHomeEntries(prefs.getString("lan", null)).filter { it.contains(':') || publicBase().isEmpty() }
         for (e in entries) {
-            val ip = e.substringBefore(':')
-            val port = e.substringAfter(':').toInt()
-            if (ip in probeAll(listOf(ip), port)) return "http://$ip:$port"
+            if (probeAll(listOf(e.substringBefore(':')), e.substringAfter(':', "80").toInt()).isNotEmpty()) return "http://$e"
         }
-        return null
+        return entries.firstOrNull()?.takeIf { publicBase().isEmpty() }?.let { "http://$it" }
     }
 
     private val http = OkHttpClient.Builder().dns(lanAwareDns).connectTimeout(7, TimeUnit.SECONDS).callTimeout(30, TimeUnit.SECONDS).build()
@@ -161,13 +152,6 @@ class SyncClient @Inject constructor(
 
     fun isServerHost(hostname: String): Boolean = runCatching { java.net.URI(publicBase()).host == hostname }.getOrDefault(false)
 
-    private fun isPrivateIpv4(v: String): Boolean {
-        val m = Regex("^(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})$").matchEntire(v.trim()) ?: return false
-        val (a, b, c, d) = m.groupValues.drop(1).map { it.toInt() }
-        if (listOf(a, b, c, d).any { it > 255 }) return false
-        return a == 10 || (a == 172 && b in 16..31) || (a == 192 && b == 168) || (a == 100 && b in 64..127)
-    }
-
     private fun learnLan() {
         prefs.edit().putLong("lanTried", System.currentTimeMillis()).apply()
         runCatching {
@@ -180,7 +164,32 @@ class SyncClient @Inject constructor(
         }
     }
 
-    fun setLan(value: String): String? {
+    suspend fun addServer(value: String): String? = withContext(Dispatchers.IO) {
+        val a = cleanServer(value) ?: return@withContext "Enter a home IP address like 192.168.1.10:4100, or a URL like https://lomu.example.com."
+        if (!a.startsWith("https://")) {
+            if (publicBase().isEmpty()) ping("http://$a")?.let { return@withContext it }
+            return@withContext setLan((listOf(a) + parseHomeEntries(prefs.getString("lan", null))).joinToString(","))
+        }
+        val old = prefs.getString("url", null)
+        prefs.edit().putString("url", a).apply()
+        ping(a)?.let {
+            prefs.edit().putString("url", old).apply()
+            return@withContext it
+        }
+        _state.value = _state.value.copy(serverUrl = a)
+        null
+    }
+
+    suspend fun removeServer(address: String): String? = withContext(Dispatchers.IO) {
+        val home = parseHomeEntries(prefs.getString("lan", null))
+        if (address != publicBase()) return@withContext setLan((home - address).joinToString(","))
+        if (home.none { ping("http://$it") == null }) return@withContext "Your IP address only works together with this URL right now, so the URL was kept."
+        prefs.edit().putString("url", "").apply()
+        _state.value = _state.value.copy(serverUrl = "")
+        null
+    }
+
+    private fun setLan(value: String): String? {
         val parts = value.split(Regex("[\\s,;]+")).map { it.trim() }.filter { it.isNotEmpty() }
         val bad = parts.filter { !validEntry(it) }
         if (bad.isNotEmpty()) return "Not a home network address: ${bad.joinToString(", ")}. Use addresses like 192.168.1.10 or 192.168.1.10:4100."
@@ -237,26 +246,22 @@ class SyncClient @Inject constructor(
 
     fun postAuthed(path: String, body: JSONObject): Int = call { post(path, body, auth = true) }.first
 
-    suspend fun ping(url: String): Pair<Boolean, String> = withContext(Dispatchers.IO) {
-        val u = url.trim().trimEnd('/')
-        if (!u.startsWith("https://") && !u.startsWith("http://")) return@withContext false to "Start the address with https://"
-        try {
-            val quick = http.newBuilder().callTimeout(10, TimeUnit.SECONDS).build()
-            quick.newCall(Request.Builder().url("$u/api/auth/status").build()).execute().use { r ->
-                val body = r.body?.string().orEmpty()
-                if (r.code != 200) return@withContext false to "The server answered ${r.code}. Is this the LoMu address?"
-                val o = JSONObject(body.ifBlank { "{}" })
-                true to if (o.optBoolean("setup")) "Server is up. Sign in, or create an account." else "Server is up. Create your account."
-            }
-        } catch (e: Exception) {
-            false to "Can't reach the server (${e.javaClass.simpleName}). Check the address and that you have internet."
+    private fun ping(url: String): String? = try {
+        val quick = http.newBuilder().callTimeout(10, TimeUnit.SECONDS).build()
+        quick.newCall(Request.Builder().url("$url/api/auth/status").build()).execute().use { r ->
+            if (r.code == 200 && JSONObject(r.body?.string().orEmpty()).has("setup")) null else "That address answered, but not as a LoMu server (${r.code})."
         }
+    } catch (e: Exception) {
+        if (e is org.json.JSONException) "That address answered, but not as a LoMu server." else "Not saved. ${friendlyError(e)}"
     }
 
-    suspend fun signIn(url: String, user: String, password: String, create: Boolean) = withContext(Dispatchers.IO) {
-        _state.value = _state.value.copy(busy = true, error = null, serverUrl = url)
+    suspend fun signIn(user: String, password: String, create: Boolean) = withContext(Dispatchers.IO) {
+        if (base().isEmpty()) {
+            _state.value = _state.value.copy(error = "Add your server's IP address or URL first.")
+            return@withContext
+        }
+        _state.value = _state.value.copy(busy = true, error = null)
         try {
-            prefs.edit().putString("url", url.trim().trimEnd('/')).apply()
             val (code, o) = post(
                 if (create) "/api/auth/setup" else "/api/auth/login",
                 JSONObject().put("username", user).put("password", password),
@@ -993,6 +998,30 @@ class SyncClient @Inject constructor(
 fun pendingLocal(local: Boolean, pushed: Set<String>?, key: String) = pushed != null && local != (key in pushed)
 
 fun remoteWins(remoteUpdated: Long, localEditedAt: Long) = remoteUpdated > localEditedAt
+
+private fun isPrivateIpv4(v: String): Boolean {
+    val m = Regex("^(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})$").matchEntire(v.trim()) ?: return false
+    val (a, b, c, d) = m.groupValues.drop(1).map { it.toInt() }
+    if (listOf(a, b, c, d).any { it > 255 }) return false
+    return a == 10 || (a == 172 && b in 16..31) || (a == 192 && b == 168) || (a == 100 && b in 64..127)
+}
+
+private fun validEntry(e: String): Boolean {
+    if (e.isEmpty()) return false
+    val port = e.substringAfter(':', "")
+    if (e.contains(':') && (port.toIntOrNull() ?: 0) !in 1..65535) return false
+    return isPrivateIpv4(e.substringBefore(':'))
+}
+
+internal fun cleanServer(value: String): String? {
+    val v = value.trim().trimEnd('/')
+    val plain = v.replace(Regex("^http://", RegexOption.IGNORE_CASE), "")
+    if (validEntry(plain)) return plain
+    if (plain != v) return null
+    val url = "https://" + v.replace(Regex("^https://", RegexOption.IGNORE_CASE), "")
+    val uri = runCatching { java.net.URI(url) }.getOrNull() ?: return null
+    return url.takeIf { uri.host?.contains('.') == true && uri.port <= 65535 }
+}
 
 fun friendlyError(e: Throwable?): String {
     val raw = e?.message.orEmpty()

@@ -65,7 +65,7 @@ fun RemoteMiniPlayer(d: Dev, onOpen: () -> Unit, modifier: Modifier = Modifier) 
     val shape = RoundedCornerShape(36.dp)
     val m = d.track
     Row(
-        modifier.fillMaxWidth().height(66.dp).glass(shape, lo).a11y("Open remote player").pressable(shape, onClick = onOpen).padding(start = 12.dp, end = 6.dp),
+        modifier.fillMaxWidth().heightIn(min = 66.dp).glass(shape, lo).a11y("Open remote player").pressable(shape, onClick = onOpen).padding(start = 12.dp, top = 6.dp, end = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Cover(m?.thumbnailUrl, 46.dp, radius = 10.dp)

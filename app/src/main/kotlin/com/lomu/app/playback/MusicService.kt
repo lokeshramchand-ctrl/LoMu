@@ -1150,8 +1150,8 @@ class MusicService :
         val mediaMetadata = withContext(Dispatchers.Main) {
             player.findNextMediaItemById(mediaId)?.metadata
         } ?: return
-        val duration = song?.song?.duration?.takeIf { it != -1 }
-            ?: mediaMetadata.duration.takeIf { it != -1 }
+        val duration = song?.song?.duration?.takeIf { it > 0 }
+            ?: mediaMetadata.duration.takeIf { it > 0 }
             ?: (playbackData?.videoDetails ?: YTPlayerUtils.playerResponseForMetadata(mediaId)
                 .getOrNull()?.videoDetails)?.lengthSeconds?.toInt()
             ?: -1
@@ -1159,7 +1159,7 @@ class MusicService :
             if (song == null) insert(mediaMetadata.copy(duration = duration))
             else {
                 var updatedSong = song.song
-                if (song.song.duration == -1) {
+                if (song.song.duration <= 0) {
                     updatedSong = updatedSong.copy(duration = duration)
                 }
                 if (song.song.isVideo != mediaMetadata.isVideoSong) {

@@ -14,16 +14,28 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.CloudDownload
+import androidx.compose.material.icons.outlined.LibraryMusic
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,11 +49,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.lomu.app.constants.PlaylistSortType
 import com.lomu.app.utils.rememberPreference
@@ -541,46 +554,62 @@ fun LocalPlaylistScreen(id: String) {
     }
 }
 
+private val SwitchGreen = Color(0xFF34C759)
+
 @Composable
-private fun Group(header: String?, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
+private fun Group(header: String, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
     val lo = LocalLo.current
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        if (header != null) Text(header.uppercase(), style = LoType.small, color = lo.grey, modifier = Modifier.padding(start = 16.dp, top = 24.dp, bottom = 7.dp))
-        else Spacer(Modifier.height(24.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(lo.cell), content = content)
-        if (footer != null) Text(footer, style = LoType.small, color = lo.grey, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 7.dp))
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+        Text(header, style = LoType.body.copy(fontWeight = FontWeight.SemiBold), color = lo.ink, modifier = Modifier.padding(start = 14.dp, top = 24.dp, bottom = 10.dp).semantics { heading() })
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(lo.cell).padding(vertical = 10.dp), content = content)
+        if (footer != null) Text(footer, style = LoType.small, color = lo.grey, modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp))
     }
 }
 
 @Composable
-private fun Cell(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) =
-    Row(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).heightIn(min = 22.dp), verticalAlignment = Alignment.CenterVertically, content = content)
+private fun Cell(icon: ImageVector, modifier: Modifier = Modifier, tint: Color = LocalLo.current.ink, content: @Composable RowScope.() -> Unit) =
+    Row(modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(48.dp).background(LocalLo.current.grouped, RoundedCornerShape(14.dp)), Alignment.Center) { IcV(icon, 22.dp, tint) }
+        Spacer(Modifier.width(14.dp))
+        content()
+    }
 
 @Composable
-private fun CellField(value: String, onChange: (String) -> Unit, hint: String, password: Boolean = false) {
+private fun CellField(icon: ImageVector, value: String, onChange: (String) -> Unit, hint: String, password: Boolean = false) {
     val lo = LocalLo.current
-    Cell {
+    Cell(icon) {
         BasicTextField(
             value = value, onValueChange = onChange, singleLine = true,
             textStyle = LoType.body.copy(color = lo.ink), cursorBrush = SolidColor(lo.signal),
             visualTransformation = if (password) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = hint },
+            modifier = Modifier.weight(1f).semantics { contentDescription = hint },
             decorationBox = { inner ->
-                if (value.isEmpty()) Text(hint, style = LoType.body, color = lo.grey)
-                inner()
+                Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), Alignment.CenterStart) {
+                    if (value.isEmpty()) Text(hint, style = LoType.body, color = lo.grey)
+                    inner()
+                }
             },
         )
     }
 }
 
 @Composable
-private fun IconTile(icon: Ph, color: Color, size: Dp = 30.dp) {
-    Box(Modifier.size(size).background(color, RoundedCornerShape(7.dp)), Alignment.Center) { Ic(icon, size * 0.62f, Color.White) }
+private fun ActionCell(icon: ImageVector, label: String, color: Color = LocalLo.current.ink, enabled: Boolean = true, value: String? = null, chevron: Boolean = false, onClick: () -> Unit) {
+    val lo = LocalLo.current
+    val tint = if (enabled) color else lo.grey
+    Cell(icon, Modifier.pressable(RoundedCornerShape(0.dp), enabled, onClick = onClick), tint) {
+        Text(label, style = LoType.body, color = tint, modifier = Modifier.weight(1f))
+        if (value != null) Text(value, style = LoType.sub, color = lo.grey, modifier = Modifier.padding(start = 8.dp))
+        if (chevron) Icon(Icons.Rounded.ChevronRight, null, tint = lo.grey.copy(alpha = 0.7f), modifier = Modifier.padding(start = 4.dp).size(22.dp))
+    }
 }
 
 @Composable
-private fun ActionCell(label: String, color: Color, enabled: Boolean = true, onClick: () -> Unit) {
-    Cell(Modifier.pressable(RoundedCornerShape(0.dp), enabled, onClick = onClick)) { Text(label, style = LoType.body, color = color) }
+private fun SwitchCell(icon: ImageVector, label: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    Cell(icon, Modifier.toggleable(on, role = Role.Switch, onValueChange = onChange)) {
+        Text(label, style = LoType.body, color = LocalLo.current.ink, modifier = Modifier.weight(1f))
+        Switch(on, null, Modifier.padding(start = 8.dp), thumbContent = {}, colors = SwitchDefaults.colors(checkedTrackColor = SwitchGreen, checkedThumbColor = Color.White, uncheckedTrackColor = LocalLo.current.border2, uncheckedThumbColor = Color.White, uncheckedBorderColor = Color.Transparent))
+    }
 }
 
 @Composable
@@ -591,117 +620,72 @@ fun SettingsScreen() {
     val scope = rememberCoroutineScope()
     val fallback = remember { kotlinx.coroutines.flow.MutableStateFlow(com.lomu.app.sync.SyncState()) }
     val st by (sync?.state ?: fallback).collectAsState()
-    var url by remember(st.serverUrl) { mutableStateOf(st.serverUrl) }
+    var address by remember { mutableStateOf("") }
+    var serverMsg by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
     var user by remember { mutableStateOf("") }
     var pass by remember { mutableStateOf("") }
-    var probe by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
-    var probing by remember { mutableStateOf(false) }
     var updating by remember { mutableStateOf(false) }
     var updateMsg by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(url, st.user) {
-        if (st.user != null || url.isBlank()) { probe = null; return@LaunchedEffect }
-        delay(600)
-        probing = true
-        probe = sync?.ping(url)
-        probing = false
+    suspend fun saveAddress(): Boolean {
+        if (address.isBlank()) return true
+        saving = true
+        serverMsg = sync?.addServer(address)
+        saving = false
+        if (serverMsg == null) address = ""
+        return serverMsg == null
     }
+    fun enter(create: Boolean) = scope.launch { if (saveAddress()) { sync?.signIn(user, pass, create); sync?.sync() } }
+    val server = @Composable {
+        val saved = (listOf(st.serverUrl) + st.lan.split(", ")).filter { it.isNotBlank() }
+        Group("Server", footer = serverMsg ?: if (saved.size < 2) "Use an IP address or a URL. Add the other one any time as a backup, in case the first is down." else null) {
+            saved.forEach { a ->
+                Cell(if (a.startsWith("https://")) Icons.Outlined.Cloud else Icons.Outlined.Wifi) {
+                    Text(a.removePrefix("https://"), style = LoType.body, color = lo.ink, modifier = Modifier.weight(1f))
+                    if (saved.size > 1) Text("Remove", style = LoType.sub, color = lo.red, modifier = Modifier.a11y("Remove $a").pressable(RoundedCornerShape(8.dp), !saving) { scope.launch { saving = true; serverMsg = sync?.removeServer(a); saving = false } }.padding(8.dp))
+                }
+            }
+            CellField(Ph.Plus.vector, address, { address = it; serverMsg = null }, if (saved.isEmpty()) "IP address or URL" else "Add IP address or URL")
+            if (address.isNotBlank()) ActionCell(Ph.Check.vector, if (saving) "Checking…" else "Save", enabled = !saving) { scope.launch { saveAddress() } }
+        }
+    }
+    val ctx = LocalContext.current
     Column(Modifier.fillMaxSize().background(lo.grouped).verticalScroll(rememberScrollState()).padding(horizontal = sidePad()).padding(bottom = bottomPad())) {
-        BackTitle("Back", "Settings", nav::pop)
+        Box(Modifier.statusBarsPadding().fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), Alignment.Center) {
+            IconBtn(Ph.Left, nav::pop, size = 48.dp, modifier = Modifier.align(Alignment.CenterStart).shadow(6.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.2f), spotColor = Color.Black.copy(alpha = 0.2f)).background(lo.cell, CircleShape), label = "Back")
+            Text("Settings", style = LoType.body.copy(fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold), color = lo.ink, modifier = Modifier.semantics { heading() })
+        }
         if (st.user != null) {
             Group("Account", footer = st.error ?: st.status.takeIf { it.isNotBlank() }) {
-                Cell {
-                    IconTile(Ph.User, lo.signal, 36.dp)
-                    Spacer(Modifier.width(14.dp))
-                    Text(st.user.orEmpty(), style = LoType.body.copy(fontWeight = FontWeight.SemiBold), color = lo.ink, modifier = Modifier.weight(1f))
-                }
-                Hairline(16.dp)
-                ActionCell(if (st.busy) "Syncing…" else "Sync Now", lo.signal, enabled = !st.busy) { scope.launch { sync?.sync() } }
-                Hairline(16.dp)
-                ActionCell("Sign Out", lo.red) { sync?.signOut() }
+                Cell(Icons.Outlined.Person) { Text(st.user.orEmpty(), style = LoType.body.copy(fontWeight = FontWeight.SemiBold), color = lo.ink, modifier = Modifier.weight(1f)) }
+                ActionCell(Icons.Outlined.Sync, if (st.busy) "Syncing…" else "Sync Now", enabled = !st.busy) { scope.launch { sync?.sync() } }
+                ActionCell(Ph.Logout.vector, "Sign Out", lo.red) { sync?.signOut() }
             }
+            server()
         } else {
-            val note = if (probing) "Checking the server…" else probe?.second
-            Group("Account", footer = st.error ?: note) {
-                CellField(url, { url = it }, "Server, e.g. https://lomu.example.com")
-                Hairline(16.dp)
-                CellField(user, { user = it }, "Username")
-                Hairline(16.dp)
-                CellField(pass, { pass = it }, "Password", password = true)
-            }
-            Group(null) {
-                ActionCell(if (st.busy) "Working…" else "Sign In", lo.signal, enabled = !st.busy) { scope.launch { sync?.signIn(url, user, pass, false); sync?.sync() } }
-                Hairline(16.dp)
-                ActionCell("Create Account", lo.signal) { scope.launch { sync?.signIn(url, user, pass, true); sync?.sync() } }
+            server()
+            Group("Account", footer = st.error) {
+                CellField(Icons.Outlined.Person, user, { user = it }, "Username")
+                CellField(Ph.Lock.vector, pass, { pass = it }, "Password", password = true)
+                ActionCell(Ph.Check.vector, if (st.busy) "Working…" else "Sign In", enabled = !st.busy && !saving) { enter(false) }
+                ActionCell(Icons.Outlined.PersonAdd, "Create Account", enabled = !st.busy && !saving) { enter(true) }
             }
         }
-        run {
-            var lanText by remember(st.lan) { mutableStateOf(st.lan) }
-            var lanMsg by remember { mutableStateOf<String?>(null) }
-            Group("Home network", footer = lanMsg) {
-                CellField(lanText, { lanText = it; lanMsg = null }, "Server address at home (optional)")
-                Hairline(16.dp)
-                ActionCell("Save", lo.signal) {
-                    lanMsg = sync?.setLan(lanText) ?: "Saved. Takes effect on the next request."
-                }
+        Group("General") {
+            if (st.user != null) {
+                val openDevices = LocalOpenDevices.current
+                ActionCell(Ph.Headphones.vector, "Connect to a device", chevron = true) { openDevices() }
             }
-        }
-        run {
-            val blocked by (sync?.blocked ?: remember { kotlinx.coroutines.flow.MutableStateFlow(emptySet<String>()) }).collectAsState()
-            val names = remember(blocked) { sync?.blockedArtists().orEmpty() }
-            Group("Never recommend", footer = if (blocked.isEmpty()) "Open a song's menu and choose Never recommend. Blocked artists are dropped from every mix." else null) {
-                names.entries.forEachIndexed { i, e ->
-                    if (i > 0) Hairline(16.dp)
-                    Cell {
-                        Text(e.value, style = LoType.body, color = lo.ink, modifier = Modifier.weight(1f))
-                        Text("Allow again", style = LoType.sub, color = lo.signal, modifier = Modifier.pressable(RoundedCornerShape(8.dp)) { sync?.unblockArtist(e.key); scope.launch { runCatching { sync?.sync() } } }.padding(8.dp))
-                    }
-                }
-                if (names.isEmpty()) Cell { Text("Nothing blocked", style = LoType.body, color = lo.grey) }
-            }
-        }
-        if (st.user != null) {
-            val openDevices = LocalOpenDevices.current
-            Group("Devices") {
-                Cell(Modifier.pressable(RoundedCornerShape(0.dp)) { openDevices() }) {
-                    IconTile(Ph.Headphones, lo.signal)
-                    Spacer(Modifier.width(14.dp))
-                    Text("Connect to a device", style = LoType.body, color = lo.ink, modifier = Modifier.weight(1f))
-                    Icon(Icons.Rounded.ChevronRight, null, tint = lo.grey.copy(alpha = 0.7f), modifier = Modifier.size(20.dp))
-                }
-            }
-        }
-        Group("Tabs") {
-            val ctx = LocalContext.current
-            Cell {
-                IconTile(Ph.Sparkles, Color(0xFFFF9500))
-                Spacer(Modifier.width(14.dp))
-                Text("New tab", style = LoType.body, color = lo.ink, modifier = Modifier.weight(1f))
-                androidx.compose.material3.Switch(UiPrefs.showNew(ctx), { UiPrefs.setShowNew(ctx, it) })
-            }
-        }
-        Group("Offline") {
-            val ctx = LocalContext.current
-            Cell {
-                IconTile(Ph.Download, Color(0xFF34C759))
-                Spacer(Modifier.width(14.dp))
-                Text("Keep mixes offline (Wi-Fi)", style = LoType.body, color = lo.ink, modifier = Modifier.weight(1f))
-                androidx.compose.material3.Switch(UiPrefs.keepMixesOffline(ctx), { UiPrefs.setKeepMixesOffline(ctx, it) })
-            }
+            SwitchCell(Ph.Compass.vector, "New tab", UiPrefs.showNew(ctx)) { UiPrefs.setShowNew(ctx, it) }
+            ActionCell(Icons.Outlined.LibraryMusic, "Import from YouTube Music", chevron = true) { nav.push(Screen.Import) }
         }
         Group("Storage", footer = "Songs you have only streamed are kept briefly so they replay fast. Clearing them never touches your downloads.") {
-            val ctx = LocalContext.current
             val dl = rememberDownloadSummary()
             var cacheBytes by remember { mutableStateOf(0L) }
             LaunchedEffect(dl.bytes) { cacheBytes = withContext(Dispatchers.IO) { downloadUtil(ctx).streamingCacheBytes() } }
-            Cell(Modifier.pressable(RoundedCornerShape(0.dp)) { nav.push(Screen.Downloads) }) {
-                IconTile(Ph.Download, Color(0xFF34C759))
-                Spacer(Modifier.width(14.dp))
-                Text("Downloads", style = LoType.body, color = lo.ink, modifier = Modifier.weight(1f))
-                Text(formatBytes(dl.bytes), style = LoType.sub, color = lo.grey)
-                Icon(Icons.Rounded.ChevronRight, null, tint = lo.grey.copy(alpha = 0.7f), modifier = Modifier.size(20.dp))
-            }
-            Hairline(16.dp)
-            ActionCell("Clear streaming cache (${formatBytes(cacheBytes)})", lo.red, enabled = cacheBytes > 0) {
+            SwitchCell(Icons.Outlined.CloudDownload, "Keep mixes offline (Wi-Fi)", UiPrefs.keepMixesOffline(ctx)) { UiPrefs.setKeepMixesOffline(ctx, it) }
+            ActionCell(Ph.Download.vector, "Downloads", value = formatBytes(dl.bytes), chevron = true) { nav.push(Screen.Downloads) }
+            ActionCell(Ph.Trash.vector, "Clear streaming cache", lo.red, enabled = cacheBytes > 0, value = formatBytes(cacheBytes)) {
                 scope.launch {
                     downloadUtil(ctx).clearStreamingCache()
                     SingletonImageLoader.get(ctx).diskCache?.clear()
@@ -710,23 +694,27 @@ fun SettingsScreen() {
                 }
             }
         }
+        run {
+            val blocked by (sync?.blocked ?: remember { kotlinx.coroutines.flow.MutableStateFlow(emptySet<String>()) }).collectAsState()
+            val names = remember(blocked) { sync?.blockedArtists().orEmpty() }
+            Group("Never recommend", footer = if (blocked.isEmpty()) "Open a song's menu and choose Never recommend. Blocked artists are dropped from every mix." else null) {
+                names.entries.forEach { e ->
+                    Cell(Icons.Outlined.Block) {
+                        Text(e.value, style = LoType.body, color = lo.ink, modifier = Modifier.weight(1f))
+                        Text("Allow again", style = LoType.sub, color = lo.signal, modifier = Modifier.pressable(RoundedCornerShape(8.dp)) { sync?.unblockArtist(e.key); scope.launch { runCatching { sync?.sync() } } }.padding(8.dp))
+                    }
+                }
+                if (names.isEmpty()) Cell(Icons.Outlined.Block, tint = lo.grey) { Text("Nothing blocked", style = LoType.body, color = lo.grey) }
+            }
+        }
         Group("App", footer = updateMsg ?: "Build ${com.lomu.app.BuildConfig.BUILD_NUMBER}. Use this if the automatic update did not arrive.") {
-            val ctx = LocalContext.current
-            ActionCell(if (updating) "Checking for update…" else "Update LoMu", lo.signal, enabled = !updating) {
+            ActionCell(Icons.Outlined.SystemUpdate, if (updating) "Checking for update…" else "Update LoMu", enabled = !updating) {
                 updating = true
                 updateMsg = null
                 scope.launch {
                     updateMsg = com.lomu.app.update.AppUpdater.updateNow(ctx.applicationContext)
                     updating = false
                 }
-            }
-        }
-        Group("Library") {
-            Cell(Modifier.pressable(RoundedCornerShape(0.dp)) { nav.push(Screen.Import) }) {
-                IconTile(Ph.Download, Color(0xFF34C759))
-                Spacer(Modifier.width(14.dp))
-                Text("Import from YouTube Music", style = LoType.body, color = lo.ink, modifier = Modifier.weight(1f))
-                Icon(Icons.Rounded.ChevronRight, null, tint = lo.grey.copy(alpha = 0.7f), modifier = Modifier.size(20.dp))
             }
         }
     }

@@ -199,7 +199,7 @@ constructor(
                     SongEntity(
                         id = mediaId,
                         title = playbackData.videoDetails?.title ?: "Unknown",
-                        duration = playbackData.videoDetails?.lengthSeconds?.toIntOrNull() ?: 0,
+                        duration = playbackData.videoDetails?.lengthSeconds?.toIntOrNull() ?: -1,
                         thumbnailUrl = playbackData.videoDetails?.thumbnail?.thumbnails?.lastOrNull()?.url?.resize(1200, 1200),
                         dateDownload = now,
                         isDownloaded = false

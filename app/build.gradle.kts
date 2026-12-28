@@ -33,7 +33,7 @@ android {
         versionName = "$appVersionMajor.$appVersionMinor.$appVersionPatch"
         vectorDrawables.useSupportLibrary = true
 
-        val server = localProperties.getProperty("MUSIC_SERVER_URL") ?: System.getenv("MUSIC_SERVER_URL") ?: "https://lomu.example.com"
+        val server = localProperties.getProperty("MUSIC_SERVER_URL") ?: System.getenv("MUSIC_SERVER_URL") ?: ""
         buildConfigField("int", "BUILD_NUMBER", (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0).toString())
         buildConfigField("String", "DEFAULT_SERVER_URL", "\"$server\"")
         buildConfigField("String", "DEFAULT_LAN", "\"${localProperties.getProperty("LOMU_LAN_ADDRESS") ?: System.getenv("LOMU_LAN_ADDRESS") ?: ""}\"")

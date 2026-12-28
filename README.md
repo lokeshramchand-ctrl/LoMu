@@ -101,7 +101,7 @@ The app asks for your server address on the sign-in screen. To change the addres
 MUSIC_SERVER_URL=https://music.example.com
 ```
 
-The app only allows plain HTTP to the example addresses in `app/src/main/res/xml/network_security_config.xml`. Replace them with your own server's LAN address if you use the home network fallback; everything else must be HTTPS.
+Settings > Server takes either a home IP address (`192.168.1.10:4100`) or a URL, and you can add the other one later as a backup. Plain HTTP is accepted only for private addresses; every URL must be HTTPS. An IP address without a port works alongside a URL when your reverse proxy answers on that IP; to use an IP address on its own, publish the container's port.
 
 Unit tests: `./gradlew :app:testDebugUnitTest :innertube:testDebugUnitTest`. `app/smoke-test.sh` installs a build on a connected device and fails if it crashes on launch.
 
