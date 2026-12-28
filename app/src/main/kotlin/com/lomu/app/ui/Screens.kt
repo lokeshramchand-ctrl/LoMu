@@ -642,7 +642,7 @@ fun SettingsScreen() {
             saved.forEach { a ->
                 Cell(if (a.startsWith("https://")) Icons.Outlined.Cloud else Icons.Outlined.Wifi) {
                     Text(a.removePrefix("https://"), style = LoType.body, color = lo.ink, modifier = Modifier.weight(1f))
-                    if (saved.size > 1) Text("Remove", style = LoType.sub, color = lo.red, modifier = Modifier.a11y("Remove $a").pressable(RoundedCornerShape(8.dp), !saving) { scope.launch { saving = true; serverMsg = sync?.removeServer(a); saving = false } }.padding(8.dp))
+                    if (saved.size > 1) IconBtn(Ph.Close, { if (!saving) scope.launch { saving = true; serverMsg = sync?.removeServer(a); saving = false } }, iconSize = 14.dp, tint = lo.grey, label = "Remove $a")
                 }
             }
             CellField(Ph.Plus.vector, address, { address = it; serverMsg = null }, if (saved.isEmpty()) "IP address or URL" else "Add IP address or URL")
